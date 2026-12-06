@@ -30,6 +30,7 @@ import mdHero from '../assets/projects/md-beverages/hero.jpg';
 import dimoHero from '../assets/projects/dimo-petronas/hero.jpg';
 import dimoChampion from '../assets/projects/dimo-petronas/world-champion.jpg';
 import dimoItalianGp from '../assets/projects/dimo-petronas/italian-gp.jpg';
+import respawnedCover from '../assets/projects/respawned/cover.jpg';
 
 export const PROJECTS = [
   {
@@ -179,6 +180,45 @@ export const PROJECTS = [
       { glyph: 'data', title: 'CRM', text: 'Customer details and order history kept together for the PNG Embroidery team.' },
       { glyph: 'growth', title: 'Reports', text: 'Order history and spend in one view for staff and admins.' },
       { glyph: 'api', title: 'Admin portal', text: 'A separate, secured sign-in for the PNG Embroidery team, usable on any device.' },
+    ],
+    cta: { label: 'Start a project', href: '/contact' },
+  },
+  {
+    id: 'respawned-anime-comic-streetwear-store',
+    client: 'Respawned',
+    title: 'Respawned e-commerce store',
+    kicker: 'E-commerce platform · Design and development',
+    headline: 'An online store for anime and comic fans, with stock and orders run from one place.',
+    summary: 'The e-commerce website for Respawned, a Sri Lankan anime and comic streetwear brand: an online store, order tracking and stock management, built with Next.js and Node.js. Designed and developed by Paralox Media.',
+    hero: respawnedCover,
+    heroShade: 'side',
+    pillar: 'Engineering',
+    year: '2026',
+    iso: '2026-12-06',
+    facts: [
+      ['Client', 'Respawned'],
+      ['Our role', 'Design and development'],
+      ['Built with', 'Next.js and Node.js'],
+      ['Audience', 'Anime and comic fans in Sri Lanka'],
+      ['Pillar', 'Engineering'],
+      ['Live at', 'therespawned.com', 'https://therespawned.com/'],
+    ],
+    story: [
+      'Respawned is a Sri Lankan streetwear brand for anime and comic fans. It sells oversized tees and couple sets printed with the heroes and villains its customers grew up with, in limited drops, sizes XS to 3XL, delivered island-wide.',
+      'We designed and built the whole platform: the storefront customers shop on, order tracking after they buy, and the stock management the Respawned team runs the business from. The site is built with Next.js on the front end and Node.js on the back end.',
+      'The design speaks to its audience. The home page reads like a comic: a bold Doomsday drop hero, draggable stickers, a Choose your universe split between Anime and Comic, and a Wall of fame of real customers in their fits. Shoppers pick a tee, tap a size and add it to the cart without leaving the page.',
+      'Behind the store, every product and size has its own stock count, so a fit sells out on the site when it sells out on the shelf. Orders move from placed to delivered, and customers can follow theirs on the Track order page.',
+      'Checkout is built for how Sri Lanka shops online: cash on delivery or bank transfer, with flat delivery rates for Colombo and outstation. Every page is fast, mobile responsive and carries search descriptions and structured data, so fans searching for anime and comic streetwear in Sri Lanka can find Respawned.',
+    ],
+    deliverables: [
+      { glyph: 'browser', title: 'E-commerce storefront', text: 'A shop with Anime and Comic collections, product pages, size guides, cart and checkout.' },
+      { glyph: 'code', title: 'Next.js and Node.js build', text: 'A fast Next.js front end with a Node.js back end for products, stock and orders.' },
+      { glyph: 'data', title: 'Stock management', text: 'Stock tracked for every product and size, from XS to 3XL, so sold-out fits come off sale.' },
+      { glyph: 'flow', title: 'Order tracking', text: 'Customers follow their order from placed to delivered on the Track order page.' },
+      { glyph: 'funnel', title: 'Cash on delivery checkout', text: 'Cash on delivery and bank transfer, with Colombo and outstation delivery rates.' },
+      { glyph: 'spark', title: 'Design for fans', text: 'A comic-book look with draggable stickers, drops and a Choose your universe split.' },
+      { glyph: 'user', title: 'Mobile responsive', text: 'Every page, from the drop to checkout, made for shopping on a phone.' },
+      { glyph: 'search', title: 'SEO and structured data', text: 'Titles, descriptions, Open Graph and product data for search and AI answers.' },
     ],
     cta: { label: 'Start a project', href: '/contact' },
   },
