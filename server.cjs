@@ -21,6 +21,7 @@ const MIME = {
   '.svg':  'image/svg+xml',
   '.ico':  'image/x-icon',
   '.webp': 'image/webp',
+  '.glb':  'model/gltf-binary',
   '.mp4':  'video/mp4',
   '.webm': 'video/webm',
   '.woff': 'font/woff',

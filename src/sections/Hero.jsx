@@ -23,9 +23,17 @@ function Counter({ target, index, ready }) {
   return <span>{v}</span>;
 }
 
-/** Layered hero: parallax planes, giant wordmark, two-exposure robot with cursor spotlight. */
+// 3D robots need WebGL, and are skipped for reduced motion and data saver.
+function canUse3D() {
+  if (prefersReducedMotion() || navigator.connection?.saveData) return false;
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+
+/** Layered hero: parallax planes, giant wordmark, two-exposure robots (3D, waving) with cursor spotlight. */
 export default function Hero() {
   const heroRef = useRef(null), overRef = useRef(null), ringRef = useRef(null);
+  const cvOver = useRef(null), cvUnder = useRef(null), spotRef = useRef(0);
+  const [is3d, setIs3d] = useState(false);
   const [subReady, setSubReady] = useState(prefersReducedMotion());
   const [countsReady, setCountsReady] = useState(() => !!window.__plxReady);
 
@@ -44,6 +52,22 @@ export default function Hero() {
     const t = setTimeout(() => setSubReady(true), 2500);
     return () => clearTimeout(t);
   }, []);
+
+  // Swap the still duo for the waving 3D robots once the intro is done and the page is idle
+  useEffect(() => {
+    if (!countsReady || !canUse3D()) return;
+    let dispose, dead = false;
+    const start = () => import('../three/bots.js')
+      .then((m) => m.mountBots({ over: cvOver.current, under: finePointer() ? cvUnder.current : null, getSpot: () => spotRef.current }))
+      .then((d) => { if (dead) d(); else { dispose = d; setIs3d(true); } })
+      .catch((e) => console.warn('3D robots unavailable, keeping the stills:', e)); // keep the still images
+    const idle = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 600);
+    return () => {
+      dead = true;
+      window.cancelIdleCallback ? cancelIdleCallback(idle) : clearTimeout(idle);
+      if (dispose) dispose();
+    };
+  }, [countsReady]);
 
   // Parallax + spotlight spring loop
   useEffect(() => {
@@ -78,6 +102,7 @@ export default function Hero() {
       const m = `radial-gradient(circle ${R.toFixed(1)}px at ${sx.x.toFixed(1)}px ${sy.x.toFixed(1)}px, transparent 0%, transparent 40%, #000 100%)`;
       if (m !== lastMask) { over.style.webkitMaskImage = m; over.style.maskImage = m; lastMask = m; }
       const o = Math.max(0, Math.min(1, so.x));
+      spotRef.current = o;
       ring.style.opacity = o.toFixed(3);
       ring.style.transform = `translate(${sx.x.toFixed(1)}px,${sy.x.toFixed(1)}px) scale(${(0.6 + 0.4 * o).toFixed(3)})`;
     };
@@ -126,10 +151,12 @@ export default function Hero() {
       <div className="xsub" aria-hidden="true">
         <div className="xsub-in" data-dx="-22" data-dy="-12">
           <div className="xsub-e">
-            <div className="xstack">
+            <div className={`xstack${is3d ? ' is-3d' : ''}`}>
               <img className="x-under" src={duoXray} alt="" />
+              <canvas className="x-3d" ref={cvUnder} />
               <div className="x-over" ref={overRef}>
                 <img src={duoPlain} alt="" />
+                <canvas className="x-3d" ref={cvOver} />
                 <span className="eye ml" /><span className="eye mr" />
                 <span className="eye jl" style={{ animationDelay: '-5s,-2s' }} /><span className="eye jr" style={{ animationDelay: '-5s,-2s' }} />
               </div>

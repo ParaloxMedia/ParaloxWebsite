@@ -226,6 +226,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .xstack .x-under{height:100%;width:auto;max-width:none;object-fit:contain;object-position:bottom center}
 .x-over{position:absolute;inset:0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .x-over img{width:100%;height:100%;max-width:none;object-fit:contain;object-position:bottom center}
+/* 3D robots: canvases sit on the stills and fade in once the first frame is drawn */
+.xstack .x-3d{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s var(--ease-expo)}
+.xstack img{transition:opacity .9s var(--ease-expo)}
+.xstack.is-3d .x-3d{opacity:1}
+.xstack.is-3d img{opacity:0}
+.xstack.is-3d .eye{display:none}
 .x-ring{position:absolute;left:0;top:0;width:224px;height:224px;margin:-112px 0 0 -112px;border-radius:50%;border:1px solid rgba(201,181,255,.45);box-shadow:inset 0 0 40px rgba(124,58,237,.35),0 0 30px rgba(124,58,237,.25);opacity:0;pointer-events:none;display:flex;align-items:flex-end;justify-content:center}
 .x-ring span{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;color:var(--lilac-2);transform:translateY(22px);white-space:nowrap}
 .xsub .ft{position:absolute;pointer-events:none}
