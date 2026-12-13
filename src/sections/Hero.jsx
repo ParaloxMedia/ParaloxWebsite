@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import duoPlain from '../assets/img/duo_plain.webp';
-import duoXray from '../assets/img/duo_xray.webp';
 import { Curves } from '../components/Glass';
 import Particles from '../components/Particles';
 import { prefersReducedMotion, finePointer } from '../hooks/useHashRoute';
@@ -23,18 +21,11 @@ function Counter({ target, index, ready }) {
   return <span>{v}</span>;
 }
 
-// 3D robots need WebGL, and are skipped for reduced motion and data saver.
-function canUse3D() {
-  if (prefersReducedMotion() || navigator.connection?.saveData) return false;
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
-}
-
 /** Layered hero: parallax planes, giant wordmark, two-exposure robots (3D, waving) with cursor spotlight. */
 export default function Hero() {
   const heroRef = useRef(null), overRef = useRef(null), ringRef = useRef(null);
   const cvOver = useRef(null), cvUnder = useRef(null), spotRef = useRef(0);
-  const [is3d, setIs3d] = useState(false);
-  const [subReady, setSubReady] = useState(prefersReducedMotion());
+
   const [countsReady, setCountsReady] = useState(() => !!window.__plxReady);
 
   // Start the counters when the intro loader opens
@@ -45,29 +36,18 @@ export default function Hero() {
     return () => window.removeEventListener('plx:ready', on);
   }, [countsReady]);
 
-  // Gate the subject entrance until both exposures have decoded
+  // Load the 3D robots straight away; they fly in when the intro loader opens (and stand still for reduced motion)
   useEffect(() => {
-    const imgs = heroRef.current.querySelectorAll('.xstack img');
-    Promise.all([...imgs].map((i) => (i.decode ? i.decode().catch(() => {}) : null))).then(() => setSubReady(true));
-    const t = setTimeout(() => setSubReady(true), 2500);
-    return () => clearTimeout(t);
-  }, []);
-
-  // Swap the still duo for the waving 3D robots once the intro is done and the page is idle
-  useEffect(() => {
-    if (!countsReady || !canUse3D()) return;
     let dispose, dead = false;
-    const start = () => import('../three/bots.js')
-      .then((m) => m.mountBots({ over: cvOver.current, under: finePointer() ? cvUnder.current : null, getSpot: () => spotRef.current }))
-      .then((d) => { if (dead) d(); else { dispose = d; setIs3d(true); } })
-      .catch((e) => console.warn('3D robots unavailable, keeping the stills:', e)); // keep the still images
-    const idle = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 600);
-    return () => {
-      dead = true;
-      window.cancelIdleCallback ? cancelIdleCallback(idle) : clearTimeout(idle);
-      if (dispose) dispose();
-    };
-  }, [countsReady]);
+    const enterWhen = new Promise((res) => {
+      if (window.__plxReady) res(); else window.addEventListener('plx:ready', () => res(), { once: true });
+    });
+    import('../three/bots.js')
+      .then((m) => m.mountBots({ over: cvOver.current, under: finePointer() ? cvUnder.current : null, getSpot: () => spotRef.current, enterWhen, still: prefersReducedMotion() }))
+      .then((d) => { if (dead) d(); else dispose = d; })
+      .catch((e) => console.warn('3D robots unavailable:', e));
+    return () => { dead = true; if (dispose) dispose(); };
+  }, []);
 
   // Parallax + spotlight spring loop
   useEffect(() => {
@@ -129,7 +109,7 @@ export default function Hero() {
   const icon = (d) => <svg viewBox="0 0 48 48" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
   return (
-    <section className={`xhero${subReady ? ' sub-ready' : ''}`} id="xhero" ref={heroRef} aria-label="Paralox Media">
+    <section className="xhero sub-ready" id="xhero" ref={heroRef} aria-label="Paralox Media">
       {/* z0 backdrop */}
       <div className="xb" aria-hidden="true">
         <div className="xb-floor" />
@@ -151,15 +131,10 @@ export default function Hero() {
       <div className="xsub" aria-hidden="true">
         <div className="xsub-in" data-dx="-22" data-dy="-12">
           <div className="xsub-e">
-            <div className={`xstack${is3d ? ' is-3d' : ''}`}>
-              <img className="x-under" src={duoXray} alt="" />
+            <div className="xstack is-3d">
+              <div className="x-size" />
               <canvas className="x-3d" ref={cvUnder} />
-              <div className="x-over" ref={overRef}>
-                <img src={duoPlain} alt="" />
-                <canvas className="x-3d" ref={cvOver} />
-                <span className="eye ml" /><span className="eye mr" />
-                <span className="eye jl" style={{ animationDelay: '-5s,-2s' }} /><span className="eye jr" style={{ animationDelay: '-5s,-2s' }} />
-              </div>
+              <div className="x-over" ref={overRef}><canvas className="x-3d" ref={cvOver} /></div>
               <div className="x-ring" ref={ringRef}><span>SYSTEM VIEW</span></div>
             </div>
           </div>

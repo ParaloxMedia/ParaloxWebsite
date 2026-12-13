@@ -15,13 +15,18 @@ const BOTS = [
 ];
 const VIEW_H = 1.3; // world height in view
 const FOV = 18;
+// Entrance: each bot flies in from far behind the wordmark to its spot, then starts waving.
+const ENTER_FROM_Z = -7, ENTER_S = 1.7, ENTER_STAGGER = 0.3;
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 /**
- * @param {{ over: HTMLCanvasElement, under?: HTMLCanvasElement, getSpot?: () => number }} opts
+ * @param {{ over: HTMLCanvasElement, under?: HTMLCanvasElement, getSpot?: () => number, enterWhen?: Promise<void> }} opts
  * over: the normal render. under: optional "system view" x-ray, drawn only while the spotlight is open.
- * Resolves once the first frame is drawn, with a dispose function.
+ * enterWhen: the bots stay hidden until it resolves, then make their entrance.
+ * still: reduced motion; the bots are shown in place, without the entrance or the wave.
+ * Resolves once the models are ready, with a dispose function.
  */
-export async function mountBots({ over, under, getSpot = () => 0 }) {
+export async function mountBots({ over, under, getSpot = () => 0, enterWhen = Promise.resolve(), still = false }) {
   const renderer = new WebGLRenderer({ canvas: over, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -46,17 +51,32 @@ export async function mountBots({ over, under, getSpot = () => 0 }) {
 
   const loader = new GLTFLoader();
   const gltfs = await Promise.all(BOTS.map((b) => loader.loadAsync(b.url)));
-  const mixers = gltfs.map((g, i) => {
+  const bots = gltfs.map((g, i) => {
     const b = BOTS[i], root = g.scene;
-    root.position.x = b.x; root.scale.setScalar(b.scale); root.rotation.y = b.yaw;
+    root.scale.setScalar(b.scale); root.visible = false;
     root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); // skinned bounds don't follow the wave
     scene.add(root);
     const mixer = new AnimationMixer(root);
-    const action = mixer.clipAction(g.animations[0]);
-    action.play();
-    mixer.setTime(b.delay);
-    return mixer;
+    mixer.clipAction(g.animations[0]).play();
+    mixer.setTime(0);
+    return { b, root, mixer, start: i * ENTER_STAGGER };
   });
+  const mixers = bots.map((x) => x.mixer);
+
+  // Entrance clock: counts only while the hero is on screen, so nobody misses it
+  let T = still ? 1e6 : -1;
+  if (!still) enterWhen.then(() => { T = 0; });
+  const place = () => {
+    for (const { b, root, mixer, start } of bots) {
+      const p = T < 0 ? 0 : Math.max(0, Math.min(1, (T - start) / ENTER_S));
+      const e = easeOut(p);
+      root.visible = T >= start;
+      root.position.set(b.x * (0.35 + 0.65 * e), 0, ENTER_FROM_Z * (1 - e));
+      root.rotation.y = b.yaw * e;
+      root.userData.waving = !still && T >= start + ENTER_S + b.delay;
+      if (!root.userData.waving) mixer.setTime(0); // hold the rest pose until it has arrived
+    }
+  };
 
   // X-ray pass: a violet silhouette with its wireframe on top, like the old line-art exposure.
   let xr = null;
@@ -101,10 +121,12 @@ export async function mountBots({ over, under, getSpot = () => 0 }) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), 0.05);
     if (!visible || document.hidden) return;
-    for (const m of mixers) m.update(dt);
+    if (T >= 0) T += dt;
+    place();
+    for (const { root, mixer } of bots) if (root.userData.waving) mixer.update(dt);
     draw();
   };
-  draw();
+  place(); draw();
   raf = requestAnimationFrame(loop);
 
   return () => {
