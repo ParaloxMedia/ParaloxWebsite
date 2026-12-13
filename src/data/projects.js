@@ -31,6 +31,7 @@ import dimoHero from '../assets/projects/dimo-petronas/hero.jpg';
 import dimoChampion from '../assets/projects/dimo-petronas/world-champion.jpg';
 import dimoItalianGp from '../assets/projects/dimo-petronas/italian-gp.jpg';
 import respawnedCover from '../assets/projects/respawned/cover.jpg';
+import ratthiHero from '../assets/projects/ratthi/hero.jpg';
 
 export const PROJECTS = [
   {
@@ -471,6 +472,43 @@ export const PROJECTS = [
     cta: { label: 'Start a project', href: '/contact' },
   },
   {
+    id: 'ratthi-ai-creatives',
+    client: 'Ratthi',
+    title: 'Ratthi AI creatives',
+    kicker: 'AI creative for Ratthi',
+    headline: 'Ratthi, hari ganata: the right cup, made with AI.',
+    summary: 'AI-generated social creatives for Ratthi, the Sri Lankan milk powder brand: Sinhala posts and reels built around its hari ganata (just right) promise, and a reel for Ratthi 3in1 tea that takes a minute and three steps. AI creative by Paralox Media.',
+    hero: ratthiHero,
+    heroShade: 'side',
+    pillar: 'Media',
+    year: '2026',
+    iso: '2026-12-08',
+    facts: [
+      ['Client', 'Ratthi'],
+      ['Our role', 'AI creative'],
+      ['Work', 'AI reels · Social creatives'],
+      ['Language', 'Sinhala'],
+      ['Platform', 'Instagram and Facebook'],
+    ],
+    story: [
+      'Ratthi is a milk powder brand that Sri Lankan families reach for every day, most of all for a cup of milk tea. Its line is hari ganata: just the right amount of milk, the right thickness and the right taste, in every cup. Paralox Media made a series of AI creatives for the Ratthi social pages, written in Sinhala.',
+      'Each creative puts Ratthi in a moment people know: a mother serving a tray of tea to the family, a shopper choosing Ratthi from a full shelf, a woman at her desk taking a tea break to beat the tiredness of the day. The scenes, the people and the products were generated with AI and finished with the Ratthi brand, packs and Sinhala copy.',
+      'For Ratthi 3in1 we made a reel on how simple it is: three steps and one minute to a perfect cup of milk tea.',
+    ],
+    instagram: [
+      { title: 'AI reels', text: 'Hari ganata in every cup, and Ratthi 3in1 milk tea in three steps and a minute.', posts: ['DdtUCZrin9u', 'DgsBb_tvJQv'] },
+      { title: 'AI creatives', text: 'Sinhala social creatives: the smart choice on the shelf, and a cup to beat the day’s tiredness.', posts: ['DdlwZhNDLXC', 'DeRCQ2rjHPz'] },
+    ],
+    deliverables: [
+      { glyph: 'ai', title: 'AI-generated scenes', text: 'People, homes, shops and the cup itself, generated with AI.' },
+      { glyph: 'play', title: 'AI reels', text: 'Vertical reels for Ratthi and Ratthi 3in1, made for Instagram and Facebook.' },
+      { glyph: 'chat', title: 'Sinhala copy', text: 'Headlines and captions in Sinhala, built on hari ganata.' },
+      { glyph: 'check', title: 'Brand accuracy', text: 'Ratthi packs and logo shown true to the real products.' },
+      { glyph: 'user', title: 'Feed-ready formats', text: '4:5 posts and 9:16 reels for the feed.' },
+    ],
+    cta: { label: 'Start a project', href: '/contact' },
+  },
+  {
     id: 'dimo-petronas-f1-creatives',
     client: 'DIMO Automotives × PETRONAS',
     title: 'DIMO × PETRONAS Formula 1 creatives',
@@ -586,7 +624,7 @@ export const PROJECTS = [
     title: 'Keells Krest AI recipe videos',
     kicker: 'AI creative for Keells Krest',
     headline: 'Recipe videos for Keells Krest, made with AI.',
-    summary: 'AI-generated recipe videos and creative statics for Keells Krest in Sri Lanka: a slow-cooked Sri Lankan beef curry, sausage roll-ups, a healthy fusilli pasta and a breakfast for little ones, plus statics for Halloween, Kirata Mirisata chicken meatballs and Jumbo Peanuts. AI video and creative by Paralox Media.',
+    summary: 'AI-generated recipe videos and creative statics for Keells Krest in Sri Lanka: a slow-cooked Sri Lankan beef curry, sausage roll-ups, a healthy fusilli pasta and a breakfast for little ones, an any-time-of-day favourites reel, plus statics for Keells Krest Pasta, Halloween, Kirata Mirisata chicken meatballs and Jumbo Peanuts. AI video and creative by Paralox Media.',
     hero: krestAiHero,
     // The posts sit on the right: shade the title side.
     heroShade: 'side',
@@ -604,11 +642,13 @@ export const PROJECTS = [
       'Keells Krest, the processed meat and food brand from Keells in Sri Lanka, shares recipes that show families what they can cook with its products. Paralox Media made a series of AI recipe videos for the Keells Krest social pages, with the recipe written out in each post.',
       'Each video takes one Keells Krest product from pack to plate: Keells Krest Beef Topside slow-cooked into a classic Sri Lankan beef curry with roasted spices and coconut milk, Keells Krest Chicken Sausage roll-ups fried golden with cheese, a quick and healthy Keells Krest Fusilli pasta salad, and a Keells Krest Frankie breakfast for little ones.',
       'Every cooking shot was generated with AI: sizzling pans, steam rising from the curry, cheese pulling from a roll-up, pasta tumbling into the bowl. The challenge with AI food video is appetite appeal, food that looks real enough to want to eat, and products that match the real Keells Krest packs. We generated each step in many versions, kept the takes with true-to-life texture, light and movement, and finished each video with the Keells Krest brand frames and recipe steps.',
-      'Alongside the videos we made creative statics for the brand: the Make Something Spooky & Win Halloween contest, the new and improved Keells Krest Kirata Mirisata chicken meatballs in Sinhala, and Keells Krest Jumbo Peanuts.',
+      'We also made an AI reel showing a Keells Krest favourite for every time of day.',
+      'Alongside the videos we made creative statics for the brand: the Make Something Spooky & Win Halloween contest, the new and improved Keells Krest Kirata Mirisata chicken meatballs in Sinhala, Keells Krest Jumbo Peanuts, and Keells Krest Pasta with no added colours.',
     ],
     instagram: [
       { title: 'AI recipe videos', text: 'Four recipes, from pack to plate, with every cooking shot made with AI.', posts: ['DebmSBQzUhP', 'DeOtq_ZM8-c', 'DeOGwatMXcg', 'DeMJwTkSS9G'] },
-      { title: 'Creative statics', text: 'Social statics for Halloween, Kirata Mirisata chicken meatballs and Jumbo Peanuts.', posts: ['DfGzBNOsTLE', 'Dd9OdToM9BG', 'DdvPaKsjHyC'] },
+      { title: 'Any time of day', text: 'An AI reel: a Keells Krest favourite for every time of day.', posts: ['DgeRn4hTrsr'] },
+      { title: 'Creative statics', text: 'Social statics for Keells Krest Pasta, Halloween, Kirata Mirisata chicken meatballs and Jumbo Peanuts.', posts: ['DgMS5p1NEjM', 'DfGzBNOsTLE', 'Dd9OdToM9BG', 'DdvPaKsjHyC'] },
     ],
     process: [
       { title: 'Recipe and product', text: 'One Keells Krest product per video, and a recipe families in Sri Lanka will actually cook.' },
@@ -622,7 +662,7 @@ export const PROJECTS = [
       { glyph: 'ai', title: 'AI recipe videos', text: 'Four vertical recipe videos, every cooking shot generated with AI.' },
       { glyph: 'spark', title: 'Appetite appeal', text: 'Food that looks real enough to eat: texture, steam and light, take by take.' },
       { glyph: 'check', title: 'Brand accuracy', text: 'Keells Krest products shown true to the real packs.' },
-      { glyph: 'doc', title: 'Creative statics', text: 'Statics for Halloween, Kirata Mirisata chicken meatballs and Jumbo Peanuts.' },
+      { glyph: 'doc', title: 'Creative statics', text: 'Statics for Keells Krest Pasta, Halloween, Kirata Mirisata chicken meatballs and Jumbo Peanuts.' },
       { glyph: 'play', title: 'Social-first edit', text: 'Cut for Instagram and Facebook, with recipe steps on screen.' },
     ],
     cta: { label: 'Start a project', href: '/contact' },
