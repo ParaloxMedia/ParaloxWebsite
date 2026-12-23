@@ -4,12 +4,24 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = 'GET', body, form } = {}) {
-  const res = await fetch(`/api/admin/${path}`, {
+  const send = () => fetch(`/api/admin/${path}`, {
     method,
     credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: form || (body ? JSON.stringify(body) : undefined),
+    // Cloudflare Access answers an expired session with a redirect to its login page on
+    // another domain; following it fails as a bare "Failed to fetch". Stop at it instead.
+    redirect: 'manual',
   });
+  let res;
+  try { res = await send(); } catch {
+    // A dropped connection: retry once for calls that are safe to repeat.
+    if (method === 'POST') throw new ApiError('Could not reach the server. Check your connection and try again.', 0);
+    try { res = await send(); } catch { throw new ApiError('Could not reach the server. Check your connection and try again.', 0); }
+  }
+  if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
+    throw new ApiError('Your sign-in has expired. Reload the page to sign in again.', 401);
+  }
   const isJson = (res.headers.get('content-type') || '').includes('json');
   const out = isJson ? await res.json().catch(() => ({})) : {};
   if (!res.ok || !isJson) {
