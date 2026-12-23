@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Sign in | Paralox Media CMS</title>
+    <link rel="icon" href="/brand/paralox-media-icon-512.png">
+    <style>
+        :root {
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #172838;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+            display: grid;
+            place-items: center;
+            background: radial-gradient(ellipse 20% 15% at 4% 80%, rgba(255,255,255,.92) 0%, transparent 75%), radial-gradient(ellipse 18% 16% at 18% 76%, rgba(255,255,255,.78) 0%, transparent 74%), radial-gradient(ellipse 22% 13% at 28% 91%, rgba(255,255,255,.92) 0%, transparent 75%), radial-gradient(ellipse 19% 15% at 97% 79%, rgba(255,255,255,.92) 0%, transparent 75%), radial-gradient(ellipse 18% 16% at 83% 75%, rgba(255,255,255,.78) 0%, transparent 74%), radial-gradient(ellipse 22% 13% at 72% 92%, rgba(255,255,255,.92) 0%, transparent 75%), linear-gradient(165deg, #a5d4ed 0%, #d9eef8 55%, #f5fafc 100%);
+        }
+
+        .card {
+            width: min(100%, 430px);
+            padding: 42px 36px 32px;
+            text-align: center;
+            background: rgba(255, 255, 255, .88);
+            border: 1px solid rgba(255, 255, 255, .95);
+            border-radius: 26px;
+            box-shadow: 0 20px 60px rgba(57, 102, 128, .16);
+        }
+
+        .brand {
+            width: 56px;
+            height: 56px;
+            object-fit: contain;
+            border-radius: 16px;
+        }
+
+        .eyebrow {
+            margin: 22px 0 8px;
+            color: #557286;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(26px, 5vw, 32px);
+            letter-spacing: -.04em;
+            line-height: 1.15;
+        }
+
+        .intro {
+            margin: 12px auto 28px;
+            max-width: 290px;
+            color: #5a7080;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .link {
+            color: inherit;
+        }
+
+        .button {
+            display: block;
+            width: 100%;
+            padding: 15px 18px;
+            border-radius: 12px;
+            background: #172b3b;
+            color: #fff;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 650;
+            transition: background .15s ease;
+        }
+
+        .button:hover {
+            background: #28475d;
+        }
+
+        .button:focus-visible,
+        .link:focus-visible {
+            outline: 3px solid #2585b8;
+            outline-offset: 4px;
+        }
+
+        .note {
+            margin: 20px 0 0;
+            color: #627988;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        .divider {
+            height: 1px;
+            margin: 26px 0 20px;
+            background: #dbe7ec;
+        }
+
+        .link {
+            color: #34556a;
+            font-size: 13px;
+            font-weight: 600;
+            text-underline-offset: 4px;
+        }
+
+        .footer {
+            margin: 18px 0 0;
+            color: #708797;
+            font-size: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 34px 24px 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="card">
+        <img class="brand" src="/brand/paralox-media-icon-512.png" alt="">
+        <p class="eyebrow">Paralox Media CMS</p>
+        <h1>Welcome back</h1>
+        <p class="intro">Sign in to manage your website.</p>
+        <a class="button" href="/admin">Continue with Google</a>
+        <p class="note">Only approved administrators can access the CMS. You may be asked for an authenticator code.</p>
+        <div class="divider" aria-hidden="true"></div>
+        <a class="link" href="/cdn-cgi/access/logout">Sign out of Cloudflare Access</a>
+        <p class="note">Signing out ends your Access session, not your Google session.</p>
+        <p class="footer"><a class="link" href="/">Back to website</a></p>
+    </main>
+</body>
+
+</html>

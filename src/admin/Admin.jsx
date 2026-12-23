@@ -74,7 +74,7 @@ const NAV = [
   { title: 'General', items: [
     { view: 'publish', label: 'Publish', icon: 'rocket', badge: 'pending' },
     { href: '/', label: 'View website', icon: 'globe' },
-    { href: '/cdn-cgi/access/logout', label: 'Log out', icon: 'logout' },
+    { href: typeof window === 'undefined' ? '/cdn-cgi/access/logout' : '/cdn-cgi/access/logout?returnTo=' + encodeURIComponent(window.location.origin + '/cms-sign-in.html'), label: 'Log out', icon: 'logout' },
   ] },
 ];
 
