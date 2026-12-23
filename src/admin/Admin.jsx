@@ -298,11 +298,12 @@ function exportCsv(apps) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function Applications({ apps, onBulk }) {
+function Applications({ apps, onBulk, onDelete }) {
   const [tab, setTab] = useState('all');
   const [q, setQ] = useState('');
   const [role, setRole] = useState('');
   const [selected, setSelected] = useState(new Set());
+  const [deleting, setDeleting] = useState(false);
   const roles = [...new Set(apps.map((a) => a.position).filter(Boolean))].sort();
   const list = apps.filter((a) => (tab === 'all' || a.status === tab) && (!role || a.position === role)
     && (!q || `${a.fullName} ${a.email} ${a.phone} ${a.position}`.toLowerCase().includes(q.toLowerCase())));
@@ -326,6 +327,7 @@ function Applications({ apps, onBulk }) {
             {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         )}
+        {chosen.length > 0 && <button type="button" className="adm-btn danger" disabled={deleting} onClick={async () => { setDeleting(true); try { await onDelete(chosen); } finally { setSelected(new Set()); setDeleting(false); } }}><Icon n="trash" /> {deleting ? 'Deleting...' : `Delete ${chosen.length}`}</button>}
         <button type="button" className="adm-btn" onClick={() => exportCsv(chosen.length ? chosen : list)} disabled={!list.length}><Icon n="download" /> Export CSV</button>
       </div>
       <AppTable apps={list} selected={selected} setSelected={setSelected} />
@@ -405,7 +407,7 @@ function ApplicationDetail({ app, onSave, onDelete }) {
             <button type="button" className="adm-btn primary" disabled={saving || notes === (app.notes || '')} onClick={() => save({ notes })}>Save notes</button>
           </div>
         </section>
-        {app.source !== 'drive' && <button type="button" className="adm-btn danger ghost block" onClick={() => onDelete(app)}><Icon n="trash" /> Delete application and files</button>}
+        {<button type="button" className="adm-btn danger ghost block" onClick={() => onDelete(app)}><Icon n="trash" /> Delete application and files</button>}
       </aside>
     </div>
   );
@@ -701,8 +703,9 @@ export default function Admin() {
   const bulk = async (list, status) => {
     for (const a of list) await saveApp(a, { status });
   };
+  const deleteSelected = async (list) => { if (!window.confirm(list.every((a) => a.source === 'drive') ? `Move ${list.length} selected application folders and files to Google Drive Trash? Items in Trash are deleted after 30 days.` : `Delete ${list.length} selected applications and files? Non-Drive items cannot be restored.`)) return; let done = 0; try { for (const a of list) { await api(`applications/${a.id}`, { method: 'DELETE' }); setApps((current) => current.filter((x) => x.id !== a.id)); done++; } say(`${done} application(s) deleted.`); } catch (e) { say(`${done} deleted. ${e.message}`, true); } };
   const deleteApp = async (app) => {
-    if (!window.confirm(`Delete ${app.fullName}'s application, CV and files? This can’t be undone.`)) return;
+    if (!window.confirm(app.source === 'drive' ? `Move ${app.fullName}'s application folder and files to Google Drive Trash? Items in Trash are deleted after 30 days.` : `Delete ${app.fullName}'s application, CV and files? This can't be undone.`)) return;
     try {
       await api(`applications/${app.id}`, { method: 'DELETE' });
       setApps((list) => list.filter((a) => a.id !== app.id));
@@ -749,7 +752,7 @@ export default function Admin() {
   let page;
   if (loading) page = <div className="adm-loading"><span /><span /><span /></div>;
   else if (view === 'dashboard') page = <Dashboard me={me} apps={apps} rows={rows} publish={publish} />;
-  else if (view === 'applications') page = route.id ? (app ? <ApplicationDetail app={app} onSave={saveApp} onDelete={deleteApp} /> : <Empty icon="info" title="Application not found" />) : <Applications apps={apps} onBulk={bulk} />;
+  else if (view === 'applications') page = route.id ? (app ? <ApplicationDetail app={app} onSave={saveApp} onDelete={deleteApp} /> : <Empty icon="info" title="Application not found" />) : <Applications apps={apps} onBulk={bulk} onDelete={deleteSelected} />;
   else if (view === 'publish') page = <Publish publish={publish} onPublish={doPublish} publishing={publishing} me={me} refresh={loadPublish} />;
   else if (COLLECTIONS[view]) page = route.id ? <Editor key={`${view}/${route.id}`} kind={view} id={route.id} rows={rows} readOnly={readOnly} onSave={saveContent} onRemove={removeContent} /> : <ContentList kind={view} rows={rows} />;
 

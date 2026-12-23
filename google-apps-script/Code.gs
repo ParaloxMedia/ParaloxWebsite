@@ -127,6 +127,7 @@ function admin(req) {
   try {
     if (req.action === 'list') return out({ ok: true, applications: listApplications() });
     if (req.action === 'update') return out({ ok: true, application: updateApplication(req) });
+    if (req.action === 'delete') { deleteApplication(req); return out({ ok: true }); }
     return out({ ok: false, error: 'Unknown action' });
   } catch (err) {
     Logger.log('Admin error: ' + err.message + '\n' + err.stack);
@@ -141,7 +142,7 @@ function out(obj) {
 function listApplications() {
   var parent  = DriveApp.getFolderById(DRIVE_FOLDER_ID);
   var folders = [];
-  var it = parent.getFolders();
+  var it = parent.searchFolders('trashed = false');
   while (it.hasNext()) folders.push(it.next());
   var cache  = CacheService.getScriptCache();
   var cached = cache.getAll(folders.map(function (f) { return 'app:' + f.getId(); }));
@@ -172,6 +173,13 @@ function updateApplication(req) {
   folder.setDescription(JSON.stringify(meta));
   CacheService.getScriptCache().remove('app:' + folder.getId());
   return readApplication(folder);
+}
+
+function deleteApplication(req) {
+  var folder = DriveApp.getFolderById(String(req.id || ''));
+  if (!isCandidateFolder(folder) || folder.isTrashed()) throw new Error('Not found');
+  folder.setTrashed(true);
+  CacheService.getScriptCache().remove('app:' + folder.getId());
 }
 
 function isCandidateFolder(folder) {

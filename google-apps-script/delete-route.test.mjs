@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { onRequestDelete } from '../functions/api/admin/applications/[id].js';
+const env = { APPS_SCRIPT_URL: 'https://example.invalid/mock', APPS_SCRIPT_ADMIN_KEY: 'test-key' };
+const calls = [];
+globalThis.fetch = async (url, options) => { calls.push({ url, body: JSON.parse(options.body) }); return new Response(JSON.stringify({ ok: true })); };
+let res = await onRequestDelete({ env, params: { id: 'bad' } });
+assert.equal(res.status, 404); assert.equal(calls.length, 0);
+res = await onRequestDelete({ env, params: { id: 'candidate-id-123' } });
+assert.equal(res.status, 200); assert.equal((await res.json()).ok, true);
+assert.deepEqual(calls[0], { url: env.APPS_SCRIPT_URL, body: { action: 'delete', id: 'candidate-id-123', key: 'test-key' } });
+globalThis.fetch = async () => new Response(JSON.stringify({ ok: false, error: 'Not found' }));
+res = await onRequestDelete({ env, params: { id: 'candidate-id-123' } });
+assert.equal(res.status, 502);
+console.log('Delete route mock checks passed');

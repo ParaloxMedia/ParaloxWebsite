@@ -40,7 +40,7 @@ export async function onRequestPatch({ request, env, params }) {
 }
 
 export async function onRequestDelete({ env, params }) {
-  if (driveOn(env)) return bad('This application lives in Google Drive: delete its folder there.', 400);
+  if (driveOn(env)) { if (!/^[\w-]{10,100}$/.test(params.id)) return bad('Not found', 404); try { await drive(env, { action: 'delete', id: params.id }); return json({ ok: true }); } catch (e) { return bad(e.message, 502); } }
   const miss = needBindings(env, 'DB', 'FILES'); if (miss) return miss;
   const r = await find(env, params.id);
   if (!r) return bad('Not found', 404);
