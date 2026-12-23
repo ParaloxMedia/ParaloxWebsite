@@ -11,7 +11,7 @@ export const LEAD_STAGES = {
   won: { label: 'Won', tone: 'green' },
   lost: { label: 'Lost', tone: 'grey' },
 };
-const SOURCES = { contact: 'Contact form', founder: 'Founder consultation', manual: 'Added by hand' };
+const SOURCES = { contact: 'Contact form', founder: 'Founder consultation', manual: 'Added by hand' , livekit: 'Voice agent'};
 const EXTRA = [['topic', 'Topic'], ['duration', 'Session'], ['preferredTime', 'Preferred time'], ['page', 'Sent from page']];
 
 const money = (v) => (v || v === 0 ? `$${Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—');
@@ -32,7 +32,7 @@ function LeadTable({ leads }) {
         <tbody>
           {leads.map((l) => (
             <tr key={l.id} onClick={() => go(`/admin/leads/${l.id}`)}>
-              <td><span className="adm-person"><i>{initials(l.name)}</i><span><b>{l.name}</b><small>{l.email || l.phone || SOURCES[l.source]}</small></span></span></td>
+              <td><span className="adm-person"><i>{initials(l.name)}</i><span><b>{l.name}</b><small>{[l.email || l.phone, SOURCES[l.source] || l.source].filter(Boolean).join(' · ')}</small></span></span></td>
               <td className="muted hide-sm">{l.company || '—'}</td>
               <td className="muted hide-md">{l.interest || '—'}</td>
               <td className="muted hide-md">{fmtDate(l.createdAt)}</td>
