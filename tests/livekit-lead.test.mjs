@@ -29,17 +29,18 @@ test('validates content, JSON, job identity, and size', async () => {
 
     test('stores discussion and contact once per job without overwriting CRM edits', async () => {
         const { rows, env } = setup();
-        const payload = { job_id: 'AJ_123', summary: 'Discussed social media growth.', results: { contact_identification: { contact_name: 'Ada', work_email: 'ADA@example.test', company_name: 'Example' }, use_case: { need: 'Social media' } } };
+        const payload = { job_id: 'AJ_123', summary: 'Discussed social media growth.', results: { contact_identification: { contact_name: 'Ada', work_email: 'ADA@EXAMPLE.TEST', phone_number: '+15550100', company_name: 'Example', finished: 'yes' } } };
         assert.equal((await onRequestPost({ request: makeRequest(JSON.stringify(payload)), env })).status, 200);
         const row = rows.get('livekit:AJ_123');
         assert.equal(row[3], 'Ada');
         assert.equal(row[4], 'ada@example.test');
-        assert.equal(row[5], 'Example');
-        assert.match(row[7], /Discussed social media growth/);
-        assert.match(row[7], /Social media/);
-        assert.equal(JSON.parse(row[8]).livekitJobId, 'AJ_123');
+        assert.equal(row[5], '+15550100');
+        assert.equal(row[6], 'Example');
+        assert.match(row[8], /Discussed social media growth/);
+        assert.match(row[8], /phone_number/);
+        assert.equal(JSON.parse(row[9]).livekitJobId, 'AJ_123');
         payload.summary = 'retry must not overwrite';
         await onRequestPost({ request: makeRequest(JSON.stringify(payload)), env });
         assert.equal(rows.size, 1);
-        assert.doesNotMatch(rows.get('livekit:AJ_123')[7], /retry must not overwrite/);
-        });
+        assert.doesNotMatch(rows.get('livekit:AJ_123')[8], /retry must not overwrite/);
+    })
