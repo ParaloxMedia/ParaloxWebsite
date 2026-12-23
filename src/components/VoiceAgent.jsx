@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import mascot from '../assets/img/ai-hero.webp';
-import paxFace from '../assets/img/pax-face.png';
 import './VoiceAgent.css';
 
 const agentId = import.meta.env.VITE_LIVEKIT_AGENT_ID;
+// The "Talk with PAX" section is hidden for now; the voice button in the corner stays.
+const SHOW_INTRO = false;
+const PAX_BUTTON = '/brand/pax-button.webp'; // 192px crop of src/assets/img/pax-face.png
 
 export default function VoiceAgent() {
     const [scriptFailed, setScriptFailed] = useState(false);
@@ -31,11 +33,31 @@ export default function VoiceAgent() {
         script.src = 'https://cloud.livekit.io/embed-popup.js';
         script.dataset.lkAgent = agentId;
         script.dataset.lkColor = '#7c3aed';
-        if (window.location.protocol === 'https:') script.dataset.lkLogo = new URL(paxFace, window.location.origin).href;
+        script.dataset.lkLogo = new URL(PAX_BUTTON, window.location.origin).href;
         script.onerror = () => setScriptFailed(true);
         document.body.appendChild(script);
     }, []);
-    if (!agentId) return null;
+    // LiveKit draws the logo at 24px inside its 48px button. Its button lives in an open
+    // shadow root, so add a style there that makes the PAX face fill the circle.
+    useEffect(() => {
+        if (!agentId) return;
+        const style = () => {
+            const root = document.getElementById('lk-embed-wrapper')?.shadowRoot;
+            if (!root) return false;
+            if (!root.getElementById('pax-button-style')) {
+                const el = document.createElement('style');
+                el.id = 'pax-button-style';
+                el.textContent = 'button[aria-expanded] > div > img{width:calc(100% - 4px);height:calc(100% - 4px);border-radius:50%;object-fit:cover}';
+                root.appendChild(el);
+            }
+            return true;
+        };
+        if (style()) return;
+        const obs = new MutationObserver(() => { if (style()) obs.disconnect(); });
+        obs.observe(document.body, { childList: true });
+        return () => obs.disconnect();
+    }, []);
+    if (!agentId || !SHOW_INTRO) return null;
     return (
         <section className="voice-intro" aria-labelledby="voice-intro-title">
         <div className="voice-intro-copy">
