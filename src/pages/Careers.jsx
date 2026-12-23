@@ -136,6 +136,38 @@ export function ApplyForm({ formRef, position, setPosition }) {
     go(step + 1);
   };
 
+  // true: saved. false: the CMS endpoint is not available, so use the Apps Script. Throws on a real error.
+  const sendToCms = async () => {
+    const body = new FormData();
+    Object.entries({ ...f, position }).forEach(([k, v]) => body.append(k, v));
+    body.append('cv', cv);
+    if (sample) body.append('workSamples', sample);
+    let res;
+    try { res = await fetch('/api/apply', { method: 'POST', body }); } catch { return false; }
+    const out = res.headers.get('content-type')?.includes('json') ? await res.json().catch(() => null) : null;
+    if (res.ok && out?.ok) return true;
+    if (res.status === 400 && out?.error) throw new Error(out.error);
+    return false; // not deployed (404/405) or not connected yet (503)
+  };
+
+  const sendToAppsScript = async () => {
+    const [cvB64, sampleB64] = await Promise.all([toBase64(cv), toBase64(sample)]);
+    // text/plain keeps this a "simple" request (no CORS preflight); the script parses the JSON body.
+    const res = await fetch(APPLY_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        ...f, position,
+        cv: cvB64, cvName: cv.name, cvType: cv.type || 'application/pdf',
+        ...(sample && { workSamples: sampleB64, workSamplesName: sample.name, workSamplesType: sample.type || 'application/octet-stream' }),
+        submittedAt: new Date().toISOString(),
+      }),
+    });
+    const out = await res.json().catch(() => ({}));
+    // The script always answers 200; failures are reported in the message.
+    if (!res.ok || /error/i.test(out.message || '')) throw new Error(out.message || `HTTP ${res.status}`);
+  };
+
   const submit = async (ev) => {
     ev.preventDefault();
     if (status === 'sending') return;
@@ -148,21 +180,10 @@ export function ApplyForm({ formRef, position, setPosition }) {
     setErrs({});
     setStatus('sending');
     try {
-      const [cvB64, sampleB64] = await Promise.all([toBase64(cv), toBase64(sample)]);
-      // text/plain keeps this a "simple" request (no CORS preflight); the script parses the JSON body.
-      const res = await fetch(APPLY_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          ...f, position,
-          cv: cvB64, cvName: cv.name, cvType: cv.type || 'application/pdf',
-          ...(sample && { workSamples: sampleB64, workSamplesName: sample.name, workSamplesType: sample.type || 'application/octet-stream' }),
-          submittedAt: new Date().toISOString(),
-        }),
-      });
-      const out = await res.json().catch(() => ({}));
-      // The script always answers 200; failures are reported in the message.
-      if (!res.ok || /error/i.test(out.message || '')) throw new Error(out.message || `HTTP ${res.status}`);
+      // The CMS endpoint saves the application where /admin shows it (and forwards it
+      // to the Google Apps Script). Until it is deployed, post to the Apps Script directly.
+      const saved = await sendToCms();
+      if (!saved) await sendToAppsScript();
       setStatus('sent');
       track('registration_completed', {}, { name: f.fullName, email: f.email, phone: f.phone });
     } catch {

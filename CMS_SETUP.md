@@ -1,0 +1,94 @@
+# Paralox CMS (`/admin`)
+
+The CMS lets the team edit **Works**, **Pulse**, **Services** and **Careers** roles, and review **job applications** (every answer plus the CV and work sample) without touching code. It runs on Cloudflare's free plan, alongside the site on Cloudflare Pages.
+
+| Piece | Cloudflare product | Where in this repo |
+| --- | --- | --- |
+| Admin panel | Part of the site, at `/admin` | `src/admin/` |
+| API | Pages Functions | `functions/` |
+| Content edits, applications | D1 database `paralox-cms` | `migrations/` |
+| Uploaded images and videos, CVs | R2 bucket `paralox-cms` | `uploads/…` (public), `applications/…` (private) |
+| Sign-in | Cloudflare Access (Zero Trust) | checked again in `functions/_lib/auth.js` |
+
+## How it works
+
+- **Content.** What's in `src/data/` stays the starting point. Saving an item in the CMS stores only the fields you changed, in D1. A new item is stored in full, and **Hide** takes an item off the site. **Undo all edits** puts an item back to the code version.
+- **Publishing.** **Publish** starts a Cloudflare Pages build through a deploy hook. Before building, `scripts/fetch-cms.mjs` downloads every edit from `/api/content` into `src/data/cms.json`, so pages, link previews, the sitemap and `llms.txt` all include it. Builds take about 2–4 minutes.
+- **Applications.** The careers form posts to `/api/apply`. The details go to D1 and the files to the private `applications/` folder in R2, where only signed-in admins can download them. When `APPS_SCRIPT_URL` is set, each application is also forwarded to the existing Google Apps Script, so the Drive folder and the confirmation and notification emails keep working. If `/api/apply` isn't available, the form falls back to posting straight to the Apps Script, the way it does today.
+
+## One-time setup
+
+You need to be signed in to the Cloudflare account that hosts the site.
+
+```bash
+npx wrangler login
+```
+
+### 1. Database (D1)
+
+```bash
+npx wrangler d1 create paralox-cms
+```
+
+Copy the `database_id` it prints into `wrangler.toml`, replacing `REPLACE_WITH_D1_DATABASE_ID`. Then create the tables:
+
+```bash
+npx wrangler d1 migrations apply paralox-cms --remote
+```
+
+### 2. File storage (R2)
+
+In the Cloudflare dashboard, open **R2** and turn it on. It asks for a payment card, but the free allowance (10 GB) costs nothing. Then:
+
+```bash
+npx wrangler r2 bucket create paralox-cms
+```
+
+### 3. Match the Pages project name
+
+In `wrangler.toml`, set `name` to your Cloudflare Pages project's exact name (shown in **Workers & Pages**). Pages then picks up the D1 and R2 bindings from the file on the next deploy.
+
+### 4. Sign-in (Cloudflare Access)
+
+1. In **Zero Trust → Access → Applications**, add a **Self-hosted** application named "Paralox CMS".
+2. Add two destinations on your domain: path `admin` and path `api/admin`. Add the same two paths on the `*.pages.dev` hostname if you want previews protected too.
+3. Add a policy: **Allow**, Include **Emails**: the team members who should have access.
+4. Save. On the application's overview, copy the **Application Audience (AUD) tag**.
+5. Your team domain is under **Zero Trust → Settings → Custom pages**. It looks like `yourteam.cloudflareaccess.com`.
+
+### 5. Secrets
+
+Set these on the Pages project. You can use **Settings → Variables and Secrets** (type: Secret) or the command line, for example `npx wrangler pages secret put ACCESS_AUD`.
+
+| Name | Value |
+| --- | --- |
+| `ACCESS_TEAM_DOMAIN` | e.g. `yourteam.cloudflareaccess.com` |
+| `ACCESS_AUD` | the AUD tag from step 4 |
+| `ADMIN_EMAILS` | optional: comma-separated emails, checked on top of Access |
+| `DEPLOY_HOOK_URL` | **Settings → Builds → Deploy hooks**: add one for the production branch and paste its URL |
+| `APPS_SCRIPT_URL` | the Apps Script `/exec` URL (`APPLY_ENDPOINT` in `src/data/careers.js`), to keep Drive copies and emails |
+
+Keep these out of `wrangler.toml`: the repository is public.
+
+### 6. Deploy
+
+Merge the `paraloxcms` branch into the production branch, or deploy it. Then open `https://paraloxmedia.com/admin` and sign in with an allowed email.
+
+## Builds
+
+On Cloudflare (`CF_PAGES=1`), a build stops if it can't download the CMS edits, rather than publishing the site without them. A site where the CMS isn't deployed or connected yet is the exception; that never stops a build. Set `CMS_REQUIRED=0` to turn the check off. `CMS_ORIGIN` points the download somewhere other than `https://paraloxmedia.com`.
+
+## Local development
+
+```bash
+echo 'DEV_ADMIN_EMAIL=you@example.com' > .dev.vars   # signs you in on localhost only
+npm run cms:dev                                      # build, local D1 tables, serve on :8788
+```
+
+`npm run dev` (Vite) also opens `/admin`, but in preview mode: you can browse everything, but saving is off.
+
+To test a build with real edits from a local CMS: `CMS_ORIGIN=http://localhost:8788 npm run build`.
+
+## Limits and costs
+
+Free plan: D1 has 5 GB and 100k writes a day. R2 has 10 GB and no bandwidth fees. Functions get 100k requests a day, and Access is free for up to 50 users. Large videos are the only thing likely to use up the R2 allowance. Above 10 GB it costs about $0.015 per GB per month.

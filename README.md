@@ -18,6 +18,7 @@ npm run reviews      # refresh Google reviews only (also runs before every build
 | What | File |
 | --- | --- |
 | All copy: contact details, socials, services, FAQ, posts, team | `src/data/content.js` |
+| **CMS** (`/admin`): edit works, Pulse, services and roles; review job applications and CVs | `src/admin/`, `functions/`. Setup: [CMS_SETUP.md](CMS_SETUP.md) |
 | **Google reviews** (fetched at build time) | `src/data/reviews.json`, `scripts/fetch-reviews.mjs` |
 | Pages | `src/pages/` (Home, Pillar, About, Pulse, Article, Contact) |
 | Home page sections | `src/sections/` |

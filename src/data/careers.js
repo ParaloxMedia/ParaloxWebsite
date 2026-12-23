@@ -2,6 +2,7 @@
 // (google-apps-script/Code.gs), which saves each one to a candidate folder in
 // Google Drive with the CV and a summary, and emails info@paraloxmedia.com.
 
+import { applyRoles } from './cms';
 import growthLeadPoster from '../assets/careers/growth-client-strategy-lead.jpg';
 import contentCreatorPoster from '../assets/careers/female-content-creator-presenter.jpg';
 import videoEditorPoster from '../assets/careers/junior-video-editor.jpg';
@@ -12,7 +13,7 @@ export const APPLY_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz5Uuf7WX
 // `portfolio: false` makes the portfolio link optional for that role.
 // Every role ever listed; `filled: true` hides one everywhere (list, form, job pages,
 // Google listings, sitemap) and sends its old link to /careers. Delete the flag to reopen.
-export const ROLES = [
+export const BASE_ROLES = [
   {
     id: 'growth-client-strategy-lead',
     filled: true, // hired, October 2026
@@ -124,6 +125,9 @@ export const ROLES = [
     ],
   },
 ];
+
+// With edits from the CMS (/admin) applied; see cms.js.
+export const ROLES = applyRoles(BASE_ROLES);
 
 /** Open roles only. */
 export const VACANCIES = ROLES.filter((r) => !r.filled);

@@ -1,0 +1,17 @@
+# Cloudflare Pages project config (CMS backend: Pages Functions in functions/).
+# Secrets and per-environment values (ACCESS_AUD, ACCESS_TEAM_DOMAIN, ADMIN_EMAILS,
+# DEPLOY_HOOK_URL, APPS_SCRIPT_URL) are set in the Pages dashboard, never here:
+# this repository is public. See CMS_SETUP.md.
+name = "paralox-website" # must match the Cloudflare Pages project name
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "paralox-cms"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "paralox-cms"

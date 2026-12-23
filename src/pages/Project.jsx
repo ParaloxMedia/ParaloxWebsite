@@ -173,7 +173,7 @@ export default function Project({ project: p }) {
       )}
 
       {/* 4. What we delivered */}
-      <section className="cs-dark cs-high">
+      {p.deliverables?.length > 0 && <section className="cs-dark cs-high">
         <div className="wrap">
           <div className="cs-reveal"><Label>What we delivered</Label></div>
           <ul className={p.deliverables.length % 4 === 0 ? 'cols-4' : p.deliverables.length % 3 === 0 ? 'cols-3' : undefined}>
@@ -186,7 +186,7 @@ export default function Project({ project: p }) {
             ))}
           </ul>
         </div>
-      </section>
+      </section>}
 
       {/* 5. Summary + call to action */}
       <section className="cs-dark cs-result">

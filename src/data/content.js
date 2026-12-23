@@ -1,6 +1,8 @@
 // All site copy and data in one place. Edit here; components read from it.
 import reviewsData from './reviews.json';
 import { PULSE_POSTS } from './pulse';
+import { PROJECTS } from './projects';
+import { applyServices, applyWorksCards } from './cms';
 import wppLogo from '../assets/clients/wpp-media.jpeg';
 import mullenloweLogo from '../assets/clients/mullenlowe.png';
 import ritzburyCard from '../assets/projects/ritzbury/range-set.jpg';
@@ -114,7 +116,7 @@ export const DROPDOWN = [
 ];
 
 // Pillar pages
-export const PILLARS = {
+export const BASE_PILLARS = {
   ai: {
     title: ['Make', 'intelligence', 'useful'],
     lede: 'AI agents, automation and integrations that take routine work off your team and plug into the tools you already use.',
@@ -199,6 +201,9 @@ export const PILLARS = {
   },
 };
 
+// With edits from the CMS (/admin) applied; see cms.js.
+export const PILLARS = applyServices(BASE_PILLARS);
+
 export const PROCESS = [
   { n: '01 →', t: 'Ideas', p: 'Discovery session and a written brief with scope, method and timing.' },
   { n: '02 →', t: 'Intelligence', p: 'Research, data and the right tools for the job.' },
@@ -232,7 +237,7 @@ export const FLOWS = [
 // `pillars` files each project under /works/<pillar>; the first is its main pillar.
 // `home: false` keeps a project on the Works pages only, out of the home page's Selected work.
 // `year` defaults to 2026.
-export const WORK = [
+export const BASE_WORK = [
   { code: 'AI creatives', glyph: 'spark', meta: 'Media · AI creative', title: 'Ratthi AI creatives', pillars: ['ai', 'media'], home: false, text: 'AI-generated Sinhala reels and social creatives for Ratthi milk powder and Ratthi 3in1 tea, built on its hari ganata promise: the right cup, every time.', chips: ['AI creative', 'Reels', 'Sinhala'], href: '/work/ratthi-ai-creatives', image: ratthiCard },
   { code: 'AI film', glyph: 'play', meta: 'Media · AI film', title: 'Renault Sri Lanka AI film', pillars: ['media'], text: 'An AI-generated film for Renault in Sri Lanka, made in one day: Sri Lanka’s wild, and the Triber, Kwid, Kiger and Duster unleashed.', chips: ['AI film', 'One-day turnaround', 'Post-production'], href: '/work/renault-ai-tvc', image: renaultCard },
   { code: 'F1 creatives', glyph: 'spark', meta: 'Media · With WPP Media', title: 'DIMO × PETRONAS Formula 1 creatives', pillars: ['media'], home: false, text: 'Social creatives for DIMO, the official distributor of PETRONAS lubricants in Sri Lanka, celebrating Kimi Antonelli’s Italian Grand Prix win and World Championship.', chips: ['Social creatives', 'Formula 1', 'PETRONAS'], href: '/work/dimo-petronas-f1-creatives', image: dimoCard },
@@ -255,6 +260,9 @@ export const WORK = [
   { code: 'AI video', glyph: 'growth', meta: 'Growth · WebXPay', title: 'WebXPay GovPay campaign', year: '2025', pillars: ['growth', 'media'], home: false, text: 'An AI video campaign for WebXPay GovPay, made in the early days of AI video: pay a traffic fine online in minutes. The reel passed 280K views on Instagram.', chips: ['AI video', '280K+ views', 'Direct client'], href: '/work/webxpay-govpay', image: webxpayCard },
   { code: 'Long-form reels', glyph: 'play', meta: 'Media · With MullenLowe Sri Lanka', title: 'Yevan David with Maliban', pillars: ['media'], home: false, text: 'Long-form vertical content with racing driver Yevan David, rating unexpected Maliban biscuit combos: pole position or DNF. Produced as MullenLowe Sri Lanka’s production house.', chips: ['Talent shoot', 'Long-form reels', 'Post-production'], href: '/work/maliban-yevan-david', image: malibanCard },
 ];
+
+// With edits from the CMS (/admin) applied; new works lead.
+export const WORK = applyWorksCards(BASE_WORK, PROJECTS);
 
 // Category pages under /works, one per pillar.
 export const WORK_PILLARS = {

@@ -2,6 +2,7 @@
 // kind: 'event' | 'news' | 'insight'. iso is the sort date; date is the label shown.
 // kicker: small line above the title on the post page. hero: header image (defaults to the first uncropped-safe photo).
 // logo: partner logo (used when there is no photo). whole: photo must not be cropped (e.g. a magazine page).
+import { applyPulse } from './cms';
 import rotaract1 from '../assets/pulse/rotaract-1.jpg';
 import rotaract2 from '../assets/pulse/rotaract-2.jpg';
 import rotaract3 from '../assets/pulse/rotaract-3.jpg';
@@ -26,7 +27,7 @@ import grokMeetup1 from '../assets/pulse/grok-meetup-1.jpg';
 import grokMeetup2 from '../assets/pulse/grok-meetup-2.jpg';
 import zahira2015a from '../assets/pulse/zahira-2015-1.jpg';
 
-export const PULSE_POSTS = [
+export const BASE_PULSE_POSTS = [
   {
     id: "past-grok-bot-meetup-colombo-2026", kind: "event", pillar: "Past Event", glyph: "agent", iso: "2026-10-17", date: "October 17, 2026", mins: 2, featured: true,
     kicker: "Grok Bot Meetup Colombo · DHPL Auditorium",
@@ -248,3 +249,6 @@ export const PULSE_POSTS = [
     cta: { label: "Work with us", href: "/contact" },
   },
 ];
+
+// With edits from the CMS (/admin) applied; see cms.js.
+export const PULSE_POSTS = applyPulse(BASE_PULSE_POSTS);

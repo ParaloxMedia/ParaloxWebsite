@@ -24,3 +24,10 @@ public/team/abubakker/Builder Labs/
 public/team/abubakker/Cocoon/
 public/team/abubakker/Grokbot/
 public/team/abubakker/Paralox/
+
+# CMS: downloaded before each build by scripts/fetch-cms.mjs (content lives in D1/R2).
+src/data/cms.json
+public/uploads/
+# Local Cloudflare dev state and secrets.
+.wrangler/
+.dev.vars

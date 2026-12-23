@@ -1,5 +1,6 @@
 // Project case studies, shown at /work/<id>. Videos and posters live in public/work/<id>/
 // (web-compressed H.264, fast-start) so they stream rather than being bundled.
+import { applyWorksProjects } from './cms';
 import nissanHero from '../assets/projects/nissan-gravite-hero.jpg';
 import ritzRangeStage from '../assets/projects/ritzbury/range-stage.jpg';
 import ritzRangeSet from '../assets/projects/ritzbury/range-set.jpg';
@@ -33,7 +34,8 @@ import dimoItalianGp from '../assets/projects/dimo-petronas/italian-gp.jpg';
 import respawnedCover from '../assets/projects/respawned/cover.jpg';
 import ratthiHero from '../assets/projects/ratthi/hero.jpg';
 
-export const PROJECTS = [
+// As written in code. The site uses PROJECTS below.
+export const BASE_PROJECTS = [
   {
     id: 'nissan-gravite',
     client: 'Nissan',
@@ -862,3 +864,6 @@ export const PROJECTS = [
     cta: { label: 'Start a project', href: '/contact' },
   },
 ];
+
+// With edits from the CMS (/admin) applied; see cms.js.
+export const PROJECTS = applyWorksProjects(BASE_PROJECTS);

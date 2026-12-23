@@ -5,15 +5,17 @@
   "type": "module",
   "description": "Paralox Media website — React + Vite static site",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/fetch-cms.mjs && vite",
     "reviews": "node --env-file-if-exists=.env scripts/fetch-reviews.mjs",
-    "prebuild": "npm run reviews && npm run sitemap",
+    "prebuild": "npm run reviews && npm run cms && npm run sitemap",
     "build": "vite build && vite build --ssr src/seo/ssr.js --outDir dist-ssr --emptyOutDir && node scripts/write-route-meta.mjs",
-    "prebuild:single": "npm run reviews && npm run sitemap",
+    "prebuild:single": "npm run reviews && npm run cms && npm run sitemap",
     "build:single": "vite build --mode single",
     "preview": "vite preview",
     "sitemap": "node scripts/generate-sitemap.mjs",
-    "check:previews": "node scripts/check-previews.mjs"
+    "check:previews": "node scripts/check-previews.mjs",
+    "cms": "node scripts/fetch-cms.mjs",
+    "cms:dev": "npm run build && npx wrangler@4 d1 migrations apply paralox-cms --local && npx wrangler@4 pages dev dist"
   },
   "dependencies": {
     "react": "^18.3.1",

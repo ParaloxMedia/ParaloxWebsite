@@ -1,0 +1,3 @@
+# The CMS is part of the main app bundle (src/admin/), so its routes serve the app shell.
+/admin    /  200
+/admin/*  /  200
