@@ -4,6 +4,8 @@ import { api, fileUrl, storage } from './api';
 import { Icon } from './icons';
 import { COLLECTIONS, dataToSave, itemsOf, slugify } from './schemas';
 import { Field, OtherFields, getPath, setPath } from './fields';
+import { A, Empty, Pill, csvCell, downloadCsv, fmtDate, fmtTime, go, initials } from './ui';
+import { LeadDetail, LeadNew, Leads, LEAD_STAGES } from './Leads';
 import './admin.css';
 
 /* ---------- Routing inside /admin ---------- */
@@ -12,7 +14,6 @@ const parse = () => {
   const [, , view = 'dashboard', id = null] = window.location.pathname.split('/').map(decodeURIComponent);
   return { view, id };
 };
-const go = (path) => { window.history.pushState(null, '', path); window.dispatchEvent(new Event('adm:nav')); };
 function useAdminRoute() {
   const [r, setR] = useState(parse);
   useEffect(() => {
@@ -22,9 +23,6 @@ function useAdminRoute() {
   }, []);
   return r;
 }
-const A = ({ to, className, children, ...rest }) => (
-  <a href={to} className={className} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(to); }} {...rest}>{children}</a>
-);
 
 /* ---------- Helpers ---------- */
 
@@ -35,9 +33,6 @@ const STATUS = {
   hired: { label: 'Hired', tone: 'green' },
   rejected: { label: 'Rejected', tone: 'grey' },
 };
-const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
-const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
-const initials = (n = '') => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 const firstName = (email = '') => { const n = email.split('@')[0].split(/[._-]/)[0]; return n ? n[0].toUpperCase() + n.slice(1) : 'there'; };
 
 const ANSWERS = [
@@ -47,11 +42,7 @@ const ANSWERS = [
   ['Their answers', [['whyJoin', 'Why join Paralox Media?'], ['whyFit', 'Why are you a good fit?'], ['proudProject', 'Project they are most proud of'], ['aiTools', 'AI tools in their workflow'], ['comfortableFeedback', 'Comfortable with feedback and deadlines?'], ['ownEquipment', 'Has their own equipment?'], ['additionalInfo', 'Anything else']]],
 ];
 
-function Pill({ tone = 'violet', children }) { return <span className={`adm-pill ${tone}`}>{children}</span>; }
 
-function Empty({ icon = 'inbox', title, children }) {
-  return <div className="adm-empty"><span><Icon n={icon} size={22} /></span><b>{title}</b>{children && <p>{children}</p>}</div>;
-}
 
 function Toast({ toast }) {
   if (!toast) return null;
@@ -64,6 +55,7 @@ const NAV = [
   { title: 'Main menu', items: [
     { view: 'dashboard', label: 'Dashboard', icon: 'home' },
     { view: 'applications', label: 'Applications', icon: 'inbox', badge: 'new' },
+    { view: 'leads', label: 'Leads', icon: 'star', badge: 'leads' },
   ] },
   { title: 'Content', items: [
     { view: 'works', label: 'Works', icon: 'briefcase' },
@@ -94,7 +86,7 @@ function Sidebar({ route, counts, collapsed, setCollapsed, open, setOpen, onSear
           <div className="adm-nav-group" key={g.title}>
             <p>{g.title}</p>
             {g.items.map((it) => {
-              const badge = it.badge === 'new' ? counts.newApps : it.badge === 'pending' ? counts.pending : 0;
+              const badge = it.badge === 'new' ? counts.newApps : it.badge === 'leads' ? counts.leads : it.badge === 'pending' ? counts.pending : 0;
               const body = <><Icon n={it.icon} /><span>{it.label}</span>{badge > 0 && <em>{badge}</em>}</>;
               return it.href
                 ? <a key={it.label} href={it.href} className="adm-nav-item" title={it.label}>{body}</a>
@@ -287,15 +279,12 @@ function AppTable({ apps, compact, selected, setSelected }) {
   );
 }
 
-const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 function exportCsv(apps) {
   const keys = ['createdAt', 'fullName', 'email', 'phone', 'position', 'status'];
   const extra = ANSWERS.flatMap(([, f]) => f.map(([k]) => k));
   const lines = [[...keys, 'portfolioLink', 'linkedinUrl', ...extra, 'notes'].map(csvCell).join(',')];
   for (const a of apps) lines.push([...keys.map((k) => a[k]), a.data?.portfolioLink, a.data?.linkedinUrl, ...extra.map((k) => a.data?.[k]), a.notes].map(csvCell).join(','));
-  const url = URL.createObjectURL(new Blob([`\ufeff${lines.join('\n')}`], { type: 'text/csv' }));
-  Object.assign(document.createElement('a'), { href: url, download: `paralox-applications-${new Date().toISOString().slice(0, 10)}.csv` }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadCsv('paralox-applications', lines);
 }
 
 function Applications({ apps, onBulk, onDelete }) {
@@ -618,7 +607,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
 
 /* ---------- App ---------- */
 
-const TITLES = { dashboard: 'Dashboard', applications: 'Applications', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
+const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
 
 export default function Admin() {
   const route = useAdminRoute();
@@ -626,6 +615,7 @@ export default function Admin() {
   const [offline, setOffline] = useState(''); // why the API is unavailable ('' when fine)
   const [rows, setRows] = useState([]);
   const [apps, setApps] = useState([]);
+  const [leads, setLeads] = useState([]);
   const [publish, setPublish] = useState(null);
   const [publishing, setPublishing] = useState(false);
   const [toast, setToast] = useState(null);
@@ -651,8 +641,8 @@ export default function Admin() {
       const m = await api('me');
       setMe(m); setOffline('');
       storage.images = !!m.images; storage.files = !!m.files;
-      const [c, a] = await Promise.all([api('content').catch(() => ({ rows: [] })), api('applications').catch(() => ({ applications: [] }))]);
-      setRows(c.rows); setApps(a.applications);
+      const [c, a, l] = await Promise.all([api('content').catch(() => ({ rows: [] })), api('applications').catch(() => ({ applications: [] })), api('leads').catch(() => ({ leads: [] }))]);
+      setRows(c.rows); setApps(a.applications); setLeads(l.leads);
       loadPublish();
     } catch (e) {
       setOffline(e.status === 401 ? 'signin' : e.message);
@@ -713,6 +703,37 @@ export default function Admin() {
       go('/admin/applications');
     } catch (e) { say(e.message, true); }
   };
+  const saveLead = async (lead, patch) => {
+    // Show the change at once (the board moves the card); put it back if saving fails.
+    setLeads((list) => list.map((l) => (l.id === lead.id ? { ...l, ...patch } : l)));
+    try {
+      const { lead: saved } = await api(`leads/${lead.id}`, { method: 'PATCH', body: patch });
+      setLeads((list) => list.map((l) => (l.id === lead.id ? saved : l)));
+      say(patch.stage && Object.keys(patch).length === 1 ? `Moved to ${LEAD_STAGES[patch.stage].label}.` : 'Lead updated.');
+      return true;
+    } catch (e) {
+      setLeads((list) => list.map((l) => (l.id === lead.id ? lead : l)));
+      say(e.message, true); return false;
+    }
+  };
+  const createLead = async (body) => {
+    try {
+      const { lead } = await api('leads', { method: 'POST', body });
+      setLeads((list) => [lead, ...list]);
+      say('Lead added.');
+      go(`/admin/leads/${lead.id}`);
+      return true;
+    } catch (e) { say(e.message, true); return false; }
+  };
+  const deleteLead = async (lead) => {
+    if (!window.confirm(`Delete the lead ${lead.name}? This can't be undone.`)) return;
+    try {
+      await api(`leads/${lead.id}`, { method: 'DELETE' });
+      setLeads((list) => list.filter((l) => l.id !== lead.id));
+      say('Lead deleted.');
+      go('/admin/leads');
+    } catch (e) { say(e.message, true); }
+  };
   const doPublish = async () => {
     if (!window.confirm('Rebuild the website now with every saved change?')) return;
     setPublishing(true);
@@ -720,14 +741,15 @@ export default function Admin() {
     setPublishing(false);
   };
 
-  const counts = { newApps: apps.filter((a) => a.status === 'new').length, pending: publish?.pending || 0 };
+  const counts = { newApps: apps.filter((a) => a.status === 'new').length, leads: leads.filter((l) => l.stage === 'new').length, pending: publish?.pending || 0 };
   const entries = useMemo(() => [
     ...Object.keys(COLLECTIONS).flatMap((k) => itemsOf(k, rows).map((i) => ({
       to: `/admin/${k}/${i.id}`, kind: COLLECTIONS[k].label, icon: { works: 'briefcase', pulse: 'pulse', services: 'layers', roles: 'users' }[k],
       title: COLLECTIONS[k].title(i.status === 'new' && COLLECTIONS[k].full ? COLLECTIONS[k].full(i.id, i.value) : i.value, i.id), sub: COLLECTIONS[k].sub(i.value),
     }))),
     ...apps.map((a) => ({ to: `/admin/applications/${a.id}`, kind: 'Applicant', icon: 'inbox', title: a.fullName, sub: `${a.position} · ${a.email}` })),
-  ], [rows, apps]);
+    ...leads.map((l) => ({ to: `/admin/leads/${l.id}`, kind: 'Lead', icon: 'star', title: l.name, sub: [l.company, l.email].filter(Boolean).join(' · ') })),
+  ], [rows, apps, leads]);
 
   if (offline === 'signin') {
     return (
@@ -745,7 +767,10 @@ export default function Admin() {
   const readOnly = !!offline;
   const view = route.view in TITLES ? route.view : 'dashboard';
   const app = view === 'applications' && route.id ? apps.find((a) => a.id === route.id) : null;
+  const lead = view === 'leads' && route.id && route.id !== 'new' ? leads.find((l) => l.id === route.id) : null;
   const crumbTitle = app ? app.fullName
+    : lead ? lead.name
+    : view === 'leads' && route.id === 'new' ? 'New lead'
     : route.id && COLLECTIONS[view] ? (route.id === 'new' ? `New ${COLLECTIONS[view].singular}` : (() => { const i = itemsOf(view, rows).find((x) => x.id === route.id); return i ? COLLECTIONS[view].title(i.status === 'new' && COLLECTIONS[view].full ? COLLECTIONS[view].full(i.id, i.value) : i.value, i.id) : route.id; })())
       : null;
 
@@ -753,6 +778,9 @@ export default function Admin() {
   if (loading) page = <div className="adm-loading"><span /><span /><span /></div>;
   else if (view === 'dashboard') page = <Dashboard me={me} apps={apps} rows={rows} publish={publish} />;
   else if (view === 'applications') page = route.id ? (app ? <ApplicationDetail app={app} onSave={saveApp} onDelete={deleteApp} /> : <Empty icon="info" title="Application not found" />) : <Applications apps={apps} onBulk={bulk} onDelete={deleteSelected} />;
+  else if (view === 'leads') page = route.id === 'new' ? <LeadNew onCreate={createLead} offline={readOnly} />
+    : route.id ? (lead ? <LeadDetail lead={lead} onSave={saveLead} onDelete={deleteLead} /> : <Empty icon="info" title="Lead not found" />)
+    : <Leads leads={leads} onSave={saveLead} offline={readOnly} />;
   else if (view === 'publish') page = <Publish publish={publish} onPublish={doPublish} publishing={publishing} me={me} refresh={loadPublish} />;
   else if (COLLECTIONS[view]) page = route.id ? <Editor key={`${view}/${route.id}`} kind={view} id={route.id} rows={rows} readOnly={readOnly} onSave={saveContent} onRemove={removeContent} /> : <ContentList kind={view} rows={rows} />;
 

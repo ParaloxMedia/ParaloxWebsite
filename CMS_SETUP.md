@@ -6,7 +6,7 @@ The CMS lets the team edit **Works**, **Pulse**, **Services** and **Careers** ro
 | --- | --- | --- |
 | Admin panel | Part of the site, at `/admin` | `src/admin/` |
 | API | Pages Functions | `functions/` |
-| Content edits, applications | D1 database `paralox-cms` | `migrations/` |
+| Content edits, applications, leads (CRM) | D1 database `paralox-cms` | `migrations/` |
 | Uploaded images and videos, CVs | R2 bucket `paralox-cms` | `uploads/…` (public), `applications/…` (private) |
 | Sign-in | Cloudflare Access (Zero Trust) | checked again in `functions/_lib/auth.js` |
 
@@ -35,6 +35,8 @@ In `wrangler.toml`, uncomment the `[[d1_databases]]` and `[[r2_buckets]]` blocks
 ```bash
 npx wrangler d1 migrations apply paralox-cms --remote
 ```
+
+Run the same command again whenever a new file appears in `migrations/` (for example `0003_leads.sql`, which adds the Leads table). Until then, the Leads page in `/admin` stays empty and can't save, and website enquiries are only emailed.
 
 ### 2. File storage (R2), optional
 

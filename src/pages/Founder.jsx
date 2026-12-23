@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FOUNDER } from '../data/founder';
 import { track } from '../lib/oaiPixel';
+import { saveLead } from '../lib/saveLead';
 import { CONTACT } from '../data/content';
 import { Glass } from '../components/Glass';
 import { BrandIcon } from '../components/Icons';
@@ -126,6 +127,10 @@ function ConsultForm() {
     setErrs(er);
     if (Object.keys(er).length) return;
     setStatus('sending');
+    saveLead({
+      source: 'founder', name: f.name, email: f.email, phone: f.phone, company: f.company, interest: f.topic, message: f.notes,
+      topic: f.topic, duration: `${f.hours} hour(s), USD ${total}`, preferredTime: f.when,
+    });
     try {
       const res = await fetch(CONTACT.formEndpoint, {
         method: 'POST',

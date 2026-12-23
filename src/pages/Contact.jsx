@@ -4,6 +4,7 @@ import { ArrowUpRight, BrandIcon, CopyIcon, MailIcon, PhoneIcon, PinIcon, Social
 import MapCard from '../components/MapCard';
 import { prefersReducedMotion } from '../hooks/useHashRoute';
 import { track } from '../lib/oaiPixel';
+import { saveLead } from '../lib/saveLead';
 
 const PILLS = [
   { id: 'p-ai', value: 'AI' },
@@ -58,6 +59,7 @@ function ContactForm() {
     const text = `Hello Paralox Media,\n\n${msg}\n\n${ordered.length ? `Interested in: ${ordered.join(', ')}\n` : ''}From: ${name} (${email}${phone ? `, ${phone}` : ''})`;
     setTxt(text);
     setStatus('sending');
+    saveLead({ source: 'contact', name, email, phone, interest: ordered.join(', '), message: msg });
     const reveal = () => requestAnimationFrame(() => doneRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' }));
     try {
       // Delivered by email to info@paraloxmedia.com; `email` becomes the reply-to address.
