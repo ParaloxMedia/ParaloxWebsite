@@ -8,9 +8,12 @@ export async function onRequestPatch({ request, env, params, data }) {
   const miss = needBindings(env, 'DB'); if (miss) return miss;
   const body = await readJson(request);
   if (!body) return bad('Invalid JSON');
-  if (!(await find(env, params.id))) return bad('Not found', 404);
+  const row = await find(env, params.id);
+  if (!row) return bad('Not found', 404);
   const { fields, error } = cleanLead(body, { partial: true });
   if (error) return error;
+  // A potential chosen by hand stays when the Potential rules change.
+  if (fields.potential !== undefined) fields.data = JSON.stringify({ ...JSON.parse(row.data || '{}'), potentialSetByHand: true });
   const cols = Object.keys(fields);
   if (!cols.length) return bad('Nothing to change');
   // Column names come from cleanLead's fixed list, never from the request.

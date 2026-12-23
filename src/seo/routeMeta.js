@@ -316,6 +316,18 @@ export const ROUTE_META = {
       }] : []),
     ],
   })])),
+  '/business-check': page('/business-check', {
+    title: 'Free Business Check | Brand, Website & AI Score | Paralox Media',
+    ogTitle: 'Free Business Check · Paralox Media',
+    description: 'Answer ten quick yes-or-no questions and get a free score for your brand, website, content, marketing and automation, with the gaps to fix first.',
+    ...card('contact'), type: 'website',
+  }, { type: 'WebPage', trail: [{ name: 'Business Check', path: '/business-check' }] }),
+  '/start-project': page('/start-project', {
+    title: 'Start a Project | AI, Websites, Video & Marketing | Paralox Media',
+    ogTitle: 'Start a project · Paralox Media',
+    description: 'Tell us what you need in a few taps: AI agents, automation, websites, AI creatives, video, social media, ads or branding. We reply within one working day.',
+    ...card('contact'), type: 'website',
+  }, { type: 'WebPage', trail: [{ name: 'Start a project', path: '/start-project' }] }),
   '/contact': page('/contact', {
     title: 'Contact Paralox Media | Start a Project in Colombo, Sri Lanka',
     ogTitle: 'Contact · Paralox Media',

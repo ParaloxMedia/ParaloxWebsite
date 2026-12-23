@@ -24,6 +24,8 @@ const PAGES = [
   { path: '/abubakker-bakthathi', priority: '0.8', changefreq: 'monthly', images: ['/team/abubakker/abubakker-bakthathi-card.jpg', '/team/abubakker/abubakker-bakthathi.jpg', '/team/abubakker/abubakker-bakthathi-banner.jpg', '/team/abubakker/abubakker-bakthathi-portrait.jpg'] },
   { path: '/careers',     priority: '0.7', changefreq: 'weekly' },
   { path: '/contact',     priority: '0.8', changefreq: 'yearly' },
+  { path: '/business-check', priority: '0.8', changefreq: 'monthly' },
+  { path: '/start-project', priority: '0.8', changefreq: 'monthly' },
   { path: '/pulse',       priority: '0.7', changefreq: 'weekly' },
 ];
 

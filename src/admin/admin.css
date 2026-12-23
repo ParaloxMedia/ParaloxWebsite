@@ -1,4 +1,4 @@
-/* Paralox CMS: a light dashboard in the Paralox purple, after the Finpoint layout. */
+/* Paralox Hub: a light dashboard in the Paralox purple, after the Finpoint layout. */
 body.adm-body{background:#E9E3FB;color:#17131F;overflow-x:hidden}
 body.adm-body::after{display:none}
 .adm-root{
@@ -260,6 +260,15 @@ body.adm-body::after{display:none}
 .adm-board-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--ink2);margin-top:2px}
 .adm-board-none{color:var(--ink3);font-size:.82rem;text-align:center;padding:18px 6px;border:1px dashed var(--line2);border-radius:10px}
 .adm-form.one{grid-template-columns:minmax(0,1fr)}
+.adm-board-pot{display:flex;margin-top:2px}
+.adm-board-pot .adm-pill{font-size:.72rem;padding:2px 8px}
+.adm-reasons{margin:12px 0 0;padding-left:18px;color:var(--ink2);font-size:.86rem;line-height:1.45;display:flex;flex-direction:column;gap:6px}
+.adm-rules-card{display:flex;flex-direction:column;align-items:stretch}
+.adm-rules-card .adm-help.top{margin:0 0 14px;max-width:820px}
+.adm-rules td{vertical-align:middle}
+.adm-rules input{max-width:200px}
+.adm-rules tbody tr{cursor:default}
+.adm-rules tbody tr:hover{background:none}
 .adm-lead-new{max-width:860px}
 .adm-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;margin:0}
 .adm-dl.long{grid-template-columns:1fr}

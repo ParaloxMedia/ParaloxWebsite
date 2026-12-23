@@ -150,6 +150,10 @@ export default function Contact() {
           <span className="c2-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8.2" /><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" /></svg>Say hello</span>
           <h1 className="c2-title" id="c2Title">Let's build it<span className="dot">.</span></h1>
           <p className="c2-lede">Tell us what your business needs next, and we will show you how AI, engineering, media and growth can get it there.</p>
+          <div className="c2-paths">
+            <a className="c2-path" href="/business-check"><b>Free business check</b><span>Not sure what you need? Get a score in 2 minutes.</span></a>
+            <a className="c2-path" href="/start-project"><b>Start a project</b><span>Pick services and budget in a few taps.</span></a>
+          </div>
           <ul className="c2-channels">
             <li><a className="c2-ch" href={CONTACT.whatsapp} target="_blank" rel="noopener">
               <span className="c2-ico" aria-hidden="true"><BrandIcon name="whatsapp" /></span>

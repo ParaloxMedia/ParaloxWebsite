@@ -2,6 +2,7 @@ import { POSTS, PILLARS, CONTACT, WORK, WORK_PILLARS, FAQ, CLIENTS, ABOUT } from
 import { PROJECTS } from '../data/projects';
 import { LANDING_PAGES } from '../data/aiAgency';
 import { FOUNDER } from '../data/founder';
+import { CHECK_AREAS, SERVICES } from '../data/leadgen';
 import { VACANCIES, WHY_JOIN, CAREER_FAQ } from '../data/careers';
 import { ROUTE_META, workIn, mainPillarOf } from './routeMeta';
 
@@ -101,6 +102,16 @@ export const ROUTE_BODY = {
       { h2: 'Press and talks', items: FOUNDER.press.map((x) => ({ name: x.name, href: x.href })) },
       { h2: 'About Abubakker', items: FOUNDER.faq.map((f) => ({ name: f.q, text: f.a })) },
     ],
+  },
+  '/business-check': {
+    h1: 'Free Business Check',
+    intro: ROUTE_META['/business-check'].description,
+    sections: [{ h2: 'What the check covers', items: Object.values(CHECK_AREAS).map((name) => ({ name })) }],
+  },
+  '/start-project': {
+    h1: 'Start a project with Paralox Media',
+    intro: ROUTE_META['/start-project'].description,
+    sections: [{ h2: 'Services', items: Object.values(SERVICES).map((s) => ({ name: s.label, text: s.blurb })) }],
   },
   '/contact': {
     h1: 'Contact Paralox Media',

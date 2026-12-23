@@ -11,10 +11,17 @@ export const LEAD_STAGES = {
   won: { label: 'Won', tone: 'green' },
   lost: { label: 'Lost', tone: 'grey' },
 };
-const SOURCES = { contact: 'Contact form', founder: 'Founder consultation', manual: 'Added by hand' , livekit: 'Voice agent'};
+const SOURCES = { contact: 'Contact form', founder: 'Founder consultation', enquiry: 'Project enquiry', check: 'Business Check', livekit: 'Voice agent', manual: 'Added by hand' };
+export const POTENTIAL = {
+  high: { label: 'High potential', tone: 'green' },
+  potential: { label: 'Potential', tone: 'blue' },
+  low: { label: 'Low potential', tone: 'grey' },
+  unrated: { label: 'Needs a call', tone: 'amber' },
+};
+const PotentialPill = ({ p }) => (POTENTIAL[p] ? <Pill tone={POTENTIAL[p].tone}>{POTENTIAL[p].label}</Pill> : <span className="muted">—</span>);
 const EXTRA = [['topic', 'Topic'], ['duration', 'Session'], ['preferredTime', 'Preferred time'], ['page', 'Sent from page']];
 
-const money = (v) => (v || v === 0 ? `$${Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—');
+const money = (v) => (v || v === 0 ? `LKR ${Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—');
 const today = () => new Date().toISOString().slice(0, 10);
 const due = (l) => l.followUp && l.followUp <= today() && !['won', 'lost'].includes(l.stage);
 const sum = (list) => list.reduce((t, l) => t + (Number(l.value) || 0), 0);
@@ -28,7 +35,7 @@ function LeadTable({ leads }) {
   return (
     <div className="adm-table-wrap">
       <table className="adm-table">
-        <thead><tr><th>Lead</th><th className="hide-sm">Company</th><th className="hide-md">Interested in</th><th className="hide-md">Received</th><th className="hide-sm">Follow-up</th><th className="hide-sm">Value</th><th>Stage</th></tr></thead>
+        <thead><tr><th>Lead</th><th className="hide-sm">Company</th><th className="hide-md">Interested in</th><th className="hide-md">Received</th><th className="hide-sm">Follow-up</th><th className="hide-sm">Value</th><th className="hide-sm">Potential</th><th>Stage</th></tr></thead>
         <tbody>
           {leads.map((l) => (
             <tr key={l.id} onClick={() => go(`/admin/leads/${l.id}`)}>
@@ -38,6 +45,7 @@ function LeadTable({ leads }) {
               <td className="muted hide-md">{fmtDate(l.createdAt)}</td>
               <td className="hide-sm"><FollowUp lead={l} /></td>
               <td className="muted hide-sm">{money(l.value)}</td>
+              <td className="hide-sm"><PotentialPill p={l.potential} /></td>
               <td><Pill tone={LEAD_STAGES[l.stage]?.tone}>{LEAD_STAGES[l.stage]?.label || l.stage}</Pill></td>
             </tr>
           ))}
@@ -72,6 +80,7 @@ function LeadBoard({ leads, onMove }) {
                   onDragEnd={() => { setDragId(null); setOver(null); }}>
                   <b>{l.name}</b>
                   {(l.company || l.interest) && <small>{[l.company, l.interest].filter(Boolean).join(' · ')}</small>}
+                  {POTENTIAL[l.potential] && <span className="adm-board-pot"><PotentialPill p={l.potential} /></span>}
                   <span className="adm-board-meta">
                     {l.value ? <span>{money(l.value)}</span> : null}
                     {l.followUp && <FollowUp lead={l} />}
@@ -97,9 +106,10 @@ export function Leads({ leads, onSave, offline }) {
   const [tab, setTab] = useState('open');
   const [q, setQ] = useState('');
   const [source, setSource] = useState('');
+  const [pot, setPot] = useState('');
   const [mode, setMode] = useState(() => localStorage.getItem('adm:leads-view') || 'board');
   useEffect(() => { localStorage.setItem('adm:leads-view', mode); }, [mode]);
-  const match = (l) => (!source || l.source === source)
+  const match = (l) => (!source || l.source === source) && (!pot || l.potential === pot)
     && (!q || `${l.name} ${l.email} ${l.phone} ${l.company} ${l.interest}`.toLowerCase().includes(q.toLowerCase()));
   const base = leads.filter(match);
   const tabs = [['open', 'Open', (l) => !['won', 'lost'].includes(l.stage)], ['due', 'Follow-up due', due], ['all', 'All', () => true],
@@ -112,7 +122,7 @@ export function Leads({ leads, onSave, offline }) {
   return (
     <>
       <div className="adm-stats">
-        <div className="adm-stat feature"><div className="adm-stat-head"><span>Open leads</span></div><div className="adm-stat-body"><b>{open.length}</b><small>{leads.filter((l) => l.stage === 'new').length} new, not contacted yet</small></div></div>
+        <div className="adm-stat feature"><div className="adm-stat-head"><span>Open leads</span></div><div className="adm-stat-body"><b>{open.length}</b><small>{leads.filter((l) => l.stage === 'new').length} new · {open.filter((l) => l.potential === 'high').length} high potential</small></div></div>
         <div className="adm-stat"><div className="adm-stat-head"><span>Pipeline value</span></div><div className="adm-stat-body"><b>{money(sum(open))}</b><small>expected, open leads</small></div></div>
         <div className="adm-stat"><div className="adm-stat-head"><span>Won</span></div><div className="adm-stat-body"><b>{money(sum(won))}</b><small>{won.length} deal{won.length === 1 ? '' : 's'}{closed ? `, ${Math.round((won.length / closed) * 100)}% win rate` : ''}</small></div></div>
         <div className="adm-stat"><div className="adm-stat-head"><span>Follow-ups due</span></div><div className="adm-stat-body"><b>{leads.filter(due).length}</b><small>today or overdue</small></div></div>
@@ -126,6 +136,7 @@ export function Leads({ leads, onSave, offline }) {
         <div className="adm-toolbar">
           <label className="adm-input-ic"><Icon n="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, company" /></label>
           <select value={source} onChange={(e) => setSource(e.target.value)}><option value="">All sources</option>{Object.entries(SOURCES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <select value={pot} onChange={(e) => setPot(e.target.value)}><option value="">Any potential</option>{Object.entries(POTENTIAL).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>
           <span className="grow" />
           <div className="adm-toggle" role="group" aria-label="View">
             <button type="button" className={mode === 'board' ? 'on' : ''} onClick={() => setMode('board')}><Icon n="layers" size={16} /> Board</button>
@@ -137,7 +148,7 @@ export function Leads({ leads, onSave, offline }) {
         {mode === 'board'
           ? (leads.length ? <LeadBoard leads={list} onMove={(l, stage) => onSave(l, { stage })} /> : null)
           : <LeadTable leads={list} />}
-        {!list.length && <Empty icon="users" title={leads.length ? 'No leads match' : 'No leads yet'}>{leads.length ? 'Try another filter.' : 'Enquiries from the Contact and Founder pages appear here. You can also add a lead by hand.'}</Empty>}
+        {!list.length && <Empty icon="users" title={leads.length ? 'No leads match' : 'No leads yet'}>{leads.length ? 'Try another filter.' : 'Enquiries from the Business Check, Start a project, Contact and Founder pages and PAX calls appear here. You can also add a lead by hand.'}</Empty>}
       </section>
     </>
   );
@@ -194,6 +205,15 @@ export function LeadDetail({ lead, onSave, onDelete }) {
       </div>
       <aside className="adm-detail-side">
         <section className="adm-card">
+          <h3 className="adm-h3">Potential</h3>
+          <div className="adm-chips">
+            {Object.entries(POTENTIAL).map(([k, v]) => <button type="button" key={k} className={`adm-chip${lead.potential === k ? ' on' : ''}`} disabled={saving} onClick={() => lead.potential !== k && save({ potential: k })}>{v.label}</button>)}
+          </div>
+          {lead.data?.reasons?.length > 0 && <ul className="adm-reasons">{lead.data.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+          {lead.data?.potentialSetByHand && <p className="adm-help" style={{ marginTop: 8 }}>Set by hand: it stays when the Potential rules change.</p>}
+          {!lead.potential && !lead.data?.reasons && <p className="adm-help" style={{ marginTop: 8 }}>Pick one after your first call.</p>}
+        </section>
+        <section className="adm-card">
           <h3 className="adm-h3">Contact</h3>
           <ul className="adm-contact">
             {lead.email && <li><Icon n="mail" /><a href={`mailto:${lead.email}`}>{lead.email}</a></li>}
@@ -205,7 +225,7 @@ export function LeadDetail({ lead, onSave, onDelete }) {
         <section className="adm-card">
           <h3 className="adm-h3">Deal</h3>
           <div className="adm-form one">
-            <Input label="Expected value (USD)"><input type="number" min="0" step="1" value={f.value} onChange={set('value')} placeholder="0" /></Input>
+            <Input label="Expected value (LKR)"><input type="number" min="0" step="1" value={f.value} onChange={set('value')} placeholder="0" /></Input>
             <Input label="Next follow-up"><input type="date" value={f.followUp} onChange={set('followUp')} /></Input>
           </div>
           <div className="adm-row end"><button type="button" className="adm-btn primary" disabled={saving || !changed.some((k) => ['value', 'followUp'].includes(k))} onClick={() => save({ value: f.value === '' ? null : Number(f.value), followUp: f.followUp || null })}>Save deal</button></div>
@@ -242,13 +262,56 @@ export function LeadNew({ onCreate, offline }) {
         <Input label="Interested in" wide><input value={f.interest} onChange={set('interest')} placeholder="Branding, AI agent, website…" /></Input>
         <Input label="How they reached us / what they need" wide><textarea rows={4} value={f.message} onChange={set('message')} /></Input>
         <Input label="Stage"><select value={f.stage} onChange={set('stage')}>{Object.entries(LEAD_STAGES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Input>
-        <Input label="Expected value (USD)"><input type="number" min="0" step="1" value={f.value} onChange={set('value')} /></Input>
+        <Input label="Expected value (LKR)"><input type="number" min="0" step="1" value={f.value} onChange={set('value')} /></Input>
         <Input label="Next follow-up"><input type="date" value={f.followUp} onChange={set('followUp')} /></Input>
       </div>
       <div className="adm-row end">
         <A to="/admin/leads" className="adm-btn ghost">Cancel</A>
         <button type="submit" className="adm-btn primary" disabled={saving || offline || !f.name.trim()}>{saving ? 'Adding…' : 'Add lead'}</button>
       </div>
+    </form>
+  );
+}
+
+/* ---------- Potential rules ---------- */
+
+// The starting price of each service (LKR, per month for monthly services) that leads
+// from the enquiry form are compared with. Kept on the server, never in the public site.
+export function LeadRules({ rules, services, onSave, offline }) {
+  const [f, setF] = useState(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!rules) return;
+    setF({ usdToLkr: String(rules.usdToLkr ?? 300), services: Object.fromEntries(Object.keys(services).map((k) => [k, { start: rules.services?.[k]?.start ?? '', high: rules.services?.[k]?.high ?? '' }])) });
+  }, [rules, services]);
+  if (!f) return <div className="adm-loading"><span /><span /><span /></div>;
+  const setSvc = (k, field) => (e) => setF((v) => ({ ...v, services: { ...v.services, [k]: { ...v.services[k], [field]: e.target.value } } }));
+  const submit = async (e) => {
+    e.preventDefault(); setSaving(true);
+    await onSave({ usdToLkr: Number(f.usdToLkr), services: Object.fromEntries(Object.entries(f.services).map(([k, r]) => [k, { start: r.start === '' ? null : Number(r.start), high: r.high === '' ? null : Number(r.high) }])) });
+    setSaving(false);
+  };
+  return (
+    <form className="adm-card adm-rules-card" onSubmit={submit}>
+      <p className="adm-help top">Leads from the Business Check and Start a project forms are rated by comparing their budget for each service with these prices. <b>Low potential</b>: their budget is below the starting price. <b>Potential</b>: it covers the starting price. <b>High potential</b>: it reaches the high-potential level (twice the starting price if left empty). A service without a starting price is marked <b>Needs a call</b>. Saving re-rates every form lead, except ones you rated by hand.</p>
+      <div className="adm-table-wrap">
+        <table className="adm-table adm-rules">
+          <thead><tr><th>Service</th><th>Starting price (LKR)</th><th>High potential from (LKR)</th></tr></thead>
+          <tbody>
+            {Object.entries(services).map(([k, s]) => (
+              <tr key={k}>
+                <td><b>{s.label}</b>{s.monthly && <small className="muted"> · per month</small>}</td>
+                <td><input type="number" min="0" step="1000" value={f.services[k].start} onChange={setSvc(k, 'start')} placeholder="e.g. 150000" /></td>
+                <td><input type="number" min="0" step="1000" value={f.services[k].high} onChange={setSvc(k, 'high')} placeholder="2 × starting price" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="adm-row" style={{ marginTop: 16 }}>
+        <label className="adm-field" style={{ maxWidth: 260 }}><span className="adm-label">1 USD in LKR</span><input type="number" min="1" step="1" value={f.usdToLkr} onChange={(e) => setF((v) => ({ ...v, usdToLkr: e.target.value }))} /><span className="adm-help">Converts budgets from overseas visitors, who choose in USD.</span></label>
+      </div>
+      <div className="adm-row end"><button type="submit" className="adm-btn primary" disabled={saving || offline}>{saving ? 'Saving…' : 'Save and re-rate leads'}</button></div>
     </form>
   );
 }

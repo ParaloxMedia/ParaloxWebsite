@@ -1,11 +1,12 @@
-// Paralox CMS: /admin. Signed in through Cloudflare Access; data from functions/api/admin/*.
+// Paralox Hub (the portal at /admin). Signed in through Cloudflare Access; data from functions/api/admin/*.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, fileUrl, storage } from './api';
 import { Icon } from './icons';
 import { COLLECTIONS, dataToSave, itemsOf, slugify } from './schemas';
 import { Field, OtherFields, getPath, setPath } from './fields';
 import { A, Empty, Pill, csvCell, downloadCsv, fmtDate, fmtTime, go, initials } from './ui';
-import { LeadDetail, LeadNew, Leads, LEAD_STAGES } from './Leads';
+import { LeadDetail, LeadNew, LeadRules, Leads, LEAD_STAGES } from './Leads';
+import { SERVICES as LEAD_SERVICES } from '../data/leadgen';
 import './admin.css';
 
 /* ---------- Routing inside /admin ---------- */
@@ -56,6 +57,7 @@ const NAV = [
     { view: 'dashboard', label: 'Dashboard', icon: 'home' },
     { view: 'applications', label: 'Applications', icon: 'inbox', badge: 'new' },
     { view: 'leads', label: 'Leads', icon: 'star', badge: 'leads' },
+    { view: 'lead-rules', label: 'Potential rules', icon: 'settings' },
   ] },
   { title: 'Content', items: [
     { view: 'works', label: 'Works', icon: 'briefcase' },
@@ -74,7 +76,7 @@ function Sidebar({ route, counts, collapsed, setCollapsed, open, setOpen, onSear
   return (
     <aside className={`adm-side${collapsed ? ' collapsed' : ''}${open ? ' open' : ''}`}>
       <div className="adm-brand">
-        <A to="/admin" className="adm-logo"><img src="/brand/paralox-media-icon-512.png" alt="" /><span>Paralox<small>CMS</small></span></A>
+        <A to="/admin" className="adm-logo"><img src="/brand/paralox-media-icon-512.png" alt="" /><span>Paralox<small>Hub</small></span></A>
         <button type="button" className="adm-icon-btn hide-sm" aria-label={collapsed ? 'Expand menu' : 'Collapse menu'} onClick={() => setCollapsed(!collapsed)}><Icon n="panel" /></button>
         <button type="button" className="adm-icon-btn show-sm" aria-label="Close menu" onClick={() => setOpen(false)}><Icon n="x" /></button>
       </div>
@@ -580,7 +582,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
     <div className="adm-grid-2">
       <section className="adm-card">
         <div className="adm-card-head"><h2>Publish to the website</h2></div>
-        <p className="muted">Saving in the CMS stores your changes. Publishing rebuilds the website on Cloudflare with everything saved, so pages, search results and link previews all update. A build takes about 2–4 minutes.</p>
+        <p className="muted">Saving in Paralox Hub stores your changes. Publishing rebuilds the website on Cloudflare with everything saved, so pages, search results and link previews all update. A build takes about 2–4 minutes.</p>
         <div className="adm-publish-big">
           <b>{publish?.pending ?? '—'}</b><span>unpublished change{publish?.pending === 1 ? '' : 's'}</span>
         </div>
@@ -593,7 +595,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
       <section className="adm-card">
         <div className="adm-card-head"><h2>Status</h2></div>
         <dl className="adm-dl">
-          <div><dt>Last published</dt><dd>{publish?.lastPublish ? fmtTime(publish.lastPublish) : 'Never from the CMS'}</dd></div>
+          <div><dt>Last published</dt><dd>{publish?.lastPublish ? fmtTime(publish.lastPublish) : 'Never from Paralox Hub'}</dd></div>
           <div><dt>Published by</dt><dd>{publish?.lastPublishBy || '—'}</dd></div>
           <div><dt>Database</dt><dd>{me?.db ? <Pill tone="green">Connected</Pill> : <Pill tone="grey">Not connected</Pill>}</dd></div>
           <div><dt>Image uploads</dt><dd>{me?.images ? <Pill tone="green">On</Pill> : <Pill tone="grey">Off</Pill>}</dd></div>
@@ -607,7 +609,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
 
 /* ---------- App ---------- */
 
-const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
+const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
 
 export default function Admin() {
   const route = useAdminRoute();
@@ -616,6 +618,7 @@ export default function Admin() {
   const [rows, setRows] = useState([]);
   const [apps, setApps] = useState([]);
   const [leads, setLeads] = useState([]);
+  const [leadRules, setLeadRules] = useState(null);
   const [publish, setPublish] = useState(null);
   const [publishing, setPublishing] = useState(false);
   const [toast, setToast] = useState(null);
@@ -652,7 +655,7 @@ export default function Admin() {
 
   useEffect(() => {
     document.body.classList.add('adm-body');
-    document.title = 'Paralox CMS';
+    document.title = 'Paralox Hub';
     const robots = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'robots' }));
     robots.setAttribute('content', 'noindex, nofollow');
     load();
@@ -734,6 +737,16 @@ export default function Admin() {
       go('/admin/leads');
     } catch (e) { say(e.message, true); }
   };
+  const loadRules = useCallback(() => api('lead-rules').then((r) => setLeadRules(r.rules)).catch((e) => say(e.message, true)), [say]);
+  const saveRules = async (body) => {
+    try {
+      const { rules, rerated } = await api('lead-rules', { method: 'PUT', body });
+      setLeadRules(rules);
+      say(rerated ? `Saved. ${rerated} lead${rerated === 1 ? '' : 's'} re-rated.` : 'Saved.');
+      api('leads').then((l) => setLeads(l.leads)).catch(() => {});
+    } catch (e) { say(e.message, true); }
+  };
+  useEffect(() => { if (route.view === 'lead-rules' && !leadRules && !loading) loadRules(); }, [route.view, leadRules, loading, loadRules]);
   const doPublish = async () => {
     if (!window.confirm('Rebuild the website now with every saved change?')) return;
     setPublishing(true);
@@ -756,7 +769,7 @@ export default function Admin() {
       <div className="adm-root adm-center">
         <div className="adm-card adm-signin">
           <img src="/brand/paralox-media-icon-512.png" alt="" />
-          <h1>Sign in to Paralox CMS</h1>
+          <h1>Sign in to Paralox Hub</h1>
           <p className="muted">Your session has ended or this address isn’t on the admin list. Reload to sign in with your work email.</p>
           <button type="button" className="adm-btn primary block" onClick={() => window.location.reload()}>Sign in</button>
         </div>
@@ -781,6 +794,7 @@ export default function Admin() {
   else if (view === 'leads') page = route.id === 'new' ? <LeadNew onCreate={createLead} offline={readOnly} />
     : route.id ? (lead ? <LeadDetail lead={lead} onSave={saveLead} onDelete={deleteLead} /> : <Empty icon="info" title="Lead not found" />)
     : <Leads leads={leads} onSave={saveLead} offline={readOnly} />;
+  else if (view === 'lead-rules') page = <LeadRules rules={leadRules} services={LEAD_SERVICES} onSave={saveRules} offline={readOnly} />;
   else if (view === 'publish') page = <Publish publish={publish} onPublish={doPublish} publishing={publishing} me={me} refresh={loadPublish} />;
   else if (COLLECTIONS[view]) page = route.id ? <Editor key={`${view}/${route.id}`} kind={view} id={route.id} rows={rows} readOnly={readOnly} onSave={saveContent} onRemove={removeContent} /> : <ContentList kind={view} rows={rows} />;
 
@@ -802,7 +816,7 @@ export default function Admin() {
             </div>
           </header>
           <div className="adm-content">
-            {offline && <div className="adm-alert"><Icon n="info" /> <span><b>Preview mode.</b> {offline} You’re seeing the content from the code; saving is off until the CMS is connected (see CMS_SETUP.md).</span></div>}
+            {offline && <div className="adm-alert"><Icon n="info" /> <span><b>Preview mode.</b> {offline} You’re seeing the content from the code; saving is off until Paralox Hub is connected (see CMS_SETUP.md).</span></div>}
             {page}
           </div>
         </main>
