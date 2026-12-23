@@ -1,6 +1,6 @@
 # OpenAI Ads tracking — static hosting
 
-Current deployment mode is **browser Pixel only** on DigitalOcean static hosting. The frontend no longer calls `/api/conversion`. No OpenAI API key or backend is required for this mode. Keep API keys out of browser environment variables.
+Current deployment mode is **browser Pixel only** on static hosting. The frontend no longer calls `/api/conversion`. No OpenAI API key or backend is required for this mode. Keep API keys out of browser environment variables.
 
 Consent, page views, hashed customer matching, contact/consultation leads and career application events remain active. The Pixel SDK handles browser attribution. Server-side fallback and Pixel/CAPI pairing do not run on this deployment; browser blocking can prevent measurement.
 
