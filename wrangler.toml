@@ -6,12 +6,16 @@ name = "paralox-website" # must match the Cloudflare Pages project name
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
-[[d1_databases]]
-binding = "DB"
-database_name = "paralox-cms"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
-migrations_dir = "migrations"
-
-[[r2_buckets]]
-binding = "FILES"
-bucket_name = "paralox-cms"
+# Turned off until the database and bucket exist (CMS_SETUP.md steps 1-2): a
+# binding to a database that doesn't exist would make Cloudflare reject the deploy.
+# Without them the site works as before: /api/apply answers 503, the careers form
+# falls back to the Apps Script, and /admin opens in preview mode.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "paralox-cms"
+# database_id = "REPLACE_WITH_D1_DATABASE_ID"
+# migrations_dir = "migrations"
+#
+# [[r2_buckets]]
+# binding = "FILES"
+# bucket_name = "paralox-cms"

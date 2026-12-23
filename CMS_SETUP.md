@@ -30,7 +30,7 @@ npx wrangler login
 npx wrangler d1 create paralox-cms
 ```
 
-Copy the `database_id` it prints into `wrangler.toml`, replacing `REPLACE_WITH_D1_DATABASE_ID`. Then create the tables:
+In `wrangler.toml`, uncomment the `[[d1_databases]]` and `[[r2_buckets]]` blocks, and paste the `database_id` it prints in place of `REPLACE_WITH_D1_DATABASE_ID`. Then create the tables:
 
 ```bash
 npx wrangler d1 migrations apply paralox-cms --remote
@@ -79,6 +79,8 @@ Merge the `paraloxcms` branch into the production branch, or deploy it. Then ope
 On Cloudflare (`CF_PAGES=1`), a build stops if it can't download the CMS edits, rather than publishing the site without them. A site where the CMS isn't deployed or connected yet is the exception; that never stops a build. Set `CMS_REQUIRED=0` to turn the check off. `CMS_ORIGIN` points the download somewhere other than `https://paraloxmedia.com`.
 
 ## Local development
+
+Uncomment the two binding blocks in `wrangler.toml` first; any `database_id` works locally.
 
 ```bash
 echo 'DEV_ADMIN_EMAIL=you@example.com' > .dev.vars   # signs you in on localhost only
