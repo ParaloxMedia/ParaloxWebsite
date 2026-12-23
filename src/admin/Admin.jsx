@@ -206,7 +206,7 @@ function Dashboard({ me, apps, rows, publish }) {
           <div className="adm-card-head"><h2>Applications flow <span title="Applications received each month, and how many moved forward."><Icon n="info" size={15} /></span></h2></div>
           <div className="adm-legend"><span><i className="a" />Received</span><span><i className="b" />Shortlisted or further</span></div>
           <div className="adm-chart">
-            <div className="adm-chart-y">{ticks.map((t) => <span key={t}>{t}</span>)}</div>
+            <div className="adm-chart-y">{ticks.map((t) => <span key={t} style={{ bottom: `calc(30px + ${(t / top).toFixed(4)} * (100% - 30px))` }}>{t}</span>)}</div>
             <div className="adm-chart-plot">
               {ticks.map((t) => <i key={t} className="adm-gridline" style={{ bottom: `calc(30px + ${(t / top).toFixed(4)} * (100% - 30px))` }} />)}
               {series.map((s) => (
@@ -622,6 +622,15 @@ export default function Admin() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('adm:collapsed') === '1');
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // On phones the header is sticky; the editor's action bar sticks just below it.
+  const topObs = useRef(null);
+  const topRef = useCallback((el) => {
+    topObs.current?.disconnect();
+    if (!el) return;
+    const root = el.closest('.adm-root');
+    topObs.current = new ResizeObserver(() => root.style.setProperty('--top-h', `${el.offsetHeight}px`));
+    topObs.current.observe(el);
+  }, []);
   const [loading, setLoading] = useState(true);
 
   const say = useCallback((text, error) => { setToast({ text, error }); clearTimeout(say.t); say.t = setTimeout(() => setToast(null), 3800); }, []);
@@ -742,7 +751,7 @@ export default function Admin() {
           onSearch={() => setSearchOpen(true)} publish={publish} onPublish={doPublish} publishing={publishing} connected={!readOnly && !!publish?.hook} />
         {menuOpen && <div className="adm-scrim" onClick={() => setMenuOpen(false)} />}
         <main className="adm-main">
-          <header className="adm-top">
+          <header className="adm-top" ref={topRef}>
             <button type="button" className="adm-icon-btn show-sm" aria-label="Open menu" onClick={() => setMenuOpen(true)}><Icon n="menu" /></button>
             <div>
               <div className="adm-crumbs">

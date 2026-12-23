@@ -31,6 +31,7 @@ body.adm-body::after{display:none}
 /* Sidebar */
 .adm-side{width:272px;flex:none;display:flex;flex-direction:column;gap:18px;padding:8px 4px 4px;position:sticky;top:44px;align-self:flex-start;height:calc(100vh - 88px);overflow-y:auto;scrollbar-width:none}
 .adm-side::-webkit-scrollbar{display:none}
+.adm-side>*{flex-shrink:0}
 .adm-brand{display:flex;align-items:center;justify-content:space-between;padding:0 8px}
 .adm-logo{display:flex;align-items:center;gap:10px;font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
 .adm-logo img{width:36px;height:36px;border-radius:10px;background:var(--p7);box-shadow:0 6px 14px rgba(109,40,217,.35)}
@@ -104,9 +105,8 @@ body.adm-body::after{display:none}
 .adm-legend i{width:10px;height:10px;border-radius:3px}
 .adm-legend i.a{background:var(--p7)}.adm-legend i.b{background:var(--p2)}
 .adm-chart{display:flex;gap:12px;height:260px}
-.adm-chart-y{display:flex;flex-direction:column;justify-content:space-between;font-size:.8rem;color:var(--ink3);padding-bottom:30px;text-align:right;min-width:22px}
-.adm-chart-y span{transform:translateY(50%)}
-.adm-chart-y span:first-child{transform:translateY(-10%)}
+.adm-chart-y{position:relative;font-size:.8rem;line-height:1;color:var(--ink3);text-align:right;min-width:22px}
+.adm-chart-y span{position:absolute;right:0;transform:translateY(50%)}
 .adm-chart-plot{flex:1;position:relative;display:flex;justify-content:space-around;padding-bottom:30px}
 .adm-gridline{position:absolute;left:0;right:0;border-top:1px dashed var(--line2);pointer-events:none}
 .adm-bar-col{position:relative;display:flex;flex-direction:column;align-items:center;flex:1;height:100%}
@@ -257,7 +257,8 @@ body.adm-body::after{display:none}
 
 /* Editor */
 .adm-editor{display:flex;flex-direction:column;gap:16px}
-.adm-editor-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:rgba(251,250,254,.92);backdrop-filter:blur(8px);margin:-20px -20px 0;padding:14px 20px;border-bottom:1px solid var(--line)}
+.adm-editor-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:rgba(251,250,254,.92);backdrop-filter:blur(8px);margin:0 -20px;padding:14px 20px;border-block:1px solid var(--line)}
+.adm-content>.adm-editor:first-child>.adm-editor-bar{margin-top:-20px;border-top:0}
 .adm-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
 .adm-editor-main{display:flex;flex-direction:column;gap:16px;min-width:0}
 .adm-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
@@ -274,7 +275,9 @@ body.adm-body::after{display:none}
 .adm-list-head>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adm-list-item .adm-sub{border:0;border-radius:0;background:#fff}
 .adm-pairs{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-.adm-pair{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;width:100%}
+.adm-pair{display:flex;gap:8px;width:100%;align-items:center}
+.adm-pair input{flex:1 1 0;min-width:0}
+.adm-pair input+input{flex-grow:2}
 .adm-chips{display:flex;flex-wrap:wrap;gap:8px}
 .adm-chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#fff;cursor:pointer;color:var(--ink2);font-weight:500}
 .adm-chip.on{background:var(--p1);border-color:var(--p4);color:var(--p8)}
@@ -333,9 +336,15 @@ body.adm-body::after{display:none}
   .adm-window{border-radius:0;padding:0;gap:0;min-height:100vh;border:0}
   .adm-main{border-radius:0;border:0}
   .adm-content{border-radius:0;padding:14px}
-  .adm-editor-bar{margin:-14px -14px 0;padding:12px 14px}
+  .adm-editor-bar{margin:0 -14px;padding:10px 14px}
+  .adm-content>.adm-editor:first-child>.adm-editor-bar{margin-top:-14px}
+  .adm-editor-bar{top:var(--top-h,0px)}
   .adm-grid-2{grid-template-columns:minmax(0,1fr)}
-  .adm-top{padding:14px 16px;position:sticky;top:0;z-index:10;background:#fff}
+  .adm-top{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;position:sticky;top:0;z-index:10;background:#fff;min-width:0}
+  .adm-top>div{min-width:0}
+  .adm-top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adm-crumbs{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+  .adm-crumbs span{overflow:hidden;text-overflow:ellipsis}
   .adm-top h1{font-size:1.3rem}
   .adm-side,.adm-side.collapsed{position:fixed;left:0;top:0;bottom:0;height:auto;width:280px;z-index:40;background:#fff;padding:16px 8px;transform:translateX(-100%);transition:transform .25s ease,box-shadow .25s}
   .adm-side.open{transform:none;box-shadow:20px 0 60px rgba(23,19,31,.2)}
@@ -355,6 +364,29 @@ body.adm-body::after{display:none}
   .adm-chart{height:220px}
   .adm-media{flex-direction:column}
   .adm-media-prev{width:100%;height:160px}
-  .adm-pair{grid-template-columns:1fr 1fr auto}
+  .adm-pair input+input{flex-grow:1}
+  /* Toolbars: search on its own line, controls share the next */
+  .adm-toolbar{padding:12px}
+  .adm-toolbar>.adm-input-ic{flex:1 1 100%}
+  .adm-toolbar>.grow{display:none}
+  .adm-toolbar>select,.adm-toolbar>.adm-btn{flex:1 1 0;min-width:0}
+  /* Editor bar: back, status and View live on top; actions share the row below */
+  .adm-editor-bar{gap:6px}
+  .adm-editor-bar>.adm-btn:not(.ghost),.adm-editor-bar>.adm-btn.danger{flex:1 1 40%}
+  .adm-editor-bar>.adm-btn.ghost:not(.danger){padding:0 10px}
+  .adm-card{padding:16px}
+  .adm-card.flush{padding:0}
+  .adm-card-head.pad{padding:16px 16px 0}
+  .adm-sub{padding:12px}
+  .adm-list-item .adm-sub{padding:12px}
+  .adm-table th,.adm-table td{padding:10px 12px}
+  .adm-thumb{width:44px;height:34px}
+  .adm-seg button{min-width:0;flex:1 1 30%}
+  .adm-file{flex-wrap:wrap}
+  .adm-publish-big b{font-size:2.4rem}
+  .adm-toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .adm-modal-bg{padding:8vh 10px 10px}
+  /* 16px stops iOS zooming into a field on focus */
+  .adm-root input,.adm-root select,.adm-root textarea{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){.adm-root *{animation:none!important;transition:none!important}}
