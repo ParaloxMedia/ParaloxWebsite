@@ -26,7 +26,8 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
  * still: reduced motion; the bots are shown in place, without the entrance or the wave.
  * Resolves once the models are ready, with a dispose function.
  */
-export async function mountBots({ over, under, getSpot = () => 0, enterWhen = Promise.resolve(), still = false }) {
+export async function mountBots({ over, under, getSpot = () => 0, enterWhen = Promise.resolve(), still = false, solo = false }) {
+  const configs = solo ? [{ ...BOTS[0], x: 0 }] : BOTS;
   const renderer = new WebGLRenderer({ canvas: over, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -50,9 +51,9 @@ export async function mountBots({ over, under, getSpot = () => 0, enterWhen = Pr
   camera.lookAt(0, cy, 0);
 
   const loader = new GLTFLoader();
-  const gltfs = await Promise.all(BOTS.map((b) => loader.loadAsync(b.url)));
+  const gltfs = await Promise.all(configs.map((b) => loader.loadAsync(b.url)));
   const bots = gltfs.map((g, i) => {
-    const b = BOTS[i], root = g.scene;
+    const b = configs[i], root = g.scene;
     root.scale.setScalar(b.scale); root.visible = false;
     root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); // skinned bounds don't follow the wave
     scene.add(root);

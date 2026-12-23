@@ -1,3 +1,4 @@
+import VoiceAgent from './components/VoiceAgent';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { POSTS } from './data/content';
 import { ROUTE_META, SITE } from './seo/routeMeta';
@@ -254,6 +255,7 @@ export default function App() {
       <Nav active={r.nav} lightTop={r.view === 'pulse'} tick={tick} />
       <main id="main" key={r.view === 'article' || r.view === 'project' || r.view === 'ratecard' || r.view === 'works' || r.view === 'job' ? hash : r.view}>
         {page}
+        <VoiceAgent />
         {r.view !== 'contact' && <FinalCta />}
       </main>
       <Footer />

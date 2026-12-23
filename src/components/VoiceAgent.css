@@ -1,0 +1,14 @@
+.voice-intro { display: flex; align-items: center; justify-content: space-between; gap: 2rem; max-width: 1120px; margin: 4rem auto; padding: clamp(2rem, 5vw, 4rem); border: 1px solid #493b72; border-radius: 28px; background: radial-gradient(circle at 85% 45%, #3b246a, #171126 65%); color: #fff; overflow: hidden; }
+.voice-intro-copy { max-width: 590px; }
+.voice-intro-kicker { color: #c7a9ff; font-size: .75rem; font-weight: 700; letter-spacing: .15em; }
+.voice-intro h2 { margin: .4rem 0 1rem; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.05; }
+.voice-intro p { line-height: 1.6; }
+.voice-intro a { display: inline-block; margin-top: 1rem; padding: .8rem 1.3rem; border: 1px solid #b79bf3; border-radius: 999px; color: #fff; text-decoration: none; }
+.voice-intro a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.voice-intro-portrait { flex: 0 0 min(30%, 230px); aspect-ratio: .61; overflow: hidden; }
+.voice-intro-portrait img { display: block; max-width: none; width: 150%; height: auto; }
+@media (max-width: 650px) { .voice-intro { margin: 2rem 1rem; flex-direction: column-reverse; align-items: flex-start; } .voice-intro-portrait { width: min(50%, 180px); flex-basis: auto; } }
+.voice-intro-portrait { clip-path: polygon(0 0, 100% 0, 100% 54%, 85% 54%, 85% 100%, 0 100%); }
+.voice-intro-portrait { position: relative; }
+.voice-intro-portrait canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.voice-intro-portrait.has-avatar { clip-path: none; }
