@@ -36,13 +36,24 @@ In `wrangler.toml`, uncomment the `[[d1_databases]]` and `[[r2_buckets]]` blocks
 npx wrangler d1 migrations apply paralox-cms --remote
 ```
 
-### 2. File storage (R2)
+### 2. File storage (R2), optional
+
+Not needed: images uploaded in the CMS are shrunk in the browser (WebP, at most 1600 px wide) and kept in D1, for free (`migrations/0002_images.sql`). Videos aren't uploaded; paste their address. Set up R2 only if you later want to upload videos or keep application files in Cloudflare.
+
 
 In the Cloudflare dashboard, open **R2** and turn it on. It asks for a payment card, but the free allowance (10 GB) costs nothing. Then:
 
 ```bash
 npx wrangler r2 bucket create paralox-cms
 ```
+
+### Applications from Google Drive
+
+The careers form keeps saving each application to the Drive folder and sending both emails through the Apps Script. The CMS reads those folders and shows every answer, with links to the CV and work sample in Drive. Status and notes are saved in each candidate folder's description.
+
+1. Paste `google-apps-script/Code.gs` into the Apps Script project, then **Deploy → Manage deployments → Edit → Version: New version → Deploy** (the `/exec` URL stays the same).
+2. In the script's **Project Settings → Script properties**, add `ADMIN_KEY` with a long random value.
+3. In Cloudflare Pages, set the secrets `APPS_SCRIPT_URL` (the `/exec` URL) and `APPS_SCRIPT_ADMIN_KEY` (the same value as `ADMIN_KEY`).
 
 ### 3. Match the Pages project name
 

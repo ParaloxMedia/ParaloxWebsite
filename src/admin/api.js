@@ -19,9 +19,32 @@ export async function api(path, { method = 'GET', body, form } = {}) {
   return out;
 }
 
-export const upload = (file) => {
+// What the server can store, from /api/admin/me: images (D1 or R2), files (R2: videos too).
+export const storage = { images: true, files: false };
+
+// Photos are shrunk in the browser first (WebP, at most 1600 px wide), so uploads stay
+// small enough for the free D1 database and pages load fast.
+const MAX_W = 1600;
+async function shrink(file) {
+  if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) return file; // GIF/SVG as they are
+  const bmp = await createImageBitmap(file).catch(() => null);
+  if (!bmp) return file;
+  const scale = Math.min(1, MAX_W / bmp.width);
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
+  for (const q of [0.85, 0.75, 0.6]) {
+    const blob = await new Promise((r) => c.toBlob(r, 'image/webp', q));
+    if (blob && blob.type === 'image/webp' && blob.size <= 1.4 * 1024 * 1024) {
+      return blob.size < file.size || scale < 1 ? new File([blob], file.name.replace(/\.\w+$/, '') + '.webp', { type: 'image/webp' }) : file;
+    }
+  }
+  return file;
+}
+
+export const upload = async (file) => {
   const form = new FormData();
-  form.append('file', file);
+  form.append('file', await shrink(file));
   return api('upload', { method: 'POST', form });
 };
 

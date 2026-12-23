@@ -1,7 +1,11 @@
 // GET /api/admin/applications → every application (newest first), without file contents.
-import { json, needBindings } from '../../_lib/util.js';
+import { bad, json, needBindings } from '../../_lib/util.js';
+import { drive, driveOn } from '../../_lib/drive.js';
 
 export async function onRequestGet({ env }) {
+  if (driveOn(env)) {
+    try { return json({ applications: (await drive(env, { action: 'list' })).applications }); } catch (e) { return bad(e.message, 502); }
+  }
   const miss = needBindings(env, 'DB'); if (miss) return miss;
   const { results } = await env.DB.prepare('SELECT * FROM applications ORDER BY created_at DESC LIMIT 5000').all();
   return json({ applications: results.map(shape) });

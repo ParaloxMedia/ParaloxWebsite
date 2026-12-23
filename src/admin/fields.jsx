@@ -1,6 +1,6 @@
 // Form controls for the CMS editor. Each field reads and writes one path of the item.
 import { useRef, useState } from 'react';
-import { upload } from './api';
+import { storage, upload } from './api';
 import { Icon } from './icons';
 
 export const getPath = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
@@ -86,17 +86,21 @@ function Control({ f, value, onChange, readOnly }) {
     case 'image':
     case 'video': {
       const isVideo = f.type === 'video';
+      // Videos are not uploaded (no paid file storage): paste their address.
+      const canUpload = !readOnly && (isVideo ? storage.files : storage.images);
       return (
         <div className="adm-media">
           <div className="adm-media-prev">
             {value ? (isVideo ? <video src={value} muted preload="metadata" /> : <img src={value} alt="" />) : <Icon n={isVideo ? 'play' : 'image'} />}
           </div>
           <div className="adm-media-side">
-            <input type="text" disabled={readOnly} value={value ?? ''} placeholder={isVideo ? '/work/…/film.mp4' : 'Upload, or paste an image URL'} onChange={(e) => onChange(e.target.value)} />
-            <div className="adm-row">
-              <Upload accept={isVideo ? 'video/mp4,video/webm' : 'image/*'} onDone={onChange} disabled={readOnly} />
-              {value && !readOnly && <button type="button" className="adm-btn sm ghost" onClick={() => onChange('')}>Remove</button>}
-            </div>
+            <input type="text" disabled={readOnly} value={value ?? ''} placeholder={isVideo ? 'Video address, e.g. /work/…/film.mp4' : 'Upload, or paste an image URL'} onChange={(e) => onChange(e.target.value)} />
+            {(canUpload || (value && !readOnly)) && (
+              <div className="adm-row">
+                {canUpload && <Upload accept={isVideo ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp,image/avif,image/gif'} onDone={onChange} label={value ? 'Replace' : 'Upload'} />}
+                {value && !readOnly && <button type="button" className="adm-btn sm ghost" onClick={() => onChange('')}>Remove</button>}
+              </div>
+            )}
           </div>
         </div>
       );

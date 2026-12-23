@@ -1,6 +1,6 @@
 // Paralox CMS: /admin. Signed in through Cloudflare Access; data from functions/api/admin/*.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, fileUrl } from './api';
+import { api, fileUrl, storage } from './api';
 import { Icon } from './icons';
 import { COLLECTIONS, dataToSave, itemsOf, slugify } from './schemas';
 import { Field, OtherFields, getPath, setPath } from './fields';
@@ -362,7 +362,7 @@ function ApplicationDetail({ app, onSave, onDelete }) {
             <section className="adm-card" key={title}>
               <h3 className="adm-h3">{title}</h3>
               <dl className={`adm-dl${title === 'Their answers' ? ' long' : ''}`}>
-                {shown.map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{d[k] === 'yes' ? 'Yes' : d[k] === 'no' ? 'No' : d[k]}</dd></div>)}
+                {shown.map(([k, l]) => <div key={k}><dt>{l}</dt><dd>{d[k] === 'yes' ? 'Yes' : d[k] === 'no' ? 'No' : d[k]}{k === 'comfortableFeedback' && d.feedbackNote ? ` — ${d.feedbackNote}` : ''}</dd></div>)}
               </dl>
             </section>
           );
@@ -385,11 +385,18 @@ function ApplicationDetail({ app, onSave, onDelete }) {
             <div className="adm-file" key={label}>
               <span className="adm-file-ic"><Icon n="file" /></span>
               <span className="adm-file-name"><b>{label}</b><small>{f.name}</small></span>
-              {/\.pdf$/i.test(f.key) && <a className="adm-icon-btn" href={fileUrl(f.key, true)} target="_blank" rel="noopener" aria-label={`Open ${label}`}><Icon n="eye" /></a>}
-              <a className="adm-icon-btn" href={fileUrl(f.key)} aria-label={`Download ${label}`}><Icon n="download" /></a>
+              {f.url ? (
+                <a className="adm-icon-btn" href={f.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${label} in Google Drive`}><Icon n="external" /></a>
+              ) : (
+                <>
+                  {/\.pdf$/i.test(f.key) && <a className="adm-icon-btn" href={fileUrl(f.key, true)} target="_blank" rel="noopener" aria-label={`Open ${label}`}><Icon n="eye" /></a>}
+                  <a className="adm-icon-btn" href={fileUrl(f.key)} aria-label={`Download ${label}`}><Icon n="download" /></a>
+                </>
+              )}
             </div>
           ))}
           {!app.cv && !app.sample && <p className="muted">No files.</p>}
+          {app.folderUrl && <a className="adm-btn sm block" href={app.folderUrl} target="_blank" rel="noopener noreferrer"><Icon n="external" /> Open Drive folder</a>}
         </section>
         <section className="adm-card">
           <h3 className="adm-h3">Team notes</h3>
@@ -398,7 +405,7 @@ function ApplicationDetail({ app, onSave, onDelete }) {
             <button type="button" className="adm-btn primary" disabled={saving || notes === (app.notes || '')} onClick={() => save({ notes })}>Save notes</button>
           </div>
         </section>
-        <button type="button" className="adm-btn danger ghost block" onClick={() => onDelete(app)}><Icon n="trash" /> Delete application and files</button>
+        {app.source !== 'drive' && <button type="button" className="adm-btn danger ghost block" onClick={() => onDelete(app)}><Icon n="trash" /> Delete application and files</button>}
       </aside>
     </div>
   );
@@ -598,7 +605,8 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
           <div><dt>Last published</dt><dd>{publish?.lastPublish ? fmtTime(publish.lastPublish) : 'Never from the CMS'}</dd></div>
           <div><dt>Published by</dt><dd>{publish?.lastPublishBy || '—'}</dd></div>
           <div><dt>Database</dt><dd>{me?.db ? <Pill tone="green">Connected</Pill> : <Pill tone="grey">Not connected</Pill>}</dd></div>
-          <div><dt>File storage</dt><dd>{me?.files ? <Pill tone="green">Connected</Pill> : <Pill tone="grey">Not connected</Pill>}</dd></div>
+          <div><dt>Image uploads</dt><dd>{me?.images ? <Pill tone="green">On</Pill> : <Pill tone="grey">Off</Pill>}</dd></div>
+          <div><dt>Applications</dt><dd>{me?.drive ? <Pill tone="green">Google Drive</Pill> : me?.db ? <Pill tone="grey">Database</Pill> : <Pill tone="grey">Not connected</Pill>}</dd></div>
           <div><dt>Signed in as</dt><dd>{me?.email || '—'}</dd></div>
         </dl>
       </section>
@@ -640,6 +648,7 @@ export default function Admin() {
     try {
       const m = await api('me');
       setMe(m); setOffline('');
+      storage.images = !!m.images; storage.files = !!m.files;
       const [c, a] = await Promise.all([api('content').catch(() => ({ rows: [] })), api('applications').catch(() => ({ applications: [] }))]);
       setRows(c.rows); setApps(a.applications);
       loadPublish();

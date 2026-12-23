@@ -1,19 +1,34 @@
 // GET / PATCH { status, notes } / DELETE one application. DELETE also removes its files.
 import { STATUSES, bad, json, needBindings, now, readJson } from '../../../_lib/util.js';
 import { shape } from '../applications.js';
+import { drive, driveOn } from '../../../_lib/drive.js';
 
 const find = (env, id) => env.DB.prepare('SELECT * FROM applications WHERE id = ?').bind(id).first();
 
 export async function onRequestGet({ env, params }) {
+  if (driveOn(env)) {
+    try {
+      const { applications } = await drive(env, { action: 'list' });
+      const a = applications.find((x) => x.id === params.id);
+      return a ? json({ application: a }) : bad('Not found', 404);
+    } catch (e) { return bad(e.message, 502); }
+  }
   const miss = needBindings(env, 'DB'); if (miss) return miss;
   const r = await find(env, params.id);
   return r ? json({ application: shape(r) }) : bad('Not found', 404);
 }
 
 export async function onRequestPatch({ request, env, params }) {
-  const miss = needBindings(env, 'DB'); if (miss) return miss;
   const body = await readJson(request);
   if (!body) return bad('Invalid JSON');
+  if (driveOn(env)) {
+    if (!/^[\w-]{10,100}$/.test(params.id)) return bad('Not found', 404);
+    try {
+      const { application } = await drive(env, { action: 'update', id: params.id, status: body.status, notes: body.notes });
+      return json({ application });
+    } catch (e) { return bad(e.message, 502); }
+  }
+  const miss = needBindings(env, 'DB'); if (miss) return miss;
   const r = await find(env, params.id);
   if (!r) return bad('Not found', 404);
   const status = body.status ?? r.status;
@@ -25,6 +40,7 @@ export async function onRequestPatch({ request, env, params }) {
 }
 
 export async function onRequestDelete({ env, params }) {
+  if (driveOn(env)) return bad('This application lives in Google Drive: delete its folder there.', 400);
   const miss = needBindings(env, 'DB', 'FILES'); if (miss) return miss;
   const r = await find(env, params.id);
   if (!r) return bad('Not found', 404);

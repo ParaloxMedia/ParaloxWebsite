@@ -11,6 +11,16 @@
  *
  * TESTING WITHOUT THE FRONTEND:
  *  Run testPost() from the editor to verify Drive + email work before going live.
+ *
+ * CMS (paraloxmedia.com/admin → Applications):
+ *  The admin portal lists the applications in DRIVE_FOLDER_ID and saves each one's
+ *  status and notes (kept in the candidate folder's description). It calls this
+ *  script with a shared password:
+ *   1. Project Settings → Script properties → add ADMIN_KEY = <long random text>.
+ *   2. Set the same value as APPS_SCRIPT_ADMIN_KEY in Cloudflare Pages (see CMS_SETUP.md).
+ *  Without ADMIN_KEY the admin calls are refused; applications and emails work as before.
+ *  After changing this file: Deploy → Manage deployments → Edit → Version: New version,
+ *  so the /exec URL stays the same.
  */
 
 // ─── CONFIG ──────────────────────────────────────────────────────────────────
@@ -32,6 +42,9 @@ function doPost(e) {
     // Parse body
     var raw  = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     var data = JSON.parse(raw);
+
+    // Calls from the CMS admin portal (never from the public careers form).
+    if (data.action) return admin(data);
 
     Logger.log('Application received for: ' + data.fullName + ' — ' + data.position);
 
@@ -56,6 +69,10 @@ function doPost(e) {
     var summary = buildSummaryText(data);
     var txtBlob = Utilities.newBlob(summary, 'text/plain', 'Application Summary — ' + sanitise(data.fullName) + '.txt');
     folder.createFile(txtBlob);
+    // The same answers as data, for the CMS (files are not repeated here).
+    var record = {};
+    for (var k in data) if (k !== 'cv' && k !== 'workSamples' && k !== 'action') record[k] = data[k];
+    folder.createFile(Utilities.newBlob(JSON.stringify(record, null, 2), 'application/json', APP_JSON));
     Logger.log('Summary file saved.');
 
     // Upload CV
@@ -94,6 +111,153 @@ function ok(message) {
   return ContentService
     .createTextOutput(JSON.stringify({ success: true, message: message }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ─── CMS ADMIN API ────────────────────────────────────────────────────────────
+// POST { action: 'list' | 'update', key, ... } from the Cloudflare Pages Function
+// /api/admin/applications. Answers { ok, ... } or { ok: false, error }.
+
+var APP_JSON  = 'application.json';
+var STATUSES  = ['new', 'shortlisted', 'interview', 'hired', 'rejected'];
+var CACHE_TTL = 21600; // 6 h; an update clears its entry
+
+function admin(req) {
+  var key = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  if (!key || req.key !== key) return out({ ok: false, error: 'Not allowed' });
+  try {
+    if (req.action === 'list') return out({ ok: true, applications: listApplications() });
+    if (req.action === 'update') return out({ ok: true, application: updateApplication(req) });
+    return out({ ok: false, error: 'Unknown action' });
+  } catch (err) {
+    Logger.log('Admin error: ' + err.message + '\n' + err.stack);
+    return out({ ok: false, error: err.message });
+  }
+}
+
+function out(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function listApplications() {
+  var parent  = DriveApp.getFolderById(DRIVE_FOLDER_ID);
+  var folders = [];
+  var it = parent.getFolders();
+  while (it.hasNext()) folders.push(it.next());
+  var cache  = CacheService.getScriptCache();
+  var cached = cache.getAll(folders.map(function (f) { return 'app:' + f.getId(); }));
+  var fresh  = {};
+  var list = folders.map(function (f) {
+    var hit = cached['app:' + f.getId()];
+    if (hit) return JSON.parse(hit);
+    var rec = readApplication(f);
+    var str = JSON.stringify(rec);
+    if (str.length < 90000) fresh['app:' + f.getId()] = str; // cache values max 100 KB
+    return rec;
+  });
+  if (Object.keys(fresh).length) cache.putAll(fresh, CACHE_TTL);
+  list.sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
+  return list;
+}
+
+function updateApplication(req) {
+  var folder = DriveApp.getFolderById(String(req.id || ''));
+  if (!isCandidateFolder(folder)) throw new Error('Not found');
+  var meta = readMeta(folder);
+  if (req.status !== undefined) {
+    if (STATUSES.indexOf(req.status) === -1) throw new Error('Unknown status');
+    meta.status = req.status;
+  }
+  if (req.notes !== undefined) meta.notes = String(req.notes).slice(0, 20000);
+  meta.updatedAt = new Date().toISOString();
+  folder.setDescription(JSON.stringify(meta));
+  CacheService.getScriptCache().remove('app:' + folder.getId());
+  return readApplication(folder);
+}
+
+function isCandidateFolder(folder) {
+  var parents = folder.getParents();
+  while (parents.hasNext()) if (parents.next().getId() === DRIVE_FOLDER_ID) return true;
+  return false;
+}
+
+// Status and notes live in the folder description as JSON.
+function readMeta(folder) {
+  try { var m = JSON.parse(folder.getDescription() || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; }
+}
+
+function readApplication(folder) {
+  var data = null, summary = null, cv = null, sample = null;
+  var files = folder.getFiles();
+  while (files.hasNext()) {
+    var f = files.next(), name = f.getName();
+    if (name === APP_JSON) { try { data = JSON.parse(f.getBlob().getDataAsString()); } catch (e) {} }
+    else if (/^Application Summary/.test(name)) summary = f;
+    else if (/^CV/.test(name)) cv = { name: name, url: f.getUrl(), type: f.getMimeType() };
+    else if (/^Work Sample/.test(name)) sample = { name: name, url: f.getUrl(), type: f.getMimeType() };
+  }
+  // Applications sent before application.json existed: read the summary text.
+  if (!data && summary) data = parseSummary(summary.getBlob().getDataAsString());
+  data = data || {};
+  var meta = readMeta(folder);
+  var created = data.submittedAt || folder.getDateCreated().toISOString();
+  return {
+    id: folder.getId(),
+    source: 'drive',
+    createdAt: created,
+    updatedAt: meta.updatedAt || created,
+    fullName: data.fullName || folder.getName().replace(/ - .*$/, ''),
+    email: (data.email || '').toLowerCase(),
+    phone: data.phone || '',
+    position: data.position || '',
+    status: STATUSES.indexOf(meta.status) === -1 ? 'new' : meta.status,
+    notes: meta.notes || '',
+    data: data,
+    cv: cv,
+    sample: sample,
+    folderUrl: folder.getUrl()
+  };
+}
+
+// Turns the text from buildSummaryText() back into the form's fields.
+function parseSummary(text) {
+  var LABELS = {
+    'Full Name': 'fullName', 'Email': 'email', 'Phone / WhatsApp': 'phone', 'Current Location': 'location',
+    'Preferred Work Setup': 'workSetup', 'Position Applied For': 'position', 'Years of Experience': 'experience',
+    'Current Job Title': 'currentTitle', 'Start Date': 'startDate', 'Expected Salary': 'expectedSalary',
+    'Employment Type': 'employmentType', 'Portfolio URL': 'portfolioLink', 'LinkedIn URL': 'linkedinUrl',
+    'Found Via': 'source', 'Referred By': 'referral'
+  };
+  var QUESTIONS = {
+    'Why join Paralox Media?': 'whyJoin', 'Why are you a good fit?': 'whyFit', 'Project most proud of': 'proudProject',
+    'AI tools in workflow': 'aiTools', 'Comfortable with feedback/deadlines?': 'comfortableFeedback',
+    'Own equipment & software?': 'ownEquipment', 'Additional information': 'additionalInfo'
+  };
+  var EMPTY = { '—': 1, 'Not provided': 1, 'N/A': 1 };
+  var d = {}, lines = String(text).split(/\r?\n/), inQa = false, cur = null, buf = [];
+  var flush = function () { if (cur) { var v = buf.join('\n').trim(); d[cur] = EMPTY[v] ? '' : v; } buf = []; };
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    var sub = line.match(/^Submitted:\s*(.+)$/);
+    if (sub && !d.submittedAt) { d.submittedAt = sub[1].trim(); continue; }
+    if (!inQa) {
+      if (line.trim() === 'SCREENING QUESTIONS') { inQa = true; continue; }
+      var m = line.match(/^([^:]{2,40}):\s*(.*)$/);
+      if (m && LABELS[m[1].trim()]) { var v = m[2].trim(); d[LABELS[m[1].trim()]] = EMPTY[v] ? '' : v; }
+      continue;
+    }
+    if (/^─{10,}/.test(line)) { if (cur) break; continue; } // the line under the heading, then the footer
+    if (QUESTIONS[line.trim()]) { flush(); cur = QUESTIONS[line.trim()]; continue; }
+    if (cur) buf.push(line);
+  }
+  flush();
+  // "Yes — note" / "No" back to the form's values.
+  if (d.comfortableFeedback) {
+    var fb = d.comfortableFeedback.match(/^(Yes|No)(?:\s+—\s+([\s\S]*))?$/);
+    if (fb) { d.comfortableFeedback = fb[1].toLowerCase(); if (fb[2]) d.feedbackNote = fb[2].trim(); }
+  }
+  if (d.ownEquipment === 'Yes' || d.ownEquipment === 'No') d.ownEquipment = d.ownEquipment.toLowerCase();
+  if (d.submittedAt && isNaN(new Date(d.submittedAt).getTime())) delete d.submittedAt;
+  return d;
 }
 
 // ─── APPLICATION SUMMARY TEXT ─────────────────────────────────────────────────
