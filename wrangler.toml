@@ -2,7 +2,7 @@
 # Secrets and per-environment values (ACCESS_AUD, ACCESS_TEAM_DOMAIN, ADMIN_EMAILS,
 # DEPLOY_HOOK_URL, APPS_SCRIPT_URL) are set in the Pages dashboard, never here:
 # this repository is public. See CMS_SETUP.md.
-name = "paralox-website" # must match the Cloudflare Pages project name
+name = "paraloxwebsite" # must match the Cloudflare Pages project name
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
@@ -10,11 +10,11 @@ compatibility_date = "2026-12-01"
 # binding to a database that doesn't exist would make Cloudflare reject the deploy.
 # Without them the site works as before: /api/apply answers 503, the careers form
 # falls back to the Apps Script, and /admin opens in preview mode.
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "paralox-cms"
-# database_id = "REPLACE_WITH_D1_DATABASE_ID"
-# migrations_dir = "migrations"
+[[d1_databases]]
+binding = "DB"
+database_name = "paralox-cms"
+database_id = "91c2970a-36dc-424b-b0f9-2b8d137b5dd2"
+migrations_dir = "migrations"
 #
 # [[r2_buckets]]
 # binding = "FILES"
