@@ -1,7 +1,8 @@
 // Generates the 1200×630 link-preview cards in public/og/ for every page that
 // isn't a Pulse article (articles use their own header photo).
 //
-// Run locally when a card's image or text changes:  node scripts/make-og-cards.mjs
+// Run locally when a card's image or text changes:  node scripts/make-og-cards.mjs [key …]
+// (with keys, only those cards are made)
 // Needs Google Chrome (headless screenshot) and macOS `sips` (JPEG compression).
 // The output is committed, so the server build doesn't need either tool.
 import { execFileSync } from 'node:child_process';
@@ -23,6 +24,7 @@ const CARDS = [
   { key: 'media',       kicker: 'P/MEDIA',       title: ['Make people', 'notice.'],                         image: 'src/assets/img/duo_plain.webp' },
   { key: 'growth',      kicker: 'P/GROWTH',      title: ['Make growth', 'measurable.'],                     image: 'src/assets/img/present.webp' },
   { key: 'contact',     kicker: 'P/CONTACT',     title: ['Let’s build', 'it.'],                             image: 'src/assets/img/junior.webp' },
+  { key: 'invoice',     kicker: 'P/INVOICE',     title: ['Your invoice from', 'Paralox Media.'],             image: 'src/assets/img/present.webp', small: true, foot: 'VIEW · DOWNLOAD · PAY ONLINE' },
   { key: 'pulse',       kicker: 'P/PULSE',       title: ['News, events', 'and insights.'],                  image: 'src/assets/pulse/anniversary-1.jpg', fit: 'photo' },
 ];
 
@@ -55,13 +57,14 @@ h1.small{font-size:52px}
   <img class="logo" src="${file('src/assets/img/logo-white.png')}">
   <div><div class="kicker">${c.kicker}</div>
     <h1 class="${c.small ? 'small' : ''}">${c.title[0]}<br>${c.title[1].replace(/\.$/, '<span class="dot">.</span>')}</h1></div>
-  <div class="pillars">AI · ENGINEERING · MEDIA · GROWTH</div>
+  <div class="pillars">${c.foot || 'AI · ENGINEERING · MEDIA · GROWTH'}</div>
 </div></body></html>`;
 
 mkdirSync(OUT, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'og-'));
 try {
-  for (const c of CARDS) {
+  const only = process.argv.slice(2);
+  for (const c of CARDS.filter((x) => !only.length || only.includes(x.key))) {
     const html = join(tmp, `${c.key}.html`);
     const png = join(tmp, `${c.key}.png`);
     const jpg = join(OUT, `${c.key}.jpg`);
