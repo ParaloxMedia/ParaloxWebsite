@@ -112,8 +112,13 @@ function TransferPay({ token, inv, bank, onDone, onReported }) {
       <dl className="py-sum"><div className="total"><dt>Amount to transfer</dt><dd>{money(inv.currency, inv.amount)}</dd></div></dl>
       {bank ? (
         <div className="py-bank">
-          <pre>{bank}</pre>
-          <p>Reference: <b>{inv.number}</b></p>
+          <dl className="py-bank-rows">
+            {bank.split('\n').map((l) => l.trim()).filter(Boolean).map((l, n) => {
+              const m = l.match(/^([^:]{1,40}):\s*(.+)$/);
+              return m ? <div key={n}><dt>{m[1]}</dt><dd>{m[2]}</dd></div> : <div key={n} className="plain"><dd>{l}</dd></div>;
+            })}
+          </dl>
+          <p className="py-bank-ref">Use <b>{inv.number}</b> as the payment reference.</p>
           <button type="button" className="py-text-btn" onClick={copy}><Ico n="copy" size={15} /> {copied ? 'Copied' : 'Copy bank details'}</button>
         </div>
       ) : (
@@ -132,36 +137,54 @@ function TransferPay({ token, inv, bank, onDone, onReported }) {
 }
 
 function Invoice({ inv, token, data, open, setOpen, reload }) {
-  const due = inv.status === 'due' || inv.status === 'checking';
   const late = inv.status === 'due' && inv.dueDate && inv.dueDate < today();
-  const status = inv.status === 'paid' ? ['paid', `Paid ${date(inv.paidAt)}`]
-    : inv.status === 'checking' ? ['checking', 'Transfer being checked']
-    : inv.status === 'refunded' ? ['muted', 'Refunded']
-    : late ? ['late', 'Overdue'] : ['due', inv.dueDate ? `Due ${date(inv.dueDate)}` : 'Due'];
+  const status = inv.status === 'checking' ? ['checking', 'Being checked'] : late ? ['late', 'Overdue'] : ['due', 'To pay'];
+  const view = inv.doc ? { href: `/pay/${token}/invoice/${inv.id}` } : inv.pdf ? { href: `/api/pay/${token}/pdf/${inv.id}`, target: '_blank', rel: 'noopener noreferrer' } : null;
   return (
-    <li id={`inv-${inv.id}`} className={`py-inv${due ? '' : ' done'}${open ? ' open' : ''}`}>
+    <li id={`inv-${inv.id}`} className={`py-inv${open ? ' open' : ''}`}>
       <div className="py-inv-head">
         <div className="py-inv-info">
-          <p className="py-inv-no mono">{inv.number}</p>
+          <p className="py-inv-top"><span className="py-inv-no mono">{inv.number}</span><span className={`py-status ${status[0]}`}>{status[1]}</span></p>
           <h3>{inv.title || 'Invoice'}</h3>
-          <p className="py-inv-meta">{inv.issueDate && <span>Issued {date(inv.issueDate)}</span>}<span className={`py-status ${status[0]}`}>{status[1]}</span></p>
+          <p className="py-inv-meta">
+            {inv.issueDate && <span>Issued {date(inv.issueDate)}</span>}
+            {inv.dueDate && <span className={late ? 'late' : ''}>Due {date(inv.dueDate)}</span>}
+          </p>
         </div>
         <div className="py-inv-amt">
-          <b>{money(inv.currency, inv.status === 'paid' && inv.paidAmount ? inv.paidAmount : inv.amount)}</b>
-          {inv.doc ? <a className="py-text-btn" href={`/pay/${token}/invoice/${inv.id}`}><Ico n="file" size={15} /> View invoice</a>
-            : inv.pdf && <a className="py-text-btn" href={`/api/pay/${token}/pdf/${inv.id}`} target="_blank" rel="noopener noreferrer"><Ico n="file" size={15} /> View invoice</a>}
+          <small>Amount</small>
+          <b>{money(inv.currency, inv.amount)}</b>
+          {view && <a className="py-text-btn" {...view}><Ico n="file" size={15} /> View invoice</a>}
           {inv.doc && inv.pdf && <a className="py-text-btn" href={`/api/pay/${token}/pdf/${inv.id}`} target="_blank" rel="noopener noreferrer">PDF copy</a>}
         </div>
       </div>
-      {due && !open && (
+      {inv.status === 'checking' && !open && <p className="py-note"><Ico n="clock" size={15} /> Thanks, you told us you paid{inv.transferRef ? ` (“${inv.transferRef}”)` : ''}. We’ll mark it paid once it reaches our account.</p>}
+      {!open && (
         <div className="py-choose">
-          {inv.card && <button type="button" className="py-opt" onClick={() => setOpen({ id: inv.id, mode: 'card' })}><Ico n="card" /><span><b>Pay by card</b><small>{inv.cardFee > 0 ? `${money(inv.currency, inv.cardTotal)} incl. ${data.feePercent}% digital service charge` : 'Visa or Mastercard'}</small></span></button>}
-          <button type="button" className="py-opt" onClick={() => setOpen({ id: inv.id, mode: 'transfer' })}><Ico n="bank" /><span><b>{inv.status === 'checking' ? 'Transfer details' : 'Bank transfer'}</b><small>{money(inv.currency, inv.amount)}, no digital service charge</small></span></button>
+          {inv.card && <button type="button" className="py-opt" onClick={() => setOpen({ id: inv.id, mode: 'card' })}>
+            <Ico n="card" /><span><b>Pay by card</b><small>{inv.cardFee > 0 ? `Incl. ${data.feePercent}% digital service charge` : 'Visa or Mastercard'}</small></span><em>{money(inv.currency, inv.cardTotal)}</em>
+          </button>}
+          <button type="button" className="py-opt" onClick={() => setOpen({ id: inv.id, mode: 'transfer' })}>
+            <Ico n="bank" /><span><b>{inv.status === 'checking' ? 'Transfer details' : 'Bank transfer'}</b><small>No service charge</small></span><em>{money(inv.currency, inv.amount)}</em>
+          </button>
         </div>
       )}
-      {inv.status === 'checking' && !open && <p className="py-note"><Ico n="clock" size={15} /> Thanks, you told us you paid{inv.transferRef ? ` (“${inv.transferRef}”)` : ''}. We’ll mark it paid once it reaches our account.</p>}
       {open?.mode === 'card' && <CardPay token={token} inv={inv} client={data.client} feePercent={data.feePercent} onDone={() => setOpen(null)} />}
       {open?.mode === 'transfer' && <TransferPay token={token} inv={inv} bank={data.bank} onDone={() => setOpen(null)} onReported={() => { setOpen(null); reload(); }} />}
+    </li>
+  );
+}
+
+/** A settled invoice: one quiet line. */
+function PaidRow({ inv, token }) {
+  const view = inv.doc ? { href: `/pay/${token}/invoice/${inv.id}` } : inv.pdf ? { href: `/api/pay/${token}/pdf/${inv.id}`, target: '_blank', rel: 'noopener noreferrer' } : null;
+  const label = inv.status === 'paid' ? `Paid ${date(inv.paidAt)}` : 'Refunded';
+  return (
+    <li className="py-paid">
+      <span className="py-paid-main"><span className="mono">{inv.number}</span><b>{inv.title || 'Invoice'}</b></span>
+      <span className={`py-status ${inv.status === 'paid' ? 'paid' : 'muted'}`}>{inv.status === 'paid' && <Ico n="check" size={13} />} {label}</span>
+      <span className="py-paid-amt">{money(inv.currency, inv.status === 'paid' && inv.paidAmount ? inv.paidAmount : inv.amount)}</span>
+      {view ? <a className="py-text-btn" {...view} aria-label={`View invoice ${inv.number}`}><Ico n="file" size={15} /> View</a> : <span />}
     </li>
   );
 }
@@ -195,7 +218,7 @@ export default function Pay({ token }) {
     return (
       <section className="py py-gate">
         <div className="py-glow" aria-hidden="true" />
-        <div className="wrap py-body">
+        <div className="py-wrap"><div className="py-sheet py-body">
           <p className="py-chip mono">Paralox · Invoices</p>
           {state.status === 'loading' ? <h1 className="py-title">Loading your invoices…</h1> : (
             <>
@@ -204,7 +227,7 @@ export default function Pay({ token }) {
               <p className="py-lede"><a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp {CONTACT.phone}</a> · <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></p>
             </>
           )}
-        </div>
+        </div></div>
       </section>
     );
   }
@@ -213,45 +236,71 @@ export default function Pay({ token }) {
   const dueList = data.invoices.filter((i) => i.status === 'due' || i.status === 'checking');
   const doneList = data.invoices.filter((i) => !(i.status === 'due' || i.status === 'checking'));
   const first = (data.client.name || '').split(/\s+/)[0];
-  const outstanding = sumBy(dueList.filter((i) => i.status === 'due'), (i) => i.amount);
+  const toPay = dueList.filter((i) => i.status === 'due');
+  const outstanding = sumBy(toPay, (i) => i.amount);
+  const nextDue = toPay.map((i) => i.dueDate).filter(Boolean).sort()[0];
+  const co = data.company || {};
   return (
     <section className="py">
       <div className="py-glow" aria-hidden="true" />
-      <div className="wrap py-body">
-        <header className="py-head">
-          {data.client.logo && <img className="py-logo" src={data.client.logo} alt={data.client.company || data.client.name} />}
-          <p className="py-chip mono"><span aria-hidden="true">●</span> Private · {data.entityName || data.client.entityName}</p>
-          <h1 className="py-title">{first ? `Hi ${first}` : 'Your invoices'}<span className="dot">.</span></h1>
-          <p className="py-lede">{data.client.company ? `Invoices for ${data.client.company}. ` : ''}{outstanding.length ? <>Outstanding: <b>{outstanding.join(' · ')}</b></> : 'You’re all paid up. Thank you!'}</p>
-        </header>
+      <div className="py-wrap">
+        <article className="py-sheet">
+          <header className="py-letter">
+            <div className="py-brand">
+              <img className="py-brand-icon" src="/brand/paralox-media-icon-512.png" alt="" width="44" height="44" />
+              <span><b>{co.legal || 'Paralox Media (Pvt) Ltd'}</b><small>{co.web || 'paraloxmedia.com'}</small></span>
+            </div>
+            <div className="py-doc-type">
+              <b>Statement</b>
+              <small>{date(today())}</small>
+            </div>
+          </header>
 
-        {back && (
-          <div className={`py-banner ${back.status === 'paid' ? 'ok' : ''}`} role="status">
-            <Ico n={back.status === 'paid' ? 'check' : 'clock'} />
-            {back.status === 'paid' ? <span><b>Payment received for {back.number}.</b> Thank you! A receipt is on its way to your email.</span>
-              : polls.current >= 10 ? <span><b>We haven’t received the confirmation for {back.number} yet.</b> If your card was charged, it will show as paid shortly. Message us if it doesn’t.</span>
-              : <span><b>Confirming your payment for {back.number}…</b> This takes a few seconds.</span>}
+          <div className="py-intro">
+            <div className="py-for">
+              <span className="py-cap">Prepared for</span>
+              {data.client.logo && <img className="py-logo" src={data.client.logo} alt="" />}
+              <b>{data.client.company || data.client.name}</b>
+              {data.client.company && data.client.company !== data.client.name && <small>{data.client.name}</small>}
+            </div>
+            <div className={`py-total${outstanding.length ? '' : ' clear'}`}>
+              <span className="py-cap">{outstanding.length ? 'Outstanding' : 'All paid'}</span>
+              <b>{outstanding.length ? outstanding.join(' + ') : <><Ico n="check" size={22} /> Nothing to pay</>}</b>
+              <small>{outstanding.length ? `${toPay.length} invoice${toPay.length === 1 ? '' : 's'} to pay${nextDue ? ` · next due ${date(nextDue)}` : ''}` : 'Thank you for your business.'}</small>
+            </div>
           </div>
-        )}
 
-        {dueList.length > 0 && (
-          <>
-            <h2 className="py-h2">To pay</h2>
-            <ul className="py-list">{dueList.map((i) => <Invoice key={i.id} inv={i} token={token} data={data} open={open?.id === i.id ? open : null} setOpen={setOpen} reload={load} />)}</ul>
-          </>
-        )}
-        {doneList.length > 0 && (
-          <>
-            <h2 className="py-h2">Paid</h2>
-            <ul className="py-list">{doneList.map((i) => <Invoice key={i.id} inv={i} token={token} data={data} open={null} setOpen={setOpen} reload={load} />)}</ul>
-          </>
-        )}
-        {!data.invoices.length && <p className="py-empty">No invoices here yet.</p>}
+          <p className="py-hello">{first ? `Hi ${first}, h` : 'H'}ere {data.invoices.length === 1 ? 'is your invoice' : 'are your invoices'} from Paralox Media. {dueList.length ? 'Pay any of them by card or bank transfer below.' : ''}</p>
 
-        <footer className="py-foot">
-          <p>Questions about an invoice? <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp {CONTACT.phone}</a> or <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.</p>
-          {data.card && <p className="py-secure"><Ico n="lock" size={14} /> Card payments are processed securely by PAYable.{!data.card.live && ' (Test mode: no real money is charged.)'}</p>}
-        </footer>
+          {back && (
+            <div className={`py-banner ${back.status === 'paid' ? 'ok' : ''}`} role="status">
+              <Ico n={back.status === 'paid' ? 'check' : 'clock'} />
+              {back.status === 'paid' ? <span><b>Payment received for {back.number}.</b> Thank you! A receipt is on its way to your email.</span>
+                : polls.current >= 10 ? <span><b>We haven’t received the confirmation for {back.number} yet.</b> If your card was charged, it will show as paid shortly. Message us if it doesn’t.</span>
+                : <span><b>Confirming your payment for {back.number}…</b> This takes a few seconds.</span>}
+            </div>
+          )}
+
+          {dueList.length > 0 && (
+            <section className="py-section">
+              <h2 className="py-h2">To pay <span>{dueList.length}</span></h2>
+              <ul className="py-list">{dueList.map((i) => <Invoice key={i.id} inv={i} token={token} data={data} open={open?.id === i.id ? open : null} setOpen={setOpen} reload={load} />)}</ul>
+            </section>
+          )}
+          {doneList.length > 0 && (
+            <section className="py-section">
+              <h2 className="py-h2">Paid <span>{doneList.length}</span></h2>
+              <ul className="py-paid-list">{doneList.map((i) => <PaidRow key={i.id} inv={i} token={token} />)}</ul>
+            </section>
+          )}
+          {!data.invoices.length && <p className="py-empty">No invoices here yet.</p>}
+
+          <footer className="py-foot">
+            <p>Questions about an invoice? <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp {CONTACT.phone}</a> or <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></p>
+            {data.card && <p className="py-secure"><Ico n="lock" size={14} /> Card payments are processed securely by PAYable.{!data.card.live && ' Test mode: no real money is charged.'}</p>}
+          </footer>
+        </article>
+        <p className="py-private"><Ico n="lock" size={13} /> This page is private to {data.client.company || data.client.name}. Please don’t share the link.</p>
       </div>
     </section>
   );

@@ -1,61 +1,99 @@
-/* Client payment page (src/pages/Pay.jsx), /pay/<token>. Light theme. */
-.py{--py-ink:#17131F;--py-ink2:#5B5670;--py-ink3:#8A8499;--py-line:#ECE8F4;--py-line2:#E0DAEE;--py-p:#6D28D9;--py-p2:#7C3AED;
-  position:relative;overflow:hidden;background:#F8F6FC;color:var(--py-ink);padding:clamp(120px,16vh,160px) 0 clamp(60px,9vh,100px);min-height:100vh;color-scheme:light}
-.py-glow{position:absolute;inset:-20% -10% auto;height:70%;background:radial-gradient(560px 360px at 18% 30%,rgba(124,58,237,.14),transparent 70%),radial-gradient(480px 320px at 88% 8%,rgba(182,156,255,.22),transparent 70%);pointer-events:none}
-.py-body{position:relative;max-width:820px}
-.py-head{margin-bottom:28px}
-.py-logo{display:block;max-width:180px;max-height:72px;object-fit:contain;margin:0 0 18px;padding:10px 14px;background:#fff;border:1px solid var(--py-line2);border-radius:16px;box-shadow:0 2px 10px rgba(30,15,69,.05)}
-.py-chip{display:inline-flex;align-items:center;gap:8px;color:var(--py-p);background:#fff;border:1px solid var(--py-line2);border-radius:999px;padding:6px 14px;font-size:.78rem;letter-spacing:.04em;box-shadow:0 2px 8px rgba(30,15,69,.04)}
-.py-chip span{color:#16A34A;font-size:.6rem}
-.py-title{font-size:clamp(2.3rem,6vw,3.8rem);line-height:1.04;letter-spacing:-.03em;margin:16px 0 0;color:var(--py-ink);font-weight:700}
-.py-title .dot{color:var(--py-p2)}
-.py-lede{margin:12px 0 0;color:var(--py-ink2);font-size:1.05rem;line-height:1.6}
-.py-lede b{color:var(--py-ink);font-weight:600}
-.py-lede a,.py-foot a,.py-hint a{color:var(--py-p);text-decoration:underline;text-underline-offset:3px}
-.py-h2{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--py-ink3);font-weight:600;margin:34px 0 12px}
-.py-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.py-inv{scroll-margin-top:110px;background:#fff;border:1px solid var(--py-line2);border-radius:22px;padding:20px 22px;box-shadow:0 1px 2px rgba(30,15,69,.04),0 12px 32px -14px rgba(30,15,69,.12);transition:border-color .2s,box-shadow .2s}
-.py-inv.open{border-color:rgba(124,58,237,.45);box-shadow:0 0 0 4px rgba(124,58,237,.08),0 12px 32px -14px rgba(30,15,69,.16)}
-.py-inv.done{background:#FCFBFE;box-shadow:none}
-.py-inv-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+/* Client payment page (src/pages/Pay.jsx), /pay/<token>.
+   A light statement "sheet" (A4 feel) on a soft background: letterhead, who it's for,
+   the outstanding total, then each invoice with its two ways to pay. */
+.py{--py-ink:#17131F;--py-ink2:#5B5670;--py-ink3:#8A8499;--py-line:#EEEAF5;--py-line2:#E2DCEF;--py-p:#6D28D9;--py-p2:#7C3AED;--py-deep:#3B1A7A;
+  position:relative;overflow:hidden;background:#F4F1FA;color:var(--py-ink);padding:clamp(110px,14vh,140px) 0 clamp(48px,8vh,90px);min-height:100vh;color-scheme:light}
+.py-glow{position:absolute;inset:-10% -10% auto;height:60%;background:radial-gradient(620px 380px at 15% 20%,rgba(124,58,237,.12),transparent 70%),radial-gradient(520px 340px at 90% 0%,rgba(182,156,255,.22),transparent 70%);pointer-events:none}
+.py-wrap{position:relative;width:min(880px,100% - 32px);margin:0 auto}
+
+/* The sheet */
+.py-sheet{position:relative;background:#fff;border-radius:18px;padding:clamp(28px,6vw,64px) clamp(22px,7vw,72px) clamp(28px,5vw,52px);
+  box-shadow:0 1px 2px rgba(30,15,69,.05),0 30px 70px -30px rgba(30,15,69,.22);border:1px solid rgba(226,220,239,.8)}
+.py-sheet::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;border-radius:18px 18px 0 0;background:linear-gradient(90deg,var(--py-deep),var(--py-p2))}
+.py-cap{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--py-ink3);font-weight:600;margin-bottom:8px}
+
+/* Letterhead */
+.py-letter{display:flex;justify-content:space-between;align-items:center;gap:20px;padding-bottom:28px;border-bottom:1px solid var(--py-line)}
+.py-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.py-brand-icon{width:44px;height:44px;border-radius:12px;flex:none}
+.py-brand b{display:block;font-weight:600;font-size:.98rem;line-height:1.25}
+.py-brand small{display:block;color:var(--py-ink3);font-size:.84rem}
+.py-doc-type{text-align:right;flex:none}
+.py-doc-type b{display:block;font-size:clamp(1.3rem,3vw,1.75rem);font-weight:300;letter-spacing:.14em;text-transform:uppercase;color:var(--py-ink)}
+.py-doc-type small{display:block;color:var(--py-ink3);font-size:.84rem;margin-top:2px}
+
+/* Prepared for + outstanding */
+.py-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:28px;align-items:stretch;padding:32px 0 8px}
+.py-for{min-width:0;display:flex;flex-direction:column;justify-content:center}
+.py-for b{font-size:1.35rem;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.py-for small{color:var(--py-ink2);font-size:.95rem;margin-top:2px}
+.py-logo{display:block;max-width:160px;max-height:60px;object-fit:contain;object-position:left center;margin:2px 0 12px}
+.py-total{border-radius:16px;padding:22px 24px;background:linear-gradient(135deg,var(--py-deep),#5B21B6);color:#fff;display:flex;flex-direction:column;justify-content:center}
+.py-total .py-cap{color:rgba(255,255,255,.72)}
+.py-total b{font-size:clamp(1.5rem,3.4vw,1.9rem);font-weight:700;letter-spacing:-.02em;line-height:1.15;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.py-total small{color:rgba(255,255,255,.78);font-size:.86rem;margin-top:8px}
+.py-total.clear{background:#ECFDF3;color:#05603A;border:1px solid #ABEFC6}
+.py-total.clear .py-cap,.py-total.clear small{color:#067647}
+.py-hello{margin:22px 0 0;color:var(--py-ink2);font-size:1rem;line-height:1.65;max-width:60ch}
+
+/* Sections */
+.py-section{margin-top:40px}
+.py-h2{display:flex;align-items:center;gap:8px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--py-ink3);font-weight:600;margin:0 0 14px}
+.py-h2 span{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#F1ECFC;color:var(--py-p);font-size:.72rem;letter-spacing:0}
+.py-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+
+/* An invoice to pay */
+.py-inv{scroll-margin-top:110px;border:1px solid var(--py-line2);border-radius:16px;padding:24px;background:#fff;transition:border-color .2s,box-shadow .2s}
+.py-inv.open{border-color:rgba(124,58,237,.45);box-shadow:0 0 0 4px rgba(124,58,237,.07)}
+.py-inv-head{display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
 .py-inv-info{min-width:0}
-.py-inv-no{margin:0;color:var(--py-p);font-size:.8rem;letter-spacing:.04em}
-.py-inv h3{margin:4px 0 0;font-size:1.12rem;color:var(--py-ink);font-weight:600;line-height:1.35}
-.py-inv-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:8px 0 0;color:var(--py-ink2);font-size:.88rem}
-.py-status{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;border:1px solid}
+.py-inv-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+.py-inv-no{color:var(--py-p);font-size:.8rem;letter-spacing:.04em}
+.py-inv h3{margin:8px 0 0;font-size:1.15rem;color:var(--py-ink);font-weight:600;line-height:1.35}
+.py-inv-meta{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0;color:var(--py-ink2);font-size:.9rem}
+.py-inv-meta .late{color:#C2410C;font-weight:600}
+.py-inv-amt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.py-inv-amt small{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--py-ink3);font-weight:600}
+.py-inv-amt b{font-size:1.35rem;color:var(--py-ink);font-weight:700;white-space:nowrap;letter-spacing:-.01em;margin-bottom:4px}
+.py-status{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:.76rem;font-weight:600;border:1px solid;white-space:nowrap}
 .py-status.due{color:var(--py-p);border-color:#DDD0FB;background:#F4EFFE}
 .py-status.late{color:#C2410C;border-color:#FED7AA;background:#FFF4ED}
 .py-status.checking{color:#A16207;border-color:#FDE68A;background:#FEFCE8}
 .py-status.paid{color:#067647;border-color:#ABEFC6;background:#ECFDF3}
 .py-status.muted{color:var(--py-ink2);border-color:var(--py-line2);background:#F7F6FA}
-.py-inv-amt{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
-.py-inv-amt b{font-size:1.25rem;color:var(--py-ink);font-weight:700;white-space:nowrap;letter-spacing:-.01em}
-.py-choose{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}
-.py-opt{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--py-line2);background:#FAF9FD;color:var(--py-ink);font:inherit;cursor:pointer;transition:border-color .2s,background .2s,transform .15s}
-.py-opt:hover{border-color:rgba(124,58,237,.45);background:#F4EFFE}
+
+/* Two ways to pay */
+.py-choose{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px;padding-top:22px;border-top:1px dashed var(--py-line2)}
+.py-opt{display:flex;align-items:center;gap:12px;text-align:left;padding:16px 18px;border-radius:14px;border:1px solid var(--py-line2);background:#FAF9FD;color:var(--py-ink);font:inherit;cursor:pointer;transition:border-color .2s,background .2s,transform .15s,box-shadow .2s}
+.py-opt:hover{border-color:rgba(124,58,237,.5);background:#F6F1FF;box-shadow:0 8px 20px -14px rgba(76,29,149,.5)}
 .py-opt:active{transform:scale(.99)}
+.py-opt:focus-visible{outline:3px solid rgba(124,58,237,.35);outline-offset:2px}
 .py-opt svg{flex:none;color:var(--py-p)}
+.py-opt>span{flex:1;min-width:0}
 .py-opt b{display:block;color:var(--py-ink);font-weight:600}
-.py-opt small{display:block;color:var(--py-ink2);font-size:.84rem;margin-top:2px}
-.py-pay{display:block;margin-top:18px;padding-top:18px;border-top:1px solid var(--py-line)}
-.py-sum{margin:0;display:flex;flex-direction:column;gap:8px}
+.py-opt small{display:block;color:var(--py-ink3);font-size:.82rem;margin-top:2px}
+.py-opt em{font-style:normal;font-weight:700;white-space:nowrap;font-size:.98rem}
+
+/* Payment panel (card or transfer) */
+.py-pay{display:block;margin-top:22px;padding-top:22px;border-top:1px dashed var(--py-line2)}
+.py-sum{margin:0;display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:14px;background:#FAF9FD;border:1px solid var(--py-line)}
 .py-sum div{display:flex;justify-content:space-between;gap:12px;color:var(--py-ink2)}
 .py-sum dt,.py-sum dd{margin:0}
 .py-sum dd{white-space:nowrap}
 .py-sum .total{padding-top:10px;border-top:1px dashed var(--py-line2);color:var(--py-ink);font-weight:700;font-size:1.08rem}
-.py-hint{margin:10px 0 0;color:var(--py-ink3);font-size:.86rem}
-.py-label{grid-column:1/-1;margin:0;color:var(--py-ink2);font-size:.9rem}
-.py-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.py-hint{margin:12px 0 0;color:var(--py-ink3);font-size:.86rem}
+.py-label{grid-column:1/-1;margin:0;color:var(--py-ink);font-size:.95rem;font-weight:600}
+.py-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
 .py-fields label,.py-ref{display:flex;flex-direction:column;gap:6px;color:var(--py-ink2);font-size:.86rem}
 .py-fields label.wide{grid-column:1/-1}
-.py-fields input,.py-fields select,.py-ref input{height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--py-line2);background:#fff;color:var(--py-ink);font:inherit;font-size:1rem;outline:none;transition:border-color .2s,box-shadow .2s}
+.py-fields input,.py-fields select,.py-ref input{height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--py-line2);background:#fff;color:var(--py-ink);font:inherit;font-size:1rem;outline:none;transition:border-color .2s,box-shadow .2s}
 .py-fields input::placeholder,.py-ref input::placeholder{color:#A8A3B6}
 .py-fields select{appearance:auto}
 .py-fields input:focus,.py-fields select:focus,.py-ref input:focus{border-color:var(--py-p2);box-shadow:0 0 0 4px rgba(124,58,237,.12)}
-.py-ref{margin-top:18px}
-.py-who{margin:16px 0 0;color:var(--py-ink2);font-size:.92rem}
+.py-ref{margin-top:20px}
+.py-who{margin:18px 0 0;color:var(--py-ink2);font-size:.92rem}
 .py-who b{color:var(--py-ink);font-weight:600}
-.py-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:20px}
+.py-actions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:22px}
 .py-actions .btn{display:inline-flex;align-items:center;gap:8px;box-shadow:0 10px 30px -12px rgba(124,58,237,.55)}
 .py-actions .btn:disabled{opacity:.5;cursor:not-allowed}
 .py-text-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px 2px;color:var(--py-p);font:inherit;font-size:.9rem;font-weight:500;cursor:pointer;text-decoration:none}
@@ -63,24 +101,82 @@
 .py-secure{display:flex;align-items:center;gap:8px;margin:14px 0 0;color:var(--py-ink3);font-size:.82rem;line-height:1.45}
 .py-secure svg{flex:none}
 .py-err{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:#FEF3F2;border:1px solid #FECDCA;color:#B42318;font-size:.9rem}
-.py-bank{margin-top:16px;padding:16px 18px;border-radius:16px;background:#FAF9FD;border:1px solid var(--py-line2)}
-.py-bank pre{margin:0;font-family:var(--sans);white-space:pre-wrap;color:var(--py-ink);line-height:1.6;font-size:.98rem}
-.py-bank p{margin:10px 0 6px;color:var(--py-ink2)}
+.py-bank{margin-top:16px;padding:18px 20px;border-radius:14px;background:#FAF9FD;border:1px solid var(--py-line)}
+.py-sum .total:first-child{padding-top:0;border-top:0}
+.py-bank-rows{margin:0;display:flex;flex-direction:column;gap:8px}
+.py-bank-rows div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px}
+.py-bank-rows div.plain{grid-template-columns:1fr}
+.py-bank-rows dt{color:var(--py-ink3);font-size:.9rem}
+.py-bank-rows dd{margin:0;color:var(--py-ink);font-weight:500;overflow-wrap:anywhere}
+.py-bank p.py-bank-ref{margin:14px 0 6px;padding-top:12px;border-top:1px dashed var(--py-line2)}
+.py-bank pre{margin:0;font-family:var(--sans);white-space:pre-wrap;color:var(--py-ink);line-height:1.7;font-size:.98rem}
+.py-bank p{margin:12px 0 6px;color:var(--py-ink2)}
 .py-bank p b{color:var(--py-ink)}
-.py-note{display:flex;align-items:flex-start;gap:8px;margin:14px 0 0;color:#A16207;font-size:.88rem}
+.py-note{display:flex;align-items:flex-start;gap:8px;margin:16px 0 0;color:#A16207;font-size:.88rem}
 .py-note svg{flex:none;margin-top:2px}
-.py-banner{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-radius:16px;background:#FEFCE8;border:1px solid #FDE68A;color:#854D0E;margin-bottom:8px}
+.py-banner{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-radius:14px;background:#FEFCE8;border:1px solid #FDE68A;color:#854D0E;margin-top:24px}
 .py-banner.ok{background:#ECFDF3;border-color:#ABEFC6;color:#05603A}
 .py-banner svg{flex:none;margin-top:2px}
 .py-banner b{color:inherit}
-.py-empty{color:var(--py-ink2);margin-top:24px}
-.py-foot{background:none;padding-bottom:0;margin-top:40px;padding-top:20px;border-top:1px solid var(--py-line2);color:var(--py-ink2);font-size:.92rem}
+
+/* Paid invoices: quiet table rows */
+.py-paid-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--py-line)}
+.py-paid{display:grid;grid-template-columns:minmax(0,1fr) auto 150px 70px;align-items:center;gap:16px;padding:16px 4px;border-bottom:1px solid var(--py-line)}
+.py-paid-main{min-width:0;display:flex;flex-direction:column}
+.py-paid-main .mono{color:var(--py-ink3);font-size:.76rem;letter-spacing:.04em}
+.py-paid-main b{font-weight:500;color:var(--py-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.py-paid-amt{text-align:right;font-weight:600;white-space:nowrap}
+.py-paid .py-text-btn{justify-self:end}
+.py-empty{color:var(--py-ink2);margin-top:32px}
+
+/* Footer inside the sheet */
+.py-foot{background:none;margin-top:44px;padding:24px 0 0;border-top:1px solid var(--py-line);color:var(--py-ink2);font-size:.92rem}
 .py-foot p{margin:0}
-.py-gate .py-body{min-height:50vh}
-@media (max-width:640px){
-  .py-inv{padding:18px 16px;border-radius:18px}
-  .py-inv-head{flex-direction:column;gap:10px}
-  .py-inv-amt{align-items:flex-start;text-align:left}
+.py-foot a{color:var(--py-p);text-decoration:underline;text-underline-offset:3px}
+.py-private{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 0;color:var(--py-ink3);font-size:.82rem;text-align:center}
+
+/* Loading / invalid link */
+.py-gate .py-body{min-height:40vh}
+.py-chip{display:inline-flex;align-items:center;gap:8px;color:var(--py-p);background:#fff;border:1px solid var(--py-line2);border-radius:999px;padding:6px 14px;font-size:.78rem;letter-spacing:.04em}
+.py-title{font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.1;letter-spacing:-.02em;margin:18px 0 0;color:var(--py-ink);font-weight:700}
+.py-lede{margin:12px 0 0;color:var(--py-ink2);font-size:1.02rem;line-height:1.6}
+.py-lede a{color:var(--py-p);text-decoration:underline;text-underline-offset:3px}
+
+@media (max-width:720px){
+  .py{padding-top:96px}
+  .py-wrap{width:calc(100% - 20px)}
+  .py-sheet{border-radius:16px}
+  .py-sheet::before{border-radius:16px 16px 0 0}
+  .py-letter{padding-bottom:20px}
+  .py-brand b{font-size:.9rem}
+  .py-brand small{display:none}
+  .py-brand-icon{width:38px;height:38px;border-radius:10px}
+  .py-intro{grid-template-columns:1fr;gap:20px;padding-top:24px}
+  .py-section{margin-top:32px}
+  .py-inv{padding:18px 16px}
+  .py-inv-head{flex-direction:column;gap:14px}
+  .py-inv-amt{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 14px;text-align:left;width:100%}
+  .py-inv-amt small{display:none}
+  .py-inv-amt b{margin:0;flex:1 0 100%}
+  .py-choose{grid-template-columns:1fr;gap:10px;margin-top:18px;padding-top:18px}
+  .py-opt{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:6px;padding:14px 16px}
+  .py-opt em{grid-column:2;font-size:1.05rem}
+  .py-doc-type b{font-size:1.05rem;letter-spacing:.12em}
+  .py-doc-type small{font-size:.78rem}
+  .py-bank-rows div{grid-template-columns:1fr;gap:0}
+  .py-private{align-items:flex-start;text-align:left;padding:0 6px}
+  .py-private svg{flex:none;margin-top:3px}
+  .py-pay{margin-top:18px;padding-top:18px}
   .py-fields{grid-template-columns:1fr}
   .py-actions .btn{width:100%;justify-content:center}
+  .py-actions .py-text-btn{margin:0 auto}
+  .py-paid{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 2px}
+  .py-paid .py-status{grid-row:2;justify-self:start}
+  .py-paid-amt{grid-row:1;grid-column:2}
+  .py-paid .py-text-btn{grid-row:2;grid-column:2}
+}
+@media print{
+  .py{background:#fff;padding:0}
+  .py-glow,.py-choose,.py-private{display:none}
+  .py-sheet{box-shadow:none;border:0;padding:0}
 }
