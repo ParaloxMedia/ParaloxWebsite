@@ -78,6 +78,7 @@ Set these on the Pages project. You can use **Settings → Variables and Secrets
 | `ACCESS_TEAM_DOMAIN` | e.g. `yourteam.cloudflareaccess.com` |
 | `ACCESS_AUD` | the AUD tag from step 4 |
 | `ADMIN_EMAILS` | optional: comma-separated emails, checked on top of Access |
+| `OWNER_EMAILS` | comma-separated main admins. They see everything, including billing, and choose in Hub → Team access who else may see billing. Unset: everyone signed in sees billing |
 | `DEPLOY_HOOK_URL` | **Settings → Builds → Deploy hooks**: add one for the production branch and paste its URL |
 | `APPS_SCRIPT_URL` | the Apps Script `/exec` URL (`APPLY_ENDPOINT` in `src/data/careers.js`), to keep Drive copies and emails |
 

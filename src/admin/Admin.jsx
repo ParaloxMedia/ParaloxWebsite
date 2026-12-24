@@ -8,6 +8,7 @@ import { A, Empty, Pill, csvCell, downloadCsv, fmtDate, fmtTime, go, initials } 
 import { LeadDetail, LeadNew, LeadRules, Leads, LEAD_STAGES } from './Leads';
 import { SERVICES as LEAD_SERVICES } from '../data/leadgen';
 import { Billing, BillingSettings, ClientDetail, ClientNew, useBilling } from './Billing';
+import Access from './Access';
 import './admin.css';
 
 /* ---------- Routing inside /admin ---------- */
@@ -60,7 +61,7 @@ const NAV = [
     { view: 'leads', label: 'Leads', icon: 'star', badge: 'leads' },
     { view: 'lead-rules', label: 'Potential rules', icon: 'settings' },
   ] },
-  { title: 'Billing', items: [
+  { title: 'Billing', need: 'billing', items: [
     { view: 'invoices', label: 'Invoices', icon: 'file', badge: 'checking' },
     { view: 'billing-settings', label: 'Payment settings', icon: 'settings' },
   ] },
@@ -72,12 +73,13 @@ const NAV = [
   ] },
   { title: 'General', items: [
     { view: 'publish', label: 'Publish', icon: 'rocket', badge: 'pending' },
+    { view: 'access', label: 'Team access', icon: 'users', need: 'owner' },
     { href: '/', label: 'View website', icon: 'globe' },
     { href: typeof window === 'undefined' ? '/cdn-cgi/access/logout' : '/cdn-cgi/access/logout?returnTo=' + encodeURIComponent(window.location.origin + '/cms-sign-in.html'), label: 'Log out', icon: 'logout' },
   ] },
 ];
 
-function Sidebar({ route, counts, collapsed, setCollapsed, open, setOpen, onSearch, publish, onPublish, publishing, connected }) {
+function Sidebar({ route, can, counts, collapsed, setCollapsed, open, setOpen, onSearch, publish, onPublish, publishing, connected }) {
   return (
     <aside className={`adm-side${collapsed ? ' collapsed' : ''}${open ? ' open' : ''}`}>
       <div className="adm-brand">
@@ -89,10 +91,10 @@ function Sidebar({ route, counts, collapsed, setCollapsed, open, setOpen, onSear
         <Icon n="search" /><span>Search</span><kbd>⌘</kbd><kbd>K</kbd>
       </button>
       <nav>
-        {NAV.map((g) => (
+        {NAV.filter((g) => !g.need || can[g.need]).map((g) => (
           <div className="adm-nav-group" key={g.title}>
             <p>{g.title}</p>
-            {g.items.map((it) => {
+            {g.items.filter((it) => !it.need || can[it.need]).map((it) => {
               const badge = it.badge === 'new' ? counts.newApps : it.badge === 'leads' ? counts.leads : it.badge === 'pending' ? counts.pending : it.badge === 'checking' ? counts.checking : 0;
               const body = <><Icon n={it.icon} /><span>{it.label}</span>{badge > 0 && <em>{badge}</em>}</>;
               return it.href
@@ -614,7 +616,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
 
 /* ---------- App ---------- */
 
-const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', invoices: 'Invoices', 'billing-settings': 'Payment settings', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
+const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', invoices: 'Invoices', 'billing-settings': 'Payment settings', access: 'Team access', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
 
 export default function Admin() {
   const route = useAdminRoute();
@@ -642,7 +644,8 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
 
   const say = useCallback((text, error) => { setToast({ text, error }); clearTimeout(say.t); say.t = setTimeout(() => setToast(null), 3800); }, []);
-  const billingData = useBilling(say, !loading && !offline);
+  const can = { billing: !!me?.billing, owner: !!me?.owner };
+  const billingData = useBilling(say, !loading && !offline && can.billing);
   const billing = { ...billingData, say };
 
   const loadPublish = useCallback(() => api('publish').then(setPublish).catch(() => {}), []);
@@ -806,6 +809,8 @@ export default function Admin() {
     : route.id ? (lead ? <LeadDetail lead={lead} onSave={saveLead} onDelete={deleteLead} /> : <Empty icon="info" title="Lead not found" />)
     : <Leads leads={leads} onSave={saveLead} offline={readOnly} />;
   else if (view === 'lead-rules') page = <LeadRules rules={leadRules} services={LEAD_SERVICES} onSave={saveRules} offline={readOnly} />;
+  else if ((view === 'invoices' || view === 'billing-settings') && !can.billing && !readOnly) page = <Empty icon="info" title="Billing is limited">You don’t have access to invoices. Ask a main admin to add you in Team access.</Empty>;
+  else if (view === 'access') page = <Access me={me} say={say} offline={readOnly} />;
   else if (view === 'invoices') page = route.id === 'new' ? <ClientNew billing={billing} offline={readOnly} />
     : route.id ? <ClientDetail billing={billing} id={route.id} offline={readOnly} />
     : <Billing billing={billing} offline={readOnly} />;
@@ -816,7 +821,7 @@ export default function Admin() {
   return (
     <div className={`adm-root${collapsed ? ' is-collapsed' : ''}`}>
       <div className="adm-window">
-        <Sidebar route={{ view }} counts={counts} collapsed={collapsed} setCollapsed={setCollapsed} open={menuOpen} setOpen={setMenuOpen}
+        <Sidebar route={{ view }} can={readOnly ? { billing: true, owner: true } : can} counts={counts} collapsed={collapsed} setCollapsed={setCollapsed} open={menuOpen} setOpen={setMenuOpen}
           onSearch={() => setSearchOpen(true)} publish={publish} onPublish={doPublish} publishing={publishing} connected={!readOnly && !!publish?.hook} />
         {menuOpen && <div className="adm-scrim" onClick={() => setMenuOpen(false)} />}
         <main className="adm-main">
