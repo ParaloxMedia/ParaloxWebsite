@@ -11,6 +11,14 @@ const date = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric
 /** "PO 4500123", without doubling a PO the client already wrote as "PO-…". */
 const poLabel = (po) => (/^p\.?o\b/i.test(po) ? po : `PO ${po}`);
 const today = () => new Date().toISOString().slice(0, 10);
+const overdue = (i) => i.status === 'due' && i.dueDate && i.dueDate < today();
+// Overdue first (most overdue at the top), then the newest invoices.
+const byUrgency = (a, b) => {
+  const oa = !!overdue(a), ob = !!overdue(b);
+  if (oa !== ob) return oa ? -1 : 1;
+  if (oa) return (a.dueDate || '').localeCompare(b.dueDate || '');
+  return (b.issueDate || b.createdAt || '').localeCompare(a.issueDate || a.createdAt || '') || String(b.number || '').localeCompare(String(a.number || ''), undefined, { numeric: true });
+};
 const COUNTRIES = { LKA: 'Sri Lanka', ARE: 'United Arab Emirates', AUS: 'Australia', CAN: 'Canada', GBR: 'United Kingdom', IND: 'India', MDV: 'Maldives', QAT: 'Qatar', SAU: 'Saudi Arabia', SGP: 'Singapore', USA: 'United States' };
 const sumBy = (list, pick) => {
   const by = {};
@@ -245,8 +253,8 @@ export default function Pay({ token }) {
   }
 
   const { data } = state;
-  const dueList = data.invoices.filter((i) => i.status === 'due' || i.status === 'checking');
-  const doneList = data.invoices.filter((i) => !(i.status === 'due' || i.status === 'checking'));
+  const dueList = data.invoices.filter((i) => i.status === 'due' || i.status === 'checking').sort(byUrgency);
+  const doneList = data.invoices.filter((i) => !(i.status === 'due' || i.status === 'checking')).sort(byUrgency);
   const first = (data.client.name || '').split(/\s+/)[0];
   const toPay = dueList.filter((i) => i.status === 'due');
   const outstanding = sumBy(toPay, (i) => i.amount);
@@ -254,7 +262,7 @@ export default function Pay({ token }) {
   const co = data.company || {};
   // Agencies: group what's to pay by brand when invoices carry one.
   const byBrand = dueList.some((i) => i.brand);
-  const groups = byBrand ? Object.entries(dueList.reduce((g, i) => { (g[i.brand || ''] ||= []).push(i); return g; }, {})).sort(([a], [b]) => (a ? (b ? a.localeCompare(b) : -1) : 1)) : [['', dueList]];
+  const groups = byBrand ? Object.entries(dueList.reduce((g, i) => { (g[i.brand || ''] ||= []).push(i); return g; }, {})).sort(([a, x], [b, y]) => (y.some(overdue) - x.some(overdue)) || (a ? (b ? a.localeCompare(b) : -1) : 1)) : [['', dueList]];
   const canPick = toPay.length > 1;
   const picked = toPay.filter((i) => sel.includes(i.id));
   const pick = (id, on) => { setSel((v) => (on ? [...new Set([...v, id])] : v.filter((x) => x !== id))); setBatch(false); };

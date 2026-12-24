@@ -20,6 +20,13 @@ const COUNTRIES = { LKA: 'Sri Lanka', ARE: 'United Arab Emirates', AUS: 'Austral
 export const fmtMoney = (cur, v) => (v || v === 0 ? `${cur} ${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—');
 const today = () => new Date().toISOString().slice(0, 10);
 const overdue = (i) => i.status === 'due' && i.dueDate && i.dueDate < today();
+// Overdue first (most overdue at the top), then the newest invoices.
+const byUrgency = (a, b) => {
+  const oa = !!overdue(a), ob = !!overdue(b);
+  if (oa !== ob) return oa ? -1 : 1;
+  if (oa) return (a.dueDate || '').localeCompare(b.dueDate || '');
+  return (b.issueDate || b.createdAt || '').localeCompare(a.issueDate || a.createdAt || '') || String(b.number || '').localeCompare(String(a.number || ''), undefined, { numeric: true });
+};
 const payLink = (c) => `${window.location.origin}/pay/${c.token}`;
 const waNumber = (p = '') => p.replace(/\D/g, '').replace(/^0/, '94');
 /** Totals per currency, e.g. "LKR 250,000.00 · USD 1,200.00". */
@@ -91,7 +98,7 @@ export function Billing({ billing, offline }) {
   const month = new Date().toISOString().slice(0, 7);
   const paidMonth = invoices.filter((i) => i.status === 'paid' && (i.paidAt || '').startsWith(month));
   const tabs = [['open', 'Open', (i) => i.status === 'due' || i.status === 'checking'], ['checking', 'Check transfer', (i) => i.status === 'checking'], ['overdue', 'Overdue', overdue], ['paid', 'Paid', (i) => i.status === 'paid'], ['all', 'All', () => true]];
-  const list = tab === 'clients' ? [] : invoices.filter(tabs.find((t) => t[0] === tab)[2]).filter(match);
+  const list = tab === 'clients' ? [] : invoices.filter(tabs.find((t) => t[0] === tab)[2]).filter(match).sort(byUrgency);
   const cq = clients.filter((c) => !q || `${c.name} ${c.company} ${c.email}`.toLowerCase().includes(q.toLowerCase()));
   const gw = d.gateways || {};
   return (
@@ -407,7 +414,7 @@ export function ClientDetail({ billing, id, offline }) {
   const [saving, setSaving] = useState(false);
   const [brand, setBrand] = useState('');
   useEffect(() => setF(pick(c)), [c]); // eslint-disable-line react-hooks/exhaustive-deps
-  const invoices = useMemo(() => (d?.invoices || []).filter((i) => i.clientId === id), [d, id]);
+  const invoices = useMemo(() => (d?.invoices || []).filter((i) => i.clientId === id).sort(byUrgency), [d, id]);
   if (!d) return <div className="adm-loading"><span /><span /><span /></div>;
   if (!c) return <Empty icon="info" title="Client not found" />;
   const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
