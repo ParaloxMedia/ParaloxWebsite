@@ -112,7 +112,7 @@ export function trackPageView() {
     startPixel();
     if (!window.oaiq) return;
     const path = window.location.pathname;
-    if (path === lastPage || path.startsWith('/rate-card/')) return;
+    if (path === lastPage || path.startsWith('/rate-card/') || path.startsWith('/pay/')) return;
     window.oaiq('measure', 'page_viewed', {
       type: 'contents',
       contents: [{ id: path, name: document.title, content_type: 'page' }],

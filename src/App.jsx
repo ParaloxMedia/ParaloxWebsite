@@ -18,6 +18,7 @@ import Article from './pages/Article';
 import Contact from './pages/Contact';
 import Project from './pages/Project';
 import RateCard from './pages/RateCard';
+import Pay from './pages/Pay';
 import Works from './pages/Works';
 import Careers from './pages/Careers';
 import AiAgency from './pages/AiAgency';
@@ -44,6 +45,8 @@ function resolve(hash) {
   if (project) return { view: 'project', nav: 'home', project };
   // Private pages: only reachable by a shared link; the token decrypts the content.
   if (/^rate-card\/[A-Za-z0-9_-]+$/.test(hash)) return { view: 'ratecard', nav: '', token: hash.slice('rate-card/'.length) };
+  // A client's invoices and payments: /pay/<token>, made in Paralox Hub → Invoices.
+  if (/^pay\/[A-Za-z0-9]{20,64}$/.test(hash)) return { view: 'pay', nav: '', token: hash.slice('pay/'.length) };
   // An open role: /careers/<id>.
   const job = hash.startsWith('careers/') && VACANCIES.find((v) => `careers/${v.id}` === hash);
   if (job) return { view: 'job', nav: '', job };
@@ -160,6 +163,7 @@ export default function App() {
   const [tick, setTick] = useState(0);
   const r = resolve(hash);
   const canonicalPath = r.view === 'ratecard' ? `/rate-card/${r.token}`
+    : r.view === 'pay' ? `/pay/${r.token}`
     : r.view === 'article' ? pathFor(r.post.id, true)
     : r.view === 'project' ? `/work/${r.project.id}`
     : r.view === 'job' ? `/careers/${r.job.id}`
@@ -197,9 +201,9 @@ export default function App() {
   // Title, description and canonical from the same data the server injects, so
   // what Google sees after rendering matches the HTML it was served.
   useEffect(() => {
-    if (r.view === 'ratecard') {
+    if (r.view === 'ratecard' || r.view === 'pay') {
       // Private page: no canonical link, kept out of search, link never sent as a referrer.
-      document.title = '2026 Service Rate Card | Paralox Media';
+      document.title = r.view === 'pay' ? 'Your invoices | Paralox' : '2026 Service Rate Card | Paralox Media';
       document.head.querySelector('link[rel="canonical"]')?.remove();
       const robots = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'robots' }));
       robots.setAttribute('content', 'noindex, nofollow, noarchive');
@@ -237,6 +241,7 @@ export default function App() {
   if (r.view === 'article') page = <Article post={r.post} />;
   else if (r.view === 'project') page = <Project project={r.project} />;
   else if (r.view === 'ratecard') page = <RateCard token={r.token} />;
+  else if (r.view === 'pay') page = <Pay token={r.token} />;
   else if (r.view === 'works') page = <Works pillar={r.pillar} />;
   else if (PILLAR_KEYS.includes(r.view)) page = <Pillar key={r.view} id={r.view} />;
   else if (r.view === 'about') page = <About />;
@@ -256,10 +261,10 @@ export default function App() {
       <Loader />
       <CookieConsent />
       <Nav active={r.nav} lightTop={r.view === 'pulse'} tick={tick} />
-      <main id="main" key={r.view === 'article' || r.view === 'project' || r.view === 'ratecard' || r.view === 'works' || r.view === 'job' ? hash : r.view}>
+      <main id="main" key={r.view === 'article' || r.view === 'project' || r.view === 'ratecard' || r.view === 'pay' || r.view === 'works' || r.view === 'job' ? hash : r.view}>
         {page}
-        <VoiceAgent />
-        {r.view !== 'contact' && <FinalCta />}
+        {r.view !== 'pay' && <VoiceAgent />}
+        {r.view !== 'contact' && r.view !== 'pay' && <FinalCta />}
       </main>
       <Footer />
     </>

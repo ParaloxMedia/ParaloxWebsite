@@ -7,6 +7,7 @@ import { Field, OtherFields, getPath, setPath } from './fields';
 import { A, Empty, Pill, csvCell, downloadCsv, fmtDate, fmtTime, go, initials } from './ui';
 import { LeadDetail, LeadNew, LeadRules, Leads, LEAD_STAGES } from './Leads';
 import { SERVICES as LEAD_SERVICES } from '../data/leadgen';
+import { Billing, BillingSettings, ClientDetail, ClientNew, useBilling } from './Billing';
 import './admin.css';
 
 /* ---------- Routing inside /admin ---------- */
@@ -59,6 +60,10 @@ const NAV = [
     { view: 'leads', label: 'Leads', icon: 'star', badge: 'leads' },
     { view: 'lead-rules', label: 'Potential rules', icon: 'settings' },
   ] },
+  { title: 'Billing', items: [
+    { view: 'invoices', label: 'Invoices', icon: 'file', badge: 'checking' },
+    { view: 'billing-settings', label: 'Payment settings', icon: 'settings' },
+  ] },
   { title: 'Content', items: [
     { view: 'works', label: 'Works', icon: 'briefcase' },
     { view: 'pulse', label: 'Pulse', icon: 'pulse' },
@@ -88,7 +93,7 @@ function Sidebar({ route, counts, collapsed, setCollapsed, open, setOpen, onSear
           <div className="adm-nav-group" key={g.title}>
             <p>{g.title}</p>
             {g.items.map((it) => {
-              const badge = it.badge === 'new' ? counts.newApps : it.badge === 'leads' ? counts.leads : it.badge === 'pending' ? counts.pending : 0;
+              const badge = it.badge === 'new' ? counts.newApps : it.badge === 'leads' ? counts.leads : it.badge === 'pending' ? counts.pending : it.badge === 'checking' ? counts.checking : 0;
               const body = <><Icon n={it.icon} /><span>{it.label}</span>{badge > 0 && <em>{badge}</em>}</>;
               return it.href
                 ? <a key={it.label} href={it.href} className="adm-nav-item" title={it.label}>{body}</a>
@@ -609,7 +614,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
 
 /* ---------- App ---------- */
 
-const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
+const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', invoices: 'Invoices', 'billing-settings': 'Payment settings', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
 
 export default function Admin() {
   const route = useAdminRoute();
@@ -637,6 +642,8 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
 
   const say = useCallback((text, error) => { setToast({ text, error }); clearTimeout(say.t); say.t = setTimeout(() => setToast(null), 3800); }, []);
+  const billingData = useBilling(say, !loading && !offline);
+  const billing = { ...billingData, say };
 
   const loadPublish = useCallback(() => api('publish').then(setPublish).catch(() => {}), []);
   const load = useCallback(async () => {
@@ -754,7 +761,7 @@ export default function Admin() {
     setPublishing(false);
   };
 
-  const counts = { newApps: apps.filter((a) => a.status === 'new').length, leads: leads.filter((l) => l.stage === 'new').length, pending: publish?.pending || 0 };
+  const counts = { newApps: apps.filter((a) => a.status === 'new').length, leads: leads.filter((l) => l.stage === 'new').length, pending: publish?.pending || 0, checking: (billingData.d?.invoices || []).filter((i) => i.status === 'checking').length };
   const entries = useMemo(() => [
     ...Object.keys(COLLECTIONS).flatMap((k) => itemsOf(k, rows).map((i) => ({
       to: `/admin/${k}/${i.id}`, kind: COLLECTIONS[k].label, icon: { works: 'briefcase', pulse: 'pulse', services: 'layers', roles: 'users' }[k],
@@ -762,7 +769,9 @@ export default function Admin() {
     }))),
     ...apps.map((a) => ({ to: `/admin/applications/${a.id}`, kind: 'Applicant', icon: 'inbox', title: a.fullName, sub: `${a.position} · ${a.email}` })),
     ...leads.map((l) => ({ to: `/admin/leads/${l.id}`, kind: 'Lead', icon: 'star', title: l.name, sub: [l.company, l.email].filter(Boolean).join(' · ') })),
-  ], [rows, apps, leads]);
+    ...(billingData.d?.clients || []).map((c) => ({ to: `/admin/invoices/${c.id}`, kind: 'Billing client', icon: 'file', title: c.company || c.name, sub: [c.company ? c.name : '', c.email].filter(Boolean).join(' · ') })),
+    ...(billingData.d?.invoices || []).map((i) => ({ to: `/admin/invoices/${i.clientId}`, kind: 'Invoice', icon: 'file', title: i.number, sub: i.title })),
+  ], [rows, apps, leads, billingData.d]);
 
   if (offline === 'signin') {
     return (
@@ -784,6 +793,8 @@ export default function Admin() {
   const crumbTitle = app ? app.fullName
     : lead ? lead.name
     : view === 'leads' && route.id === 'new' ? 'New lead'
+    : view === 'invoices' && route.id === 'new' ? 'New client'
+    : view === 'invoices' && route.id ? (() => { const c = billingData.d?.clients.find((x) => x.id === route.id); return c ? c.company || c.name : 'Client'; })()
     : route.id && COLLECTIONS[view] ? (route.id === 'new' ? `New ${COLLECTIONS[view].singular}` : (() => { const i = itemsOf(view, rows).find((x) => x.id === route.id); return i ? COLLECTIONS[view].title(i.status === 'new' && COLLECTIONS[view].full ? COLLECTIONS[view].full(i.id, i.value) : i.value, i.id) : route.id; })())
       : null;
 
@@ -795,6 +806,10 @@ export default function Admin() {
     : route.id ? (lead ? <LeadDetail lead={lead} onSave={saveLead} onDelete={deleteLead} /> : <Empty icon="info" title="Lead not found" />)
     : <Leads leads={leads} onSave={saveLead} offline={readOnly} />;
   else if (view === 'lead-rules') page = <LeadRules rules={leadRules} services={LEAD_SERVICES} onSave={saveRules} offline={readOnly} />;
+  else if (view === 'invoices') page = route.id === 'new' ? <ClientNew billing={billing} offline={readOnly} />
+    : route.id ? <ClientDetail billing={billing} id={route.id} offline={readOnly} />
+    : <Billing billing={billing} offline={readOnly} />;
+  else if (view === 'billing-settings') page = <BillingSettings billing={billing} offline={readOnly} />;
   else if (view === 'publish') page = <Publish publish={publish} onPublish={doPublish} publishing={publishing} me={me} refresh={loadPublish} />;
   else if (COLLECTIONS[view]) page = route.id ? <Editor key={`${view}/${route.id}`} kind={view} id={route.id} rows={rows} readOnly={readOnly} onSave={saveContent} onRemove={removeContent} /> : <ContentList kind={view} rows={rows} />;
 

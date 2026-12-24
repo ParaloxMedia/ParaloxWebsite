@@ -87,6 +87,28 @@ Keep these out of `wrangler.toml`: the repository is public.
 
 Merge the `paraloxcms` branch into the production branch, or deploy it. Then open `https://paraloxmedia.com/admin` and sign in with an allowed email.
 
+## Invoices (Paralox Hub → Invoices)
+
+Each billing client gets one private link, `paraloxmedia.com/pay/<token>`, that lists their
+invoices. They pay by card through PAYable (the online service charge in Payment settings,
+3% by default, is added) or by bank transfer. Card payments mark themselves paid when
+PAYable's notice reaches `/api/payable-notify`; transfers show "Check transfer" until you
+confirm them on the client's page.
+
+1. Apply the migration (once): `npx wrangler d1 migrations apply paralox-cms --remote`.
+2. Payment settings: set the service charge and each company's bank details.
+3. Card payments: add the PAYable credentials as Pages secrets (Settings → Variables and
+   Secrets, Production), then redeploy. Never put them in the code: this repo is public.
+   - `PAYABLE_MEDIA_KEY`, `PAYABLE_MEDIA_TOKEN`: Paralox Media's merchant key and token
+     (PAYable portal → Settings → API Integration).
+   - `PAYABLE_GLOBAL_KEY`, `PAYABLE_GLOBAL_TOKEN`: Paralox Global's, when it has an account.
+   - `PAYABLE_MODE`: `live` for real payments. Leave it unset to use PAYable's sandbox
+     (test cards, no money moves) with sandbox credentials.
+   Without credentials the links still work, with bank transfer only.
+4. In the PAYable portal, the token must be generated for the domain `paraloxmedia.com`.
+
+Replacing a client's link (client page → Replace link) makes the old one stop working.
+
 ## Builds
 
 On Cloudflare (`CF_PAGES=1`), a build stops if it can't download the CMS edits, rather than publishing the site without them. A site where the CMS isn't deployed or connected yet is the exception; that never stops a build. Set `CMS_REQUIRED=0` to turn the check off. `CMS_ORIGIN` points the download somewhere other than `https://paraloxmedia.com`.

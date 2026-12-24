@@ -14,3 +14,7 @@
     Cache-Control: no-store
 /api/*
     X-Robots-Tag: noindex, nofollow
+/pay/*
+    X-Robots-Tag: noindex, nofollow, noarchive
+    Referrer-Policy: no-referrer
+    Cache-Control: no-store
