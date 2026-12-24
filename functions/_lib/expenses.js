@@ -32,6 +32,7 @@ export const shapeExpense = (r) => ({
   date: r.spent_on, vendor: r.vendor, category: r.category, title: r.title, currency: r.currency, amount: r.amount,
   paidWith: r.paid_with, reimbursedAt: r.reimbursed_at || null, notes: r.notes,
   file: r.file_key ? { name: r.file_name, type: r.file_type } : null,
+  regularId: r.regular_id || null, forMonth: r.for_month || null, reference: r.reference || '',
 });
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -69,6 +70,14 @@ export function cleanExpense(body, { partial = false } = {}) {
   if (!partial || has('vendor')) f.vendor = str(body.vendor, 120);
   if (!partial || has('title')) f.title = str(body.title, 200);
   if (!partial || has('notes')) f.notes = str(body.notes, 1000);
+  if (!partial || has('reference')) f.reference = str(body.reference, 80);
+  if (!partial || has('regularId')) f.regular_id = str(body.regularId, 40) || null;
+  if (!partial || has('forMonth')) {
+    const m = str(body.forMonth, 7);
+    if (m && !/^\d{4}-\d{2}$/.test(m)) return { error: 'Choose the month this payment is for.' };
+    f.for_month = m || null;
+  }
+  if (f.regular_id && !f.for_month && f.spent_on) f.for_month = f.spent_on.slice(0, 7);
   if (!partial && !f.vendor && !f.title) return { error: 'Say who was paid or what it was for.' };
   return { fields: f };
 }
@@ -80,3 +89,39 @@ export function billType(bytes) {
 }
 
 export const billKey = (id) => `expense/${id}/${crypto.randomUUID()}`;
+
+/* ---------- Monthly payments (salaries, rent, subscriptions): settings key 'expense_regulars' ---------- */
+
+const REG_KEY = 'expense_regulars';
+export async function readRegulars(env) {
+  const row = await env.DB.prepare('SELECT value FROM settings WHERE key = ?').bind(REG_KEY).first();
+  try { const v = JSON.parse(row?.value || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+
+export function cleanRegulars(body) {
+  const list = Array.isArray(body?.regulars) ? body.regulars : null;
+  if (!list) return { error: 'Expected a list of monthly payments.' };
+  if (list.length > 100) return { error: 'At most 100 monthly payments.' };
+  const out = [], seen = new Set();
+  for (const r of list) {
+    const name = str(r?.name, 80);
+    if (!name) return { error: 'Give every monthly payment a name.' };
+    let id = str(r?.id, 40);
+    if (!/^[a-z0-9-]{4,40}$/.test(id) || seen.has(id)) id = `r-${crypto.randomUUID().slice(0, 8)}`;
+    seen.add(id);
+    const amount = Number(String(r?.amount ?? '').replace(/,/g, ''));
+    const day = Math.round(Number(r?.day));
+    out.push({
+      id, name, payee: str(r?.payee, 120),
+      category: EXPENSE_CATEGORIES[r?.category] ? r.category : 'other',
+      currency: r?.currency === 'USD' ? 'USD' : 'LKR',
+      amount: Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : null,
+      day: day >= 1 && day <= 31 ? day : null,
+      active: r?.active !== false,
+    });
+  }
+  return { regulars: out };
+}
+
+export const saveRegulars = (env, list) => env.DB.prepare('INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2')
+  .bind(REG_KEY, JSON.stringify(list)).run();

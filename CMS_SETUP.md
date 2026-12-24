@@ -117,9 +117,18 @@ people with billing access (Team access) see everyone's, mark personal payments 
 and see Profit & loss: invoices marked paid (by the month they were paid, without the card
 service charge) minus expenses (by the date on the bill).
 
-One-time: add the expenses table with
-`npx wrangler d1 migrations apply paralox-cms --remote` (migration `0006_expenses.sql`).
-Bills are stored in the database with invoice PDFs.
+One-time: add the expenses tables with
+`npx wrangler d1 migrations apply paralox-cms --remote` (migrations `0006_expenses.sql` and
+`0007_expense_regulars.sql`). Bills are stored in the database with invoice PDFs.
+
+**Monthly payments** (salaries, rent, subscriptions): finance lists them once (Expenses →
+Monthly payments → Set up); each month the list shows which are paid and which still need a slip.
+
+**Reading slips automatically**: add the Pages secret `ANTHROPIC_API_KEY` (an API key from the
+Claude Console, console.anthropic.com → API keys), then redeploy. Bank slips, receipts and bills
+are then read by Claude (amount, date, payee, reference, category, and which monthly payment it
+is) for the person to check before saving. About LKR 4 a slip. Without the key, people type
+the details in.
 
 ## Builds
 

@@ -2,7 +2,8 @@
 // POST multipart { date, amount, currency, category, vendor, title, paidWith, notes, file? } → adds one.
 import { bad, json, needBindings, newId, now, safeName } from '../../../_lib/util.js';
 import { pdfPutOps } from '../../../_lib/billing.js';
-import { BILL_MAX, EXPENSE_CATEGORIES, billKey, billType, cleanExpense, seesAll, shapeExpense } from '../../../_lib/expenses.js';
+import { BILL_MAX, EXPENSE_CATEGORIES, billKey, billType, cleanExpense, readRegulars, seesAll, shapeExpense } from '../../../_lib/expenses.js';
+import { readerOn } from '../../../_lib/readSlip.js';
 
 const me = (data) => String(data.admin?.email || '').toLowerCase();
 
@@ -13,10 +14,10 @@ export async function onRequestGet({ env, data }) {
     ? env.DB.prepare('SELECT * FROM expenses ORDER BY spent_on DESC, created_at DESC LIMIT 5000')
     : env.DB.prepare('SELECT * FROM expenses WHERE created_by = ? ORDER BY spent_on DESC, created_at DESC LIMIT 2000').bind(me(data));
   try {
-    const { results } = await q.all();
-    return json({ expenses: results.map(shapeExpense), all, categories: EXPENSE_CATEGORIES });
+    const [{ results }, regulars] = await Promise.all([q.all(), all ? readRegulars(env) : []]);
+    return json({ expenses: results.map(shapeExpense), all, categories: EXPENSE_CATEGORIES, regulars, reader: readerOn(env) });
   } catch (e) {
-    if (/no such table/i.test(String(e?.message))) return json({ expenses: [], all, categories: EXPENSE_CATEGORIES, setup: true });
+    if (/no such table/i.test(String(e?.message))) return json({ expenses: [], all, categories: EXPENSE_CATEGORIES, regulars: [], reader: readerOn(env), setup: true });
     throw e;
   }
 }

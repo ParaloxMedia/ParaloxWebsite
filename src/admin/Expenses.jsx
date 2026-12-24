@@ -60,17 +60,22 @@ export function useExpenses(say, enabled) {
   const run = async (fn, ok) => { try { const r = await fn(); if (ok) say(ok); return r; } catch (e) { say(e.message, true); return null; } };
   const actions = {
     load,
-    create: async (fields, file) => {
+    create: async (fields, file, ok = 'Expense added') => {
       const form = new FormData();
       for (const [k, v] of Object.entries(fields)) form.append(k, v ?? '');
       if (file) form.append('file', await shrinkPhoto(file));
-      const r = await run(() => api('expenses', { method: 'POST', form }), 'Expense added');
+      const r = await run(() => api('expenses', { method: 'POST', form }), ok);
       if (r) put(r.expense);
       return r?.expense;
     },
     save: async (x, body, ok = 'Saved') => { const r = await run(() => api(`expenses/${x.id}`, { method: 'PATCH', body }), ok); if (r) put(r.expense); return r?.expense; },
     remove: async (x) => { const r = await run(() => api(`expenses/${x.id}`, { method: 'DELETE' }), 'Expense deleted'); if (r) setD((v) => ({ ...v, expenses: v.expenses.filter((y) => y.id !== x.id) })); return !!r; },
     attach: async (x, file) => { const form = new FormData(); form.append('file', await shrinkPhoto(file)); const r = await run(() => api(`expenses/${x.id}/file`, { method: 'POST', form }), 'Bill attached'); if (r) put(r.expense); return r?.expense; },
+    read: async (file) => {
+      const form = new FormData(); form.append('file', await shrinkPhoto(file));
+      try { return (await api('expenses/read', { method: 'POST', form })).read; } catch (e) { return { error: e.message }; }
+    },
+    saveRegulars: async (regulars) => { const r = await run(() => api('expenses/regulars', { method: 'PUT', body: { regulars } }), 'Monthly payments saved'); if (r) setD((v) => ({ ...v, regulars: r.regulars })); return !!r; },
     detach: async (x) => { const r = await run(() => api(`expenses/${x.id}/file`, { method: 'DELETE' }), 'Bill removed'); if (r) put(r.expense); return r?.expense; },
   };
   return { d, err, actions };
@@ -84,21 +89,22 @@ export function Expenses({ expenses: ex, me, offline }) {
   const [month, setMonth] = useState('');
   const [cat, setCat] = useState('');
   const [person, setPerson] = useState('');
-  const [open, setOpen] = useState(null); // 'new' or an expense
+  const [open, setOpen] = useState(null); // 'new', an expense, or { preset } for a monthly payment
+  const [bulk, setBulk] = useState(false);
   if (err && !d) return <Empty icon="info" title="Expenses couldn’t load">{err}</Empty>;
   if (!d) return <div className="adm-loading"><span /><span /><span /></div>;
   const all = d.expenses;
   const months = [...new Set(all.map((x) => x.date.slice(0, 7)))].sort().reverse();
   const people = [...new Set(all.map((x) => x.createdBy))].sort();
   const list = all.filter((x) => (!month || x.date.startsWith(month)) && (!cat || x.category === cat) && (!person || x.createdBy === person)
-    && (!q || `${x.title} ${x.vendor} ${x.notes} ${CATEGORIES[x.category]} ${x.createdBy}`.toLowerCase().includes(q.toLowerCase())));
+    && (!q || `${x.title} ${x.vendor} ${x.notes} ${x.reference} ${CATEGORIES[x.category]} ${x.createdBy}`.toLowerCase().includes(q.toLowerCase())));
   const thisMonth = all.filter((x) => x.date.startsWith(today().slice(0, 7)));
   const thisYear = all.filter((x) => x.date.startsWith(today().slice(0, 4)));
   const payBack = all.filter((x) => x.paidWith === 'personal' && !x.reimbursedAt);
   const noBill = all.filter((x) => !x.file);
   const exportCsv = () => downloadCsv('paralox-expenses', [
-    ['Date', 'Category', 'What for', 'Paid to', 'Currency', 'Amount', 'Paid with', 'Paid back', 'Added by', 'Bill attached', 'Notes'].map(csvCell).join(','),
-    ...list.map((x) => [x.date, CATEGORIES[x.category] || x.category, x.title, x.vendor, x.currency, x.amount, x.paidWith === 'personal' ? 'Own money' : 'Company', x.reimbursedAt ? x.reimbursedAt.slice(0, 10) : '', x.createdBy, x.file ? 'Yes' : 'No', x.notes].map(csvCell).join(',')),
+    ['Date', 'Category', 'What for', 'Paid to', 'Currency', 'Amount', 'Reference', 'Monthly payment', 'For month', 'Paid with', 'Paid back', 'Added by', 'Bill attached', 'Notes'].map(csvCell).join(','),
+    ...list.map((x) => [x.date, CATEGORIES[x.category] || x.category, x.title, x.vendor, x.currency, x.amount, x.reference, (d.regulars || []).find((r) => r.id === x.regularId)?.name || '', x.forMonth || '', x.paidWith === 'personal' ? 'Own money' : 'Company', x.reimbursedAt ? x.reimbursedAt.slice(0, 10) : '', x.createdBy, x.file ? 'Yes' : 'No', x.notes].map(csvCell).join(',')),
   ]);
   return (
     <>
@@ -110,6 +116,7 @@ export function Expenses({ expenses: ex, me, offline }) {
         <div className="adm-stat"><div className="adm-stat-head"><span>To pay back</span></div><div className="adm-stat-body">{payBack.length ? <><b className="adm-stat-money adm-late">{totals(payBack)}</b><small>paid with own money</small></> : <><b>0</b><small>nothing owed to the team</small></>}</div></div>
         <div className="adm-stat"><div className="adm-stat-head"><span>Missing bills</span></div><div className="adm-stat-body"><b>{noBill.length}</b><small>expenses without a bill</small></div></div>
       </div>
+      {d.all && !d.setup && <MonthlyPayments d={d} actions={actions} offline={offline} onPay={(preset) => setOpen({ preset })} onOpen={(x) => setOpen(x)} />}
       <section className="adm-card flush">
         <div className="adm-toolbar adm-exp-toolbar">
           <label className="adm-input-ic"><Icon n="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search expenses" /></label>
@@ -129,6 +136,7 @@ export function Expenses({ expenses: ex, me, offline }) {
           )}
           <span className="grow" />
           <button type="button" className="adm-btn" onClick={exportCsv} disabled={!list.length}><Icon n="download" /> Export CSV</button>
+          <button type="button" className="adm-btn" onClick={() => setBulk(true)} disabled={offline || d.setup}><Icon n="upload" /> Upload slips</button>
           <button type="button" className="adm-btn primary" onClick={() => setOpen('new')} disabled={offline || d.setup}><Icon n="plus" /> Add expense</button>
         </div>
         {list.length > 0 && (
@@ -157,21 +165,38 @@ export function Expenses({ expenses: ex, me, offline }) {
         )}
         {!list.length && <Empty icon="file" title={all.length ? 'No expenses match' : 'No expenses yet'}>{all.length ? 'Try another month, category or search.' : 'Add your first bill: take a photo of it or upload the PDF, then say what it was for.'}</Empty>}
       </section>
-      {open && <ExpenseModal x={open === 'new' ? null : open} ex={ex} me={me} all={d.all} offline={offline} onClose={() => setOpen(null)} />}
+      {open && <ExpenseModal x={open === 'new' || open.preset ? null : open} preset={open.preset} ex={ex} me={me} all={d.all} offline={offline} onClose={() => setOpen(null)} />}
+      {bulk && <BulkSlips ex={ex} onClose={() => setBulk(false)} />}
     </>
   );
 }
 
 /* ---------- Add / edit ---------- */
 
-const blank = () => ({ date: today(), amount: '', currency: 'LKR', category: 'other', vendor: '', title: '', paidWith: 'company', notes: '' });
-const pick = (x) => ({ date: x.date, amount: String(x.amount), currency: x.currency, category: x.category, vendor: x.vendor, title: x.title, paidWith: x.paidWith, notes: x.notes });
+const blank = () => ({ date: today(), amount: '', currency: 'LKR', category: 'other', vendor: '', title: '', paidWith: 'company', notes: '', reference: '', regularId: '', forMonth: '' });
+const pick = (x) => ({ date: x.date, amount: String(x.amount), currency: x.currency, category: x.category, vendor: x.vendor, title: x.title, paidWith: x.paidWith, notes: x.notes, reference: x.reference || '', regularId: x.regularId || '', forMonth: x.forMonth || '' });
+// Fill in what the reader found, without overwriting what the person already typed.
+const merge = (f, r, preset) => ({
+  ...f,
+  date: r.date || f.date,
+  amount: f.amount && preset ? f.amount : r.amount ? String(r.amount) : f.amount,
+  currency: r.amount ? r.currency : f.currency,
+  vendor: f.vendor || r.vendor,
+  title: f.title || r.title,
+  reference: f.reference || r.reference,
+  category: f.category !== 'other' ? f.category : r.category,
+  regularId: f.regularId || r.regularId || '',
+  forMonth: f.forMonth || (r.regularId && r.date ? r.date.slice(0, 7) : ''),
+});
+const lastMonths = (n) => { const out = []; const d = new Date(); d.setDate(1); for (let i = 0; i < n; i++) { out.push(d.toISOString().slice(0, 7)); d.setMonth(d.getMonth() - 1); } return out; };
 
-function ExpenseModal({ x, ex, all, offline, onClose }) {
-  const { actions } = ex;
-  const [f, setF] = useState(() => (x ? pick(x) : blank()));
+function ExpenseModal({ x, preset, ex, all, offline, onClose }) {
+  const { actions, d } = ex;
+  const regulars = (d?.regulars || []).filter((r) => r.active !== false || r.id === x?.regularId);
+  const [f, setF] = useState(() => (x ? pick(x) : { ...blank(), ...(preset || {}) }));
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState('');  // '', 'busy', 'done', or an error message
   const fileRef = useRef(null);
   const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
   const preview = useMemo(() => (file && file.type.startsWith('image/') ? URL.createObjectURL(file) : null), [file]);
@@ -181,6 +206,17 @@ function ExpenseModal({ x, ex, all, offline, onClose }) {
     const fl = list[0]; if (!fl) return;
     if (!/^(image\/|application\/pdf$)/.test(fl.type)) { window.alert('Upload the bill as a PDF or a photo (JPG, PNG or WebP).'); return; }
     setFile(fl);
+    if (d?.reader) {
+      setReading('busy');
+      actions.read(fl).then((r) => {
+        if (!r || r.error) { setReading(r?.error || 'Couldn’t read this file.'); return; }
+        setF((v) => merge(v, r, preset)); setReading('done');
+      });
+    }
+  };
+  const linkRegular = (id) => {
+    const r = regulars.find((y) => y.id === id);
+    setF((v) => ({ ...v, regularId: id, forMonth: id ? v.forMonth || v.date.slice(0, 7) : '', ...(r && !v.title ? { title: r.name } : {}), ...(r && !v.vendor ? { vendor: r.payee } : {}), ...(r && v.category === 'other' ? { category: r.category } : {}) }));
   };
   const save = async (e) => {
     e.preventDefault();
@@ -220,6 +256,9 @@ function ExpenseModal({ x, ex, all, offline, onClose }) {
             <Icon n="upload" size={22} /><b>Attach the bill</b><small>Photo or PDF · tap to take a photo on your phone</small>
           </button>
         )}
+        {reading === 'busy' && <p className="adm-inv-note"><span className="adm-spin" /> Reading the slip…</p>}
+        {reading === 'done' && <p className="adm-inv-note green"><Icon n="check" size={14} /> Filled in from the slip. Check the details before saving.</p>}
+        {reading && reading !== 'busy' && reading !== 'done' && <p className="adm-inv-note amber"><Icon n="info" size={14} /> {reading}</p>}
         <div className="adm-form adm-exp-form">
           <Input label={<>Amount <i>*</i></>}>
             <div className="adm-money-in">
@@ -233,6 +272,15 @@ function ExpenseModal({ x, ex, all, offline, onClose }) {
           <Input label="Category">
             <select value={f.category} onChange={set('category')}>{Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           </Input>
+          <Input label="Reference"><input value={f.reference} onChange={set('reference')} placeholder="Bank or receipt number" maxLength={80} /></Input>
+          {all && regulars.length > 0 ? (
+            <Input label="Monthly payment">
+              <div className="adm-reg-pick">
+                <select value={f.regularId} onChange={(e) => linkRegular(e.target.value)}><option value="">Not a monthly payment</option>{regulars.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+                {f.regularId && <select value={f.forMonth} onChange={set('forMonth')} aria-label="For month" className="adm-month-in">{[...new Set([f.forMonth, ...lastMonths(14)].filter(Boolean))].map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select>}
+              </div>
+            </Input>
+          ) : <span />}
           <Input label="Paid with" wide>
             <div className="adm-choice">
               <label className={f.paidWith === 'company' ? 'on' : ''}><input type="radio" name="paidWith" value="company" checked={f.paidWith === 'company'} onChange={set('paidWith')} /> Company money</label>
@@ -254,6 +302,220 @@ function ExpenseModal({ x, ex, all, offline, onClose }) {
           <button type="submit" className="adm-btn primary" disabled={offline || busy || !f.amount}>{busy ? 'Saving…' : x ? 'Save changes' : 'Add expense'}</button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/* ---------- Monthly payments: salaries, rent, subscriptions ---------- */
+
+// Each month, every active monthly payment needs its slip. Paid = an expense linked to it for that month.
+function MonthlyPayments({ d, actions, offline, onPay, onOpen }) {
+  const [month, setMonth] = useState(today().slice(0, 7));
+  const [editing, setEditing] = useState(false);
+  const regs = (d.regulars || []).filter((r) => r.active !== false);
+  const shift = (n) => { const [y, m] = month.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 + n, 1)); setMonth(t.toISOString().slice(0, 7)); };
+  const paidFor = (r) => d.expenses.filter((x) => x.regularId === r.id && (x.forMonth || x.date.slice(0, 7)) === month);
+  const rows = regs.map((r) => ({ r, paid: paidFor(r) }));
+  const done = rows.filter((x) => x.paid.length);
+  const left = rows.filter((x) => !x.paid.length);
+  const leftTotal = totals(left.filter((x) => x.r.amount).map((x) => ({ currency: x.r.currency, amount: x.r.amount })));
+  const paidTotal = totals(done.flatMap((x) => x.paid));
+  const isPast = month < today().slice(0, 7);
+  const lateDay = (r) => r.day && (isPast || (month === today().slice(0, 7) && Number(today().slice(8)) > r.day));
+  return (
+    <section className="adm-card adm-monthly">
+      <div className="adm-monthly-head">
+        <div>
+          <h3 className="adm-h3">Monthly payments</h3>
+          {regs.length > 0 && <p className="adm-monthly-sum"><b>{done.length} of {regs.length} paid</b>{done.length > 0 && <> · {paidTotal}</>}{left.length > 0 && <> · <span className="adm-due">{leftTotal !== money('LKR', 0) ? `${leftTotal} still to pay` : `${left.length} still to pay`}</span></>}</p>}
+        </div>
+        <div className="adm-monthly-nav">
+          <button type="button" className="adm-icon-btn" aria-label="Previous month" onClick={() => shift(-1)}><Icon n="back" size={16} /></button>
+          <b>{monthName(month)}</b>
+          <button type="button" className="adm-icon-btn" aria-label="Next month" onClick={() => shift(1)} disabled={month >= today().slice(0, 7)}><Icon n="chev" size={16} /></button>
+          <button type="button" className="adm-btn sm" onClick={() => setEditing(true)} disabled={offline}><Icon n="pen" size={15} /> {regs.length ? 'Edit list' : 'Set up'}</button>
+        </div>
+      </div>
+      {regs.length ? (
+        <>
+          <div className="adm-monthly-bar" aria-hidden="true"><i style={{ width: `${(done.length / regs.length) * 100}%` }} /></div>
+          <ul className="adm-monthly-list">
+            {rows.map(({ r, paid }) => (
+              <li key={r.id} className={paid.length ? 'paid' : ''}>
+                <span className="adm-monthly-dot">{paid.length ? <Icon n="check" size={14} /> : null}</span>
+                <div className="adm-monthly-what">
+                  <b>{r.name}</b>
+                  <small>{[CATEGORIES[r.category], r.payee, r.day ? `due on the ${r.day}${['th', 'st', 'nd', 'rd'][(r.day % 100 > 10 && r.day % 100 < 14) || r.day % 10 > 3 ? 0 : r.day % 10]}` : ''].filter(Boolean).join(' · ')}</small>
+                </div>
+                {paid.length ? (
+                  <button type="button" className="adm-monthly-paid" onClick={() => onOpen(paid[0])}>
+                    <b>{totals(paid)}</b><small>Paid {fmtDate(paid[0].date)}{paid[0].file ? '' : ' · no slip'}</small>
+                  </button>
+                ) : (
+                  <div className="adm-monthly-todo">
+                    {r.amount ? <b>{money(r.currency, r.amount)}</b> : null}
+                    {lateDay(r) && <small className="adm-due">Not paid yet</small>}
+                    <button type="button" className="adm-btn sm primary" disabled={offline} onClick={() => onPay({ regularId: r.id, forMonth: month, title: `${r.name} · ${monthName(month)}`, vendor: r.payee || '', category: r.category, currency: r.currency, amount: r.amount ? String(r.amount) : '', date: isPast ? `${month}-${String(Math.min(r.day || 28, 28)).padStart(2, '0')}` : today() })}><Icon n="upload" size={14} /> Add slip</button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="adm-help">List what Paralox pays every month: each salary, rent, internet, software subscriptions. Every month this shows which are paid and which still need a slip.</p>
+      )}
+      {editing && <RegularsModal list={d.regulars || []} actions={actions} onClose={() => setEditing(false)} />}
+    </section>
+  );
+}
+
+function RegularsModal({ list, actions, onClose }) {
+  const [rows, setRows] = useState(() => (list.length ? list : [{ name: '', payee: '', category: 'salaries', currency: 'LKR', amount: '', day: '' }]).map((r) => ({ ...r, amount: r.amount ?? '', day: r.day ?? '', key: r.id || Math.random() })));
+  const [busy, setBusy] = useState(false);
+  const set = (i, k) => (e) => setRows((v) => v.map((r, n) => (n === i ? { ...r, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value } : r)));
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    const ok = await actions.saveRegulars(rows.filter((r) => r.name.trim()).map(({ key, ...r }) => r));
+    setBusy(false);
+    if (ok) onClose();
+  };
+  return (
+    <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Monthly payments" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="adm-modal-card adm-reg-modal" onSubmit={save}>
+        <div className="adm-modal-head">
+          <div><h2>Monthly payments</h2><p className="adm-help">What Paralox pays every month. Amounts are optional (leave them empty if they change). Only finance sees this list.</p></div>
+          <button type="button" className="adm-icon-btn" aria-label="Close" onClick={onClose}><Icon n="x" /></button>
+        </div>
+        <ul className="adm-reg-list">
+          {rows.map((r, i) => (
+            <li key={r.key}>
+              <div className="adm-form adm-reg-form">
+                <Input label="Name"><input value={r.name} onChange={set(i, 'name')} placeholder="e.g. Salary · Rahmatullah, Office rent" maxLength={80} /></Input>
+                <Input label="Paid to"><input value={r.payee} onChange={set(i, 'payee')} placeholder="Person, landlord or company" maxLength={120} /></Input>
+                <Input label="Category"><select value={r.category} onChange={set(i, 'category')}>{Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Input>
+                <Input label="Usual amount">
+                  <div className="adm-money-in">
+                    <select value={r.currency} onChange={set(i, 'currency')} aria-label="Currency"><option>LKR</option><option>USD</option></select>
+                    <input inputMode="decimal" value={r.amount} onChange={set(i, 'amount')} placeholder="Optional" />
+                  </div>
+                </Input>
+                <Input label="Due day"><input type="number" min="1" max="31" value={r.day} onChange={set(i, 'day')} placeholder="e.g. 25" /></Input>
+              </div>
+              <div className="adm-reg-row-actions">
+                <label className="adm-check"><input type="checkbox" checked={r.active !== false} onChange={set(i, 'active')} /> Active</label>
+                <button type="button" className="adm-link-btn" onClick={() => setRows((v) => v.filter((_, n) => n !== i))}>Remove</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="adm-btn" onClick={() => setRows((v) => [...v, { name: '', payee: '', category: 'other', currency: 'LKR', amount: '', day: '', key: Math.random() }])}><Icon n="plus" size={16} /> Add a monthly payment</button>
+        <div className="adm-modal-foot">
+          <span className="grow" />
+          <button type="button" className="adm-btn" onClick={onClose}>Cancel</button>
+          <button type="submit" className="adm-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save list'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/* ---------- Upload many slips at once ---------- */
+
+function BulkSlips({ ex, onClose }) {
+  const { actions, d } = ex;
+  const regulars = (d.regulars || []).filter((r) => r.active !== false);
+  const fileRef = useRef(null);
+  const [rows, setRows] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const patch = (key, p) => setRows((v) => v.map((r) => (r.key === key ? { ...r, ...p } : r)));
+  const setF = (key, k) => (e) => setRows((v) => v.map((r) => (r.key === key ? { ...r, f: { ...r.f, [k]: e.target.value } } : r)));
+  useEffect(() => { const k = (e) => e.key === 'Escape' && !busy && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose, busy]);
+  const add = async (files) => {
+    const ok = files.filter((fl) => /^(image\/|application\/pdf$)/.test(fl.type)).slice(0, 40);
+    const fresh = ok.map((file) => ({ key: `${file.name}-${file.size}-${Math.random()}`, file, f: blank(), reading: !!d.reader, note: '' }));
+    setRows((v) => [...v, ...fresh]);
+    if (!d.reader) return;
+    // Two at a time keeps it quick without flooding the reader.
+    const queue = [...fresh];
+    const worker = async () => {
+      for (let r = queue.shift(); r; r = queue.shift()) {
+        const out = await actions.read(r.file);
+        if (!out || out.error) patch(r.key, { reading: false, note: out?.error || 'Couldn’t read this file.' });
+        else setRows((v) => v.map((y) => (y.key === r.key ? { ...y, reading: false, f: merge(y.f, out), note: out.confidence === 'low' ? 'Hard to read: check carefully.' : '' } : y)));
+      }
+    };
+    await Promise.all([worker(), worker()]);
+  };
+  const ready = (r) => !r.done && !r.reading && Number(String(r.f.amount).replace(/,/g, '')) > 0 && r.f.date && (r.f.title.trim() || r.f.vendor.trim());
+  const saveAll = async () => {
+    setBusy(true);
+    for (const r of rows.filter(ready)) {
+      const saved = await actions.create(r.f, r.file, null);
+      patch(r.key, saved ? { done: true, note: '' } : { note: 'Not saved: see the message above.' });
+    }
+    setBusy(false);
+  };
+  const waiting = rows.filter((r) => !r.done);
+  const n = rows.filter(ready).length;
+  return (
+    <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Upload slips">
+      <div className="adm-modal-card adm-upload adm-bulk">
+        <div className="adm-modal-head">
+          <div><h2>Upload slips</h2><p className="adm-help">{d.reader ? 'Choose bank slips, receipts and bills, as many as you like. Each one is read automatically: check the details, then save them all.' : 'Choose bank slips, receipts and bills, then fill in each one and save them all.'}</p></div>
+          <button type="button" className="adm-icon-btn" aria-label="Close" onClick={onClose} disabled={busy}><Icon n="x" /></button>
+        </div>
+        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; add(f); }} />
+        <button type="button" className="adm-drop" onClick={() => fileRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add([...e.dataTransfer.files]); }}>
+          <Icon n="upload" size={22} /><b>Choose slips and bills</b><small>Photos or PDFs · or drop a whole month’s files here</small>
+        </button>
+        {rows.length > 0 && (
+          <ul className="adm-up-list">
+            {rows.map((r) => (
+              <li key={r.key} className={r.done ? 'done' : ''}>
+                <div className="adm-up-file"><Icon n={r.done ? 'check' : 'file'} size={16} /> <b>{r.file.name}</b>
+                  {r.reading && <span className="muted"> <span className="adm-spin" /> Reading…</span>}
+                  {r.done && <span className="adm-up-ok"> Saved</span>}
+                </div>
+                {r.note && <p className="adm-inv-note amber"><Icon n="info" size={14} /> {r.note}</p>}
+                {!r.reading && !r.done && (
+                  <div className="adm-form adm-bulk-form">
+                    <Input label="Amount">
+                      <div className="adm-money-in">
+                        <select value={r.f.currency} onChange={setF(r.key, 'currency')} aria-label="Currency"><option>LKR</option><option>USD</option></select>
+                        <input inputMode="decimal" value={r.f.amount} onChange={setF(r.key, 'amount')} placeholder="0.00" />
+                      </div>
+                    </Input>
+                    <Input label="Date"><input type="date" value={r.f.date} onChange={setF(r.key, 'date')} /></Input>
+                    <Input label="What for"><input value={r.f.title} onChange={setF(r.key, 'title')} maxLength={200} /></Input>
+                    <Input label="Paid to"><input value={r.f.vendor} onChange={setF(r.key, 'vendor')} maxLength={120} /></Input>
+                    <Input label="Category"><select value={r.f.category} onChange={setF(r.key, 'category')}>{Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Input>
+                    {d.all && regulars.length > 0 && (
+                      <Input label="Monthly payment">
+                        <select value={r.f.regularId} onChange={(e) => { const id = e.target.value; const g = regulars.find((y) => y.id === id); setRows((v) => v.map((y) => (y.key === r.key ? { ...y, f: { ...y.f, regularId: id, forMonth: id ? y.f.forMonth || y.f.date.slice(0, 7) : '', ...(g && y.f.category === 'other' ? { category: g.category } : {}) } } : y))); }}>
+                          <option value="">Not a monthly payment</option>{regulars.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                        </select>
+                      </Input>
+                    )}
+                    {r.f.regularId && (
+                      <Input label="For month"><select value={r.f.forMonth} onChange={setF(r.key, 'forMonth')}>{[...new Set([r.f.forMonth, ...lastMonths(14)].filter(Boolean))].map((m) => <option key={m} value={m}>{monthName(m)}</option>)}</select></Input>
+                    )}
+                    <Input label="Reference"><input value={r.f.reference} onChange={setF(r.key, 'reference')} maxLength={80} /></Input>
+                  </div>
+                )}
+                {!r.reading && !r.done && <button type="button" className="adm-link-btn" onClick={() => setRows((v) => v.filter((y) => y.key !== r.key))}>Remove</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="adm-modal-foot">
+          <span className="grow" />
+          <button type="button" className="adm-btn" onClick={onClose} disabled={busy}>{rows.length && !waiting.length ? 'Done' : 'Cancel'}</button>
+          <button type="button" className="adm-btn primary" disabled={busy || !n} onClick={saveAll}>{busy ? 'Saving…' : `Save ${n || ''} expense${n === 1 ? '' : 's'}`}</button>
+        </div>
+      </div>
     </div>
   );
 }
