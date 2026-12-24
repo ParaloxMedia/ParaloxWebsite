@@ -1,5 +1,5 @@
 // POST /api/pay/<token>/card { invoiceId, customer } → the signed request for PAYable's
-// checkout (payablePayment()). The amount includes the online service charge. The merchant
+// checkout (payablePayment()). The amount includes the digital service charge. The merchant
 // token never leaves the server; only the checkValue it signs does.
 import { bad, json, readJson } from '../../../_lib/util.js';
 import { COUNTRIES, ENTITIES, cardTotal, gateway, readSettings, requestCheck } from '../../../_lib/billing.js';

@@ -15,8 +15,9 @@ export async function onRequestPost({ request, env, data }) {
   const id = newInvoiceId(), at = now();
   await env.DB.prepare(
     `INSERT INTO invoices (id, client_id, created_at, updated_at, updated_by, number, title, currency, amount, issue_date, due_date, status, notes, data)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'due', ?, '{}')`,
-  ).bind(id, client.id, at, at, data.admin?.email || null, f.number, f.title || '', f.currency || 'LKR', f.amount, f.issue_date ?? at.slice(0, 10), f.due_date ?? null, f.notes || '').run();
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'due', ?, ?)`,
+  ).bind(id, client.id, at, at, data.admin?.email || null, f.number, f.title || '', f.currency || 'LKR', f.amount, f.issue_date ?? at.slice(0, 10), f.due_date ?? null, f.notes || '',
+    JSON.stringify(f.doc ? { doc: f.doc } : {})).run();
   const row = await env.DB.prepare('SELECT * FROM invoices WHERE id = ?').bind(id).first();
   return json({ invoice: shapeInvoice(row) }, 201);
 }

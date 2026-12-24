@@ -90,18 +90,17 @@ Merge the `paraloxcms` branch into the production branch, or deploy it. Then ope
 ## Invoices (Paralox Hub → Invoices)
 
 Each billing client gets one private link, `paraloxmedia.com/pay/<token>`, that lists their
-invoices. They pay by card through PAYable (the online service charge in Payment settings,
+invoices. They pay by card through PAYable (the digital service charge in Payment settings,
 3% by default, is added) or by bank transfer. Card payments mark themselves paid when
 PAYable's notice reaches `/api/payable-notify`; transfers show "Check transfer" until you
 confirm them on the client's page.
 
 1. Apply the migration (once): `npx wrangler d1 migrations apply paralox-cms --remote`.
-2. Payment settings: set the service charge and each company's bank details.
+2. Payment settings: set the digital service charge, invoice details and bank details. (Invoices are for Paralox Media only.)
 3. Card payments: add the PAYable credentials as Pages secrets (Settings → Variables and
    Secrets, Production), then redeploy. Never put them in the code: this repo is public.
    - `PAYABLE_MEDIA_KEY`, `PAYABLE_MEDIA_TOKEN`: Paralox Media's merchant key and token
      (PAYable portal → Settings → API Integration).
-   - `PAYABLE_GLOBAL_KEY`, `PAYABLE_GLOBAL_TOKEN`: Paralox Global's, when it has an account.
    - `PAYABLE_MODE`: `live` for real payments. Leave it unset to use PAYable's sandbox
      (test cards, no money moves) with sandbox credentials.
    Without credentials the links still work, with bank transfer only.

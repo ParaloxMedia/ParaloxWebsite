@@ -300,6 +300,7 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-label i{color:var(--p7);font-style:normal}
 .adm-help{color:var(--ink3);font-size:.82rem;line-height:1.4}
 .adm-help.top{margin:-8px 0 14px}
+.adm-card>.adm-h3+.adm-help.top{margin:-4px 0 16px}
 .adm-sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#FCFBFE}
 .adm-list{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .adm-list-item{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
@@ -451,6 +452,7 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-inv-actions{display:flex;align-items:center;gap:6px;margin-top:8px}
 .adm-inv-actions select.adm-btn{width:auto;height:34px;padding:0 30px 0 12px}
 .adm-inv-new{padding:14px 16px;border:1px dashed var(--p3,#C4B5FD);border-radius:14px;background:var(--p0,#FAF8FF);margin-bottom:12px}
+.adm-inv-form{display:block}
 .adm-inv-form .adm-form{grid-template-columns:repeat(3,minmax(0,1fr))}
 .adm-money-in{display:flex;gap:6px}
 .adm-money-in select{width:84px!important;flex:none}
@@ -477,3 +479,40 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
   .adm-inv-side{align-items:flex-start;text-align:left}
   .adm-inv-form .adm-form{grid-template-columns:minmax(0,1fr)}
 }
+.adm-co{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.adm-co>b{font-weight:600}
+.adm-items{container-type:inline-size;margin:16px 0;border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#fff}
+.adm-items-head,.adm-item{display:grid;grid-template-columns:minmax(0,1fr) 80px 130px 130px 36px;gap:10px;align-items:start}
+.adm-items-head{padding:10px 12px;background:#3C3C3C;color:#fff;font-size:.82rem;font-weight:500}
+.adm-items-head span:nth-child(n+2){text-align:right}
+.adm-item{padding:12px;border-bottom:1px solid var(--line)}
+.adm-item-desc{display:flex;flex-direction:column;gap:6px}
+.adm-item-desc textarea{font-size:.88rem}
+.adm-item input[type=number]{text-align:right}
+.adm-item-amt{padding-top:10px;text-align:right;font-weight:600;white-space:nowrap}
+.adm-items-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;background:var(--bg);flex-wrap:wrap}
+.adm-items-total{display:flex;align-items:center;gap:12px}
+.adm-items-total select{width:84px!important}
+.adm-items-total b{font-size:1.05rem}
+@container (max-width:620px){
+  .adm-items-head{display:none}
+  .adm-item{grid-template-columns:80px minmax(0,1fr) minmax(0,1fr) 36px}
+  .adm-item-desc{grid-column:1/-1}
+  .adm-item-amt{padding-top:10px}
+}
+.adm-modal{position:fixed;inset:0;z-index:60;background:rgba(23,19,31,.4);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding:6vh 16px 16px;overflow-y:auto}
+.adm-modal-card{width:min(860px,100%);background:#fff;border-radius:18px;padding:22px;box-shadow:0 30px 80px rgba(23,19,31,.3)}
+.adm-modal-card h2{font-size:1.2rem;font-weight:600;margin-bottom:4px}
+.adm-drop{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;margin:16px 0;padding:26px;border:1.5px dashed var(--p4);border-radius:14px;background:var(--p0);color:var(--p7);cursor:pointer;font:inherit}
+.adm-drop:hover{background:var(--p1)}
+.adm-drop small{color:var(--ink3)}
+.adm-up-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow-y:auto}
+.adm-up-list li{padding:14px;border:1px solid var(--line2);border-radius:14px}
+.adm-up-list li.done{background:#F6FEF9;border-color:#ABEFC6}
+.adm-up-file{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.adm-up-file b{font-weight:500;word-break:break-all}
+.adm-up-ok{color:#067647}
+.adm-up-ok a{text-decoration:underline!important}
+.adm-up-form{margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){.adm-up-form{grid-template-columns:minmax(0,1fr)}}
+.adm-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.adm-modal-head>div{flex:1;min-width:0}

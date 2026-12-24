@@ -19,6 +19,8 @@ export async function onRequestGet({ env, params }) {
     invoices: results.map((r) => publicInvoice(r, settings, !!gw)),
     feePercent: settings.feePercent,
     bank: settings.bank[client.entity] || '',
+    company: settings.company[client.entity] || null,
+    note: settings.note || '',
     card: gw ? { sdk: gw.sdk, live: gw.live } : null,
   }, 200, noStore);
 }

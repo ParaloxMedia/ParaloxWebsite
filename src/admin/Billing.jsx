@@ -1,5 +1,5 @@
 // Invoices: /admin/invoices. Each client gets one private payment link (/pay/<token>) that
-// lists their invoices; they pay by card (PAYable, plus the online service charge) or bank
+// lists their invoices; they pay by card (PAYable, plus the digital service charge) or bank
 // transfer. Card payments mark themselves paid; transfers are confirmed here.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
@@ -13,7 +13,7 @@ export const INVOICE_STATUS = {
   refunded: { label: 'Refunded', tone: 'grey' },
   void: { label: 'Void', tone: 'grey' },
 };
-const ENTITIES = { media: 'Paralox Media', global: 'Paralox Global' };
+const ENTITIES = { media: 'Paralox Media' }; // invoices are for Paralox Media only
 const METHODS = { card: 'Card (PAYable)', transfer: 'Bank transfer', cash: 'Cash', other: 'Other' };
 const COUNTRIES = { LKA: 'Sri Lanka', ARE: 'United Arab Emirates', AUS: 'Australia', CAN: 'Canada', GBR: 'United Kingdom', IND: 'India', MDV: 'Maldives', QAT: 'Qatar', SAU: 'Saudi Arabia', SGP: 'Singapore', USA: 'United States' };
 
@@ -72,6 +72,7 @@ export function Billing({ billing, offline }) {
   const { d, err } = billing;
   const [tab, setTab] = useState('open');
   const [q, setQ] = useState('');
+  const [uploading, setUploading] = useState(false);
   if (err && !d) return <Empty icon="info" title="Invoices aren’t available">{err.includes('no such table') ? 'The invoices table isn’t set up yet: apply the database migration (CMS_SETUP.md).' : err}</Empty>;
   if (!d) return <div className="adm-loading"><span /><span /><span /></div>;
   const { clients, invoices } = d;
@@ -105,20 +106,21 @@ export function Billing({ billing, offline }) {
           <label className="adm-input-ic"><Icon n="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === 'clients' ? 'Search clients' : 'Search invoice, client'} /></label>
           <span className="grow" />
           {tab !== 'clients' && <button type="button" className="adm-btn" onClick={() => exportInvoices(list, clients)} disabled={!list.length}><Icon n="download" /> Export CSV</button>}
+          <button type="button" className="adm-btn" onClick={() => setUploading(true)} disabled={offline}><Icon n="upload" /> Upload invoices</button>
           <button type="button" className="adm-btn primary" onClick={() => go('/admin/invoices/new')} disabled={offline}><Icon n="plus" /> Add client</button>
         </div>
         {tab === 'clients' ? (
           cq.length > 0 && (
             <div className="adm-table-wrap">
               <table className="adm-table">
-                <thead><tr><th>Client</th><th className="hide-sm">Billed by</th><th className="hide-sm">Open invoices</th><th>Outstanding</th></tr></thead>
+                <thead><tr><th>Client</th><th className="hide-sm">Email or phone</th><th className="hide-sm">Open invoices</th><th>Outstanding</th></tr></thead>
                 <tbody>
                   {cq.map((c) => {
                     const mine = invoices.filter((i) => i.clientId === c.id && (i.status === 'due' || i.status === 'checking'));
                     return (
                       <tr key={c.id} onClick={() => go(`/admin/invoices/${c.id}`)}>
                         <td><span className="adm-person"><i>{initials(c.company || c.name)}</i><span><b>{c.company || c.name}</b><small>{[c.company ? c.name : '', c.email || c.phone].filter(Boolean).join(' · ')}</small></span></span></td>
-                        <td className="muted hide-sm">{ENTITIES[c.entity]}</td>
+                        <td className="muted hide-sm">{c.email || c.phone || '—'}</td>
                         <td className="muted hide-sm">{mine.length}</td>
                         <td>{mine.length ? totals(mine) : <span className="muted">Nothing due</span>}</td>
                       </tr>
@@ -151,8 +153,9 @@ export function Billing({ billing, offline }) {
           </div>
         )}
         {tab === 'clients' && !cq.length && <Empty icon="users" title={clients.length ? 'No clients match' : 'No clients yet'}>{clients.length ? 'Try another search.' : 'Add a client to make their payment link, then add their invoices.'}</Empty>}
-        {tab !== 'clients' && !list.length && <Empty icon="file" title={invoices.length ? 'Nothing here' : 'No invoices yet'}>{invoices.length ? 'Try another tab or search.' : 'Add a client, then add invoices on their page. They appear on the client’s payment link straight away.'}</Empty>}
+        {tab !== 'clients' && !list.length && <Empty icon="file" title={invoices.length ? 'Nothing here' : 'No invoices yet'}>{invoices.length ? 'Try another tab or search.' : 'Upload your invoice PDFs, or add a client and create invoices on their page. They appear on the client’s payment link straight away.'}</Empty>}
       </section>
+      {uploading && <UploadInvoices billing={billing} onClose={() => setUploading(false)} />}
     </>
   );
 }
@@ -171,7 +174,6 @@ function ClientFields({ f, set }) {
       <Input label="Billing address"><input value={f.address} onChange={set('address')} /></Input>
       <Input label="City"><input value={f.city} onChange={set('city')} /></Input>
       <Input label="Country"><select value={f.country} onChange={set('country')}>{Object.entries(COUNTRIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Input>
-      <Input label="Billed by"><select value={f.entity} onChange={set('entity')}>{Object.entries(ENTITIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Input>
     </div>
   );
 }
@@ -197,40 +199,100 @@ export function ClientNew({ billing, offline }) {
   );
 }
 
-function InvoiceForm({ initial, onSubmit, onCancel, submitLabel }) {
-  const [f, setF] = useState(() => ({ number: '', title: '', currency: 'LKR', amount: '', issueDate: today(), dueDate: '', notes: '', ...initial }));
+const TERMS = { 'Due on receipt': 0, 'Net 7': 7, 'Net 15': 15, 'Net 30': 30 };
+const addDays = (d, n) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const monthName = (d) => new Date(`${d || today()}T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const blankItem = () => ({ title: '', details: '', qty: '1', rate: '' });
+
+/** The next number after the highest one used, keeping its prefix and zero padding: INV-000157 → INV-000158. */
+export function nextNumber(invoices) {
+  let best = null;
+  for (const i of invoices) {
+    const m = String(i.number).match(/^(.*?)(\d+)$/);
+    if (m && (!best || Number(m[2]) > Number(best[2]))) best = m;
+  }
+  return best ? `${best[1]}${String(Number(best[2]) + 1).padStart(best[2].length, '0')}` : 'INV-000001';
+}
+
+function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaultNote }) {
+  const [f, setF] = useState(() => {
+    const start = { number: suggest || '', title: '', currency: 'LKR', issueDate: today(), dueDate: addDays(today(), 7), terms: 'Net 7', period: monthName(today()), note: defaultNote || '', notes: '', items: [blankItem()] };
+    if (!initial) return start;
+    const doc = initial.doc;
+    return {
+      ...start, ...initial,
+      terms: doc?.terms ?? '', period: doc?.period ?? '', note: doc?.note ?? '',
+      items: (doc?.items?.length ? doc.items : [{ title: initial.title || 'Services', details: '', qty: 1, rate: initial.amount }]).map((it) => ({ title: it.title, details: it.details || '', qty: String(it.qty), rate: String(it.rate) })),
+    };
+  });
   const [saving, setSaving] = useState(false);
   const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
+  const setItem = (n, k) => (e) => setF((v) => ({ ...v, items: v.items.map((it, i) => (i === n ? { ...it, [k]: e.target.value } : it)) }));
+  const setTerms = (e) => { const t = e.target.value; setF((v) => ({ ...v, terms: t, dueDate: t in TERMS && v.issueDate ? addDays(v.issueDate, TERMS[t]) : v.dueDate })); };
+  const setIssue = (e) => { const d = e.target.value; setF((v) => ({ ...v, issueDate: d, dueDate: v.terms in TERMS && d ? addDays(d, TERMS[v.terms]) : v.dueDate })); };
+  const lines = f.items.filter((it) => it.title.trim() || it.details.trim());
+  const total = lines.reduce((t, it) => t + Math.round((Number(it.qty) || 0) * (Number(it.rate) || 0) * 100) / 100, 0);
   const submit = async (e) => {
     e.preventDefault(); setSaving(true);
-    const ok = await onSubmit({ ...f, amount: Number(f.amount), issueDate: f.issueDate || null, dueDate: f.dueDate || null });
+    const ok = await onSubmit({
+      number: f.number, title: f.title, currency: f.currency, issueDate: f.issueDate || null, dueDate: f.dueDate || null, notes: f.notes,
+      period: f.period, terms: f.terms, note: f.note, items: lines.map((it) => ({ title: it.title, details: it.details, qty: Number(it.qty), rate: Number(it.rate) })),
+    });
     setSaving(false);
-    if (ok && !initial) setF((v) => ({ ...v, number: '', title: '', amount: '', notes: '' }));
+    if (ok && !initial) setF((v) => ({ ...v, number: '', title: '', items: [blankItem()], notes: '' }));
   };
   return (
     <form className="adm-inv-form" onSubmit={submit}>
       <div className="adm-form">
-        <Input label={<>Invoice number<i> *</i></>}><input required value={f.number} onChange={set('number')} placeholder="PM-2026-014" /></Input>
-        <Input label="For"><input value={f.title} onChange={set('title')} placeholder="Social media retainer, December" /></Input>
-        <Input label={<>Amount<i> *</i></>}>
-          <span className="adm-money-in">
-            <select value={f.currency} onChange={set('currency')} aria-label="Currency"><option>LKR</option><option>USD</option></select>
-            <input required type="number" min="0.01" step="0.01" value={f.amount} onChange={set('amount')} placeholder="0.00" />
-          </span>
+        <Input label={<>Invoice number<i> *</i></>}><input required value={f.number} onChange={set('number')} placeholder="INV-000158" /></Input>
+        <Input label="Subtitle" help="Under the invoice number, e.g. Monthly Retainer - December 2026."><input value={f.title} onChange={set('title')} placeholder={`Monthly Retainer - ${monthName(f.issueDate)}`} /></Input>
+        <Input label="Billing period"><input value={f.period} onChange={set('period')} placeholder="December 2026" /></Input>
+        <Input label="Invoice date"><input type="date" value={f.issueDate || ''} onChange={setIssue} /></Input>
+        <Input label="Terms">
+          <select value={f.terms in TERMS ? f.terms : (f.terms ? 'custom' : '')} onChange={(e) => (e.target.value === 'custom' ? setF((v) => ({ ...v, terms: 'Custom' })) : setTerms(e))}>
+            <option value="">None</option>{Object.keys(TERMS).map((t) => <option key={t}>{t}</option>)}<option value="custom">Other…</option>
+          </select>
+          {f.terms && !(f.terms in TERMS) && <input value={f.terms === 'Custom' ? '' : f.terms} onChange={set('terms')} placeholder="e.g. 50% upfront" style={{ marginTop: 6 }} />}
         </Input>
-        <Input label="Issued"><input type="date" value={f.issueDate || ''} onChange={set('issueDate')} /></Input>
-        <Input label="Due"><input type="date" value={f.dueDate || ''} onChange={set('dueDate')} /></Input>
-        <Input label="Private note" help="Only your team sees this."><input value={f.notes} onChange={set('notes')} /></Input>
+        <Input label="Due date"><input type="date" value={f.dueDate || ''} onChange={set('dueDate')} /></Input>
+      </div>
+
+      <div className="adm-items">
+        <div className="adm-items-head"><span>Item &amp; description</span><span>Qty</span><span>Rate ({f.currency})</span><span>Amount</span><span /></div>
+        {f.items.map((it, n) => (
+          <div className="adm-item" key={n}>
+            <div className="adm-item-desc">
+              <input value={it.title} onChange={setItem(n, 'title')} placeholder="Digital Marketing Monthly Retainer - December 2026" aria-label="Item" />
+              <textarea rows={3} value={it.details} onChange={setItem(n, 'details')} placeholder={'Details, one per line (optional)\n- Social media management\n- Meta campaign management'} aria-label="Details" />
+            </div>
+            <input type="number" min="0.01" step="0.01" value={it.qty} onChange={setItem(n, 'qty')} aria-label="Quantity" />
+            <input type="number" min="0" step="0.01" value={it.rate} onChange={setItem(n, 'rate')} placeholder="0.00" aria-label="Rate" />
+            <b className="adm-item-amt">{fmtMoney('', (Number(it.qty) || 0) * (Number(it.rate) || 0)).trim()}</b>
+            <button type="button" className="adm-icon-btn" aria-label="Remove line" disabled={f.items.length === 1} onClick={() => setF((v) => ({ ...v, items: v.items.filter((_, i) => i !== n) }))}><Icon n="x" size={16} /></button>
+          </div>
+        ))}
+        <div className="adm-items-foot">
+          <button type="button" className="adm-btn sm ghost" onClick={() => setF((v) => ({ ...v, items: [...v.items, blankItem()] }))}><Icon n="plus" size={16} /> Add line</button>
+          <span className="adm-items-total">
+            <select value={f.currency} onChange={set('currency')} aria-label="Currency"><option>LKR</option><option>USD</option></select>
+            <span>Total</span><b>{fmtMoney(f.currency, total)}</b>
+          </span>
+        </div>
+      </div>
+
+      <div className="adm-form">
+        <Input label="Notes on the invoice" wide help="The client sees this, e.g. what isn’t included."><textarea rows={2} value={f.note} onChange={set('note')} placeholder="Meta ad spend is not included in this retainer and is billed separately at actuals.&#10;Thank you for your business." /></Input>
+        <Input label="Private note" wide help="Only your team sees this."><input value={f.notes} onChange={set('notes')} /></Input>
       </div>
       <div className="adm-row end">
         {onCancel && <button type="button" className="adm-btn ghost" onClick={onCancel}>Cancel</button>}
-        <button type="submit" className="adm-btn primary" disabled={saving || !f.number.trim() || !(Number(f.amount) > 0)}>{saving ? 'Saving…' : submitLabel}</button>
+        <button type="submit" className="adm-btn primary" disabled={saving || !f.number.trim() || !(total > 0) || lines.some((it) => !it.title.trim())}>{saving ? 'Saving…' : submitLabel}</button>
       </div>
     </form>
   );
 }
 
-function InvoiceRow({ inv, billing, feePercent }) {
+function InvoiceRow({ inv, billing, feePercent, token }) {
   const { actions } = billing;
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -242,7 +304,7 @@ function InvoiceRow({ inv, billing, feePercent }) {
   if (edit) {
     return (
       <li className="adm-inv editing">
-        <InvoiceForm initial={{ number: inv.number, title: inv.title, currency: inv.currency, amount: inv.amount, issueDate: inv.issueDate, dueDate: inv.dueDate, notes: inv.notes }}
+        <InvoiceForm initial={{ number: inv.number, title: inv.title, currency: inv.currency, amount: inv.amount, issueDate: inv.issueDate, dueDate: inv.dueDate, notes: inv.notes, doc: inv.doc }}
           submitLabel="Save invoice" onCancel={() => setEdit(false)}
           onSubmit={async (body) => { const r = await actions.saveInvoice(inv, cardPaid ? { ...body, amount: undefined, currency: undefined } : body); if (r) setEdit(false); return !!r; }} />
       </li>
@@ -256,12 +318,13 @@ function InvoiceRow({ inv, billing, feePercent }) {
         <p className="adm-inv-meta">
           <span>Issued {fmtDate(inv.issueDate)}</span>
           {inv.dueDate && <span className={overdue(inv) ? 'adm-due' : ''}>Due {fmtDate(inv.dueDate)}</span>}
-          {inv.pdfName && <a className="adm-link" href={`/api/admin/billing/invoices/${inv.id}/pdf`} target="_blank" rel="noopener noreferrer"><Icon n="file" size={14} /> PDF</a>}
+          {inv.status !== 'void' && <a className="adm-link" href={`/pay/${token}/invoice/${inv.id}`} target="_blank" rel="noopener noreferrer"><Icon n="file" size={14} /> View invoice</a>}
+          {inv.pdfName && <a className="adm-link" href={`/api/admin/billing/invoices/${inv.id}/pdf`} target="_blank" rel="noopener noreferrer"><Icon n="file" size={14} /> Uploaded PDF</a>}
         </p>
         {inv.status === 'checking' && <p className="adm-inv-note amber"><Icon n="info" size={14} /> Client says they paid by transfer{inv.transferRef ? `: “${inv.transferRef}”` : ''}. Check your bank, then confirm.</p>}
         {inv.status === 'paid' && (
           <p className="adm-inv-note green"><Icon n="check" size={14} /> Paid {fmtTime(inv.paidAt)} · {METHODS[inv.paidMethod] || inv.paidMethod}
-            {inv.paidAmount != null && ` · received ${fmtMoney(inv.currency, inv.paidAmount)}`}{inv.fee ? ` (incl. ${fmtMoney(inv.currency, inv.fee)} service charge)` : ''}</p>
+            {inv.paidAmount != null && ` · received ${fmtMoney(inv.currency, inv.paidAmount)}`}{inv.fee ? ` (incl. ${fmtMoney(inv.currency, inv.fee)} digital service charge)` : ''}</p>
         )}
         {inv.notes && <p className="adm-inv-note"><Icon n="info" size={14} /> {inv.notes}</p>}
       </div>
@@ -299,6 +362,7 @@ export function ClientDetail({ billing, id, offline }) {
   const pick = (x) => Object.fromEntries(Object.keys(blankClient).map((k) => [k, x?.[k] ?? '']));
   const [f, setF] = useState(() => pick(c));
   const [adding, setAdding] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   useEffect(() => setF(pick(c)), [c]); // eslint-disable-line react-hooks/exhaustive-deps
   const invoices = useMemo(() => (d?.invoices || []).filter((i) => i.clientId === id), [d, id]);
@@ -309,7 +373,7 @@ export function ClientDetail({ billing, id, offline }) {
   const link = payLink(c);
   const open = invoices.filter((i) => i.status === 'due' || i.status === 'checking');
   const who = c.name.split(/\s+/)[0];
-  const msg = `Hi ${who}, here ${open.length === 1 ? 'is your invoice' : 'are your invoices'} from ${ENTITIES[c.entity]}. You can view, download and pay ${open.length === 1 ? 'it' : 'them'} here (card or bank transfer): ${link}`;
+  const msg = `Hi ${who}, here ${open.length === 1 ? 'is your invoice' : 'are your invoices'} from Paralox Media. You can view, download and pay ${open.length === 1 ? 'it' : 'them'} here (card or bank transfer): ${link}`;
   const copy = async (text, ok) => { try { await navigator.clipboard.writeText(text); billing.say?.(ok); } catch { window.prompt('Copy this:', text); } };
   const feePercent = d.settings?.feePercent ?? 3;
   return (
@@ -318,23 +382,27 @@ export function ClientDetail({ billing, id, offline }) {
         <section className="adm-card">
           <div className="adm-applicant">
             <i>{initials(c.company || c.name)}</i>
-            <div><h2>{c.company || c.name}</h2><p>{[c.company ? c.name : '', ENTITIES[c.entity], open.length ? `${totals(open)} outstanding` : 'Nothing outstanding'].filter(Boolean).join(' · ')}</p></div>
+            <div><h2>{c.company || c.name}</h2><p>{[c.company ? c.name : '', open.length ? `${totals(open)} outstanding` : 'Nothing outstanding'].filter(Boolean).join(' · ')}</p></div>
           </div>
         </section>
         <section className="adm-card">
           <div className="adm-row between"><h3 className="adm-h3" style={{ margin: 0 }}>Invoices</h3>
-            {!adding && <button type="button" className="adm-btn primary sm" onClick={() => setAdding(true)} disabled={offline}><Icon n="plus" size={16} /> Add invoice</button>}
+            {!adding && <span className="adm-row">
+              <button type="button" className="adm-btn sm" onClick={() => setUploading(true)} disabled={offline}><Icon n="upload" size={16} /> Upload PDF</button>
+              <button type="button" className="adm-btn primary sm" onClick={() => setAdding(true)} disabled={offline}><Icon n="plus" size={16} /> Create invoice</button>
+            </span>}
           </div>
           {adding && (
             <div className="adm-inv-new">
-              <InvoiceForm submitLabel="Add invoice" onCancel={() => setAdding(false)} onSubmit={async (body) => { const r = await actions.createInvoice({ ...body, clientId: c.id }); if (r) setAdding(false); return !!r; }} />
-              <p className="adm-help">Attach the PDF from the invoice’s ⋯ menu after adding it.</p>
+              <InvoiceForm submitLabel="Add invoice" suggest={nextNumber(d.invoices)} defaultNote={d.settings?.note} onCancel={() => setAdding(false)} onSubmit={async (body) => { const r = await actions.createInvoice({ ...body, clientId: c.id }); if (r) setAdding(false); return !!r; }} />
+              <p className="adm-help">The invoice is made from these details in your Paralox layout. You can also attach your own PDF from its ⋯ menu.</p>
             </div>
           )}
-          {invoices.length ? <ul className="adm-invs">{invoices.map((i) => <InvoiceRow key={i.id} inv={i} billing={billing} feePercent={feePercent} />)}</ul>
+          {invoices.length ? <ul className="adm-invs">{invoices.map((i) => <InvoiceRow key={i.id} inv={i} billing={billing} feePercent={feePercent} token={c.token} />)}</ul>
             : !adding && <Empty icon="file" title="No invoices yet">Add one and it shows on {who}’s payment link straight away.</Empty>}
         </section>
       </div>
+      {uploading && <UploadInvoices billing={billing} presetClient={c} onClose={() => setUploading(false)} />}
       <aside className="adm-detail-side">
         <section className="adm-card adm-paylink">
           <h3 className="adm-h3">Payment link</h3>
@@ -343,7 +411,7 @@ export function ClientDetail({ billing, id, offline }) {
           <div className="adm-paylink-btns">
             <button type="button" className="adm-btn sm primary" onClick={() => copy(link, 'Link copied')}><Icon n="link" size={16} /> Copy link</button>
             {c.phone && <a className="adm-btn sm" href={`https://wa.me/${waNumber(c.phone)}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
-            {c.email && <a className="adm-btn sm" href={`mailto:${c.email}?subject=${encodeURIComponent(`Your invoices from ${ENTITIES[c.entity]}`)}&body=${encodeURIComponent(msg)}`}><Icon n="mail" size={16} /> Email</a>}
+            {c.email && <a className="adm-btn sm" href={`mailto:${c.email}?subject=${encodeURIComponent('Your invoices from Paralox Media')}&body=${encodeURIComponent(msg)}`}><Icon n="mail" size={16} /> Email</a>}
             <a className="adm-btn sm ghost" href={link} target="_blank" rel="noopener noreferrer"><Icon n="external" size={16} /> Open</a>
           </div>
           <button type="button" className="adm-link-btn" onClick={() => window.confirm('Make a new link? The current link stops working straight away.') && actions.saveClient(c, { newLink: true }, 'New link made. The old one no longer works.')}><Icon n="refresh" size={14} /> Replace link</button>
@@ -369,7 +437,8 @@ export function BillingSettings({ billing, offline }) {
   const { d, err, actions } = billing;
   const [f, setF] = useState(null);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { if (d?.settings) setF({ feePercent: String(d.settings.feePercent), cardUsd: !!d.settings.cardUsd, bank: { ...d.settings.bank } }); }, [d]);
+  useEffect(() => { if (d?.settings) setF({ feePercent: String(d.settings.feePercent), cardUsd: !!d.settings.cardUsd, bank: { ...d.settings.bank }, company: JSON.parse(JSON.stringify(d.settings.company || {})), note: d.settings.note || '' }); }, [d]);
+  const setCo = (k, field) => (e) => setF((v) => ({ ...v, company: { ...v.company, [k]: { ...(v.company[k] || {}), [field]: e.target.value } } }));
   if (err && !d) return <Empty icon="info" title="Payment settings aren’t available">{err}</Empty>;
   if (!f) return <div className="adm-loading"><span /><span /><span /></div>;
   const gw = d.gateways || {};
@@ -380,7 +449,7 @@ export function BillingSettings({ billing, offline }) {
     <div className="adm-detail">
       <form className="adm-detail-main" onSubmit={submit}>
         <section className="adm-card">
-          <h3 className="adm-h3">Online service charge</h3>
+          <h3 className="adm-h3">Digital service charge</h3>
           <div className="adm-form">
             <Input label="Added to card payments (%)" help={`A LKR 100,000 invoice is LKR ${(100000 * (1 + fee / 100)).toLocaleString('en-US', { maximumFractionDigits: 2 })} by card. Bank transfers pay the invoice amount. Set 0 to turn it off.`}>
               <input type="number" min="0" max="10" step="0.1" value={f.feePercent} onChange={(e) => setF((v) => ({ ...v, feePercent: e.target.value }))} />
@@ -391,15 +460,21 @@ export function BillingSettings({ billing, offline }) {
           </div>
         </section>
         <section className="adm-card">
-          <h3 className="adm-h3">Bank details for transfers</h3>
-          <p className="adm-help top">Shown on the payment link of clients billed by that company.</p>
+          <h3 className="adm-h3">On the invoice</h3>
+          <p className="adm-help top">The Paralox Media “from” block at the top of each invoice.</p>
           <div className="adm-form">
-            {Object.entries(ENTITIES).map(([k, name]) => (
-              <Input key={k} label={name}>
-                <textarea rows={5} value={f.bank[k]} onChange={(e) => setF((v) => ({ ...v, bank: { ...v.bank, [k]: e.target.value } }))} placeholder={'Account name\nBank and branch\nAccount number\nSWIFT (for overseas)'} />
-              </Input>
-            ))}
+            <Input label="Legal name"><input value={f.company.media?.legal || ''} onChange={setCo('media', 'legal')} /></Input>
+            <Input label="Website"><input value={f.company.media?.web || ''} onChange={setCo('media', 'web')} /></Input>
+            <Input label="Address" wide><input value={f.company.media?.address || ''} onChange={setCo('media', 'address')} /></Input>
+            <Input label="Email"><input type="email" value={f.company.media?.email || ''} onChange={setCo('media', 'email')} /></Input>
+            <Input label="Phone"><input value={f.company.media?.phone || ''} onChange={setCo('media', 'phone')} /></Input>
+            <Input label="Default note on new invoices" wide><textarea rows={2} value={f.note} onChange={(e) => setF((v) => ({ ...v, note: e.target.value }))} placeholder="Thank you for your business." /></Input>
           </div>
+        </section>
+        <section className="adm-card">
+          <h3 className="adm-h3">Bank details for transfers</h3>
+          <p className="adm-help top">Shown on every invoice and payment link. Write one detail per line as <b>Label: value</b> to get the table layout, e.g. “Account Number: 1001…”.</p>
+          <textarea rows={5} value={f.bank.media || ''} onChange={(e) => setF((v) => ({ ...v, bank: { ...v.bank, media: e.target.value } }))} aria-label="Bank details" placeholder={'Account Name: Paralox Media (Private) Limited\nAccount Number: …\nBank: …\nBranch: …'} />
           <div className="adm-row end"><button type="submit" className="adm-btn primary" disabled={saving || offline}>{saving ? 'Saving…' : 'Save payment settings'}</button></div>
         </section>
       </form>
@@ -427,6 +502,121 @@ export function BillingSettings({ billing, offline }) {
           ) : <p className="adm-help">PAYable’s payment notices appear here.</p>}
         </section>
       </aside>
+    </div>
+  );
+}
+
+/* ---------- Upload invoice PDFs ---------- */
+
+// Reads each PDF, finds the client (by the Bill To name), number, amount and dates, and lets
+// you check them before saving. New clients are created; the PDF is attached to the invoice.
+export function UploadInvoices({ billing, presetClient, onClose }) {
+  const { d, actions } = billing;
+  const [rows, setRows] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
+  const clients = d?.clients || [];
+
+  const addFiles = async (files) => {
+    const { pdfLines, parseInvoice, matchClient } = await import('./readInvoice');
+    for (const file of files) {
+      const key = `${file.name}-${file.size}-${Math.random()}`;
+      setRows((r) => [...r, { key, file, reading: true }]);
+      let found = {};
+      let note = '';
+      try {
+        if (file.type !== 'application/pdf') throw new Error('Not a PDF');
+        if (file.size > 10 * 1024 * 1024) note = 'This PDF is over 10 MB, so it can’t be stored. Export it smaller.';
+        found = parseInvoice(await pdfLines(file));
+      } catch (e) { note = e.message === 'Not a PDF' ? 'This file isn’t a PDF.' : 'Couldn’t read this PDF. Fill in the details by hand.'; }
+      const match = presetClient || matchClient(clients, found.client);
+      setRows((r) => r.map((x) => (x.key !== key ? x : {
+        ...x, reading: false, note,
+        clientId: match ? match.id : (found.client ? 'new' : ''), newName: found.client || '',
+        number: found.number || '', title: found.title || '', currency: found.currency || 'LKR', amount: found.amount ?? '',
+        issueDate: found.issueDate || today(), dueDate: found.dueDate || '', detected: found,
+      })));
+    }
+  };
+  const set = (key, k) => (e) => setRows((r) => r.map((x) => (x.key === key ? { ...x, [k]: e.target.value, error: '' } : x)));
+  const ready = (x) => !x.reading && !x.done && x.number.trim() && Number(x.amount) > 0 && (x.clientId && (x.clientId !== 'new' || x.newName.trim())) && x.file.size <= 10 * 1024 * 1024 && x.file.type === 'application/pdf';
+
+  const saveAll = async () => {
+    setBusy(true);
+    const made = {}; // new client name → id, so two invoices for the same new client share it
+    for (const x of rows.filter(ready)) {
+      let clientId = x.clientId;
+      if (clientId === 'new') {
+        const k = x.newName.trim().toLowerCase();
+        if (!made[k]) { const c = await actions.createClient({ name: x.newName.trim(), company: x.newName.trim() }); if (!c) continue; made[k] = c.id; }
+        clientId = made[k];
+      }
+      const inv = await actions.createInvoice({ clientId, number: x.number.trim(), title: x.title, currency: x.currency, amount: Number(x.amount), issueDate: x.issueDate || null, dueDate: x.dueDate || null });
+      if (!inv) { setRows((r) => r.map((y) => (y.key === x.key ? { ...y, error: 'Not saved: see the message above.' } : y))); continue; }
+      await actions.uploadPdf(inv, x.file);
+      setRows((r) => r.map((y) => (y.key === x.key ? { ...y, done: true, savedClient: clientId } : y)));
+    }
+    setBusy(false);
+  };
+
+  const left = rows.filter((x) => !x.done);
+  return (
+    <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Upload invoices">
+      <div className="adm-modal-card adm-upload">
+        <div className="adm-modal-head">
+          <div><h2>Upload invoices</h2><p className="adm-help">PDFs in the Paralox invoice layout are read automatically. Check the details, then save. Each PDF is stored with its invoice and shown on the client’s link.</p></div>
+          <button type="button" className="adm-icon-btn" aria-label="Close" onClick={onClose}><Icon n="x" /></button>
+        </div>
+        <input ref={fileRef} type="file" accept="application/pdf" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; addFiles(f); }} />
+        <button type="button" className="adm-drop" onClick={() => fileRef.current?.click()}
+          onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles([...e.dataTransfer.files]); }}>
+          <Icon n="upload" size={22} /><b>Choose invoice PDFs</b><small>or drop them here</small>
+        </button>
+        {rows.length > 0 && (
+          <ul className="adm-up-list">
+            {rows.map((x) => (
+              <li key={x.key} className={x.done ? 'done' : ''}>
+                <div className="adm-up-file"><Icon n={x.done ? 'check' : 'file'} size={16} /> <b>{x.file.name}</b>
+                  {x.reading && <span className="muted"> Reading…</span>}
+                  {x.done && <span className="adm-up-ok"> Saved{x.savedClient && <> · <A to={`/admin/invoices/${x.savedClient}`} onClick={onClose}>open client</A></>}</span>}
+                </div>
+                {x.note && <p className="adm-inv-note amber"><Icon n="info" size={14} /> {x.note}</p>}
+                {x.error && <p className="adm-inv-note amber"><Icon n="info" size={14} /> {x.error}</p>}
+                {!x.reading && !x.done && (
+                  <div className="adm-form adm-up-form">
+                    <Input label="Client">
+                      <select value={x.clientId} onChange={set(x.key, 'clientId')} disabled={!!presetClient}>
+                        <option value="">Choose…</option>
+                        <option value="new">{x.newName ? `New client: ${x.newName}` : 'New client…'}</option>
+                        {clients.map((c) => <option key={c.id} value={c.id}>{c.company || c.name}</option>)}
+                      </select>
+                      {x.clientId === 'new' && <>
+                        <input value={x.newName} onChange={set(x.key, 'newName')} placeholder="Client name" style={{ marginTop: 6 }} />
+                        <span className="adm-help">Will be added as a new client.</span>
+                      </>}
+                    </Input>
+                    <Input label="Invoice number"><input value={x.number} onChange={set(x.key, 'number')} /></Input>
+                    <Input label="Amount">
+                      <span className="adm-money-in">
+                        <select value={x.currency} onChange={set(x.key, 'currency')} aria-label="Currency"><option>LKR</option><option>USD</option></select>
+                        <input type="number" min="0.01" step="0.01" value={x.amount} onChange={set(x.key, 'amount')} />
+                      </span>
+                    </Input>
+                    <Input label="Subtitle"><input value={x.title} onChange={set(x.key, 'title')} /></Input>
+                    <Input label="Invoice date"><input type="date" value={x.issueDate} onChange={set(x.key, 'issueDate')} /></Input>
+                    <Input label="Due date"><input type="date" value={x.dueDate} onChange={set(x.key, 'dueDate')} /></Input>
+                  </div>
+                )}
+                {!x.done && <button type="button" className="adm-link-btn" onClick={() => setRows((r) => r.filter((y) => y.key !== x.key))}>Remove</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="adm-row end">
+          <button type="button" className="adm-btn ghost" onClick={onClose}>{left.length ? 'Cancel' : 'Done'}</button>
+          <button type="button" className="adm-btn primary" disabled={busy || !rows.some(ready)} onClick={saveAll}>{busy ? 'Saving…' : `Save ${rows.filter(ready).length || ''} invoice${rows.filter(ready).length === 1 ? '' : 's'}`}</button>
+        </div>
+      </div>
     </div>
   );
 }

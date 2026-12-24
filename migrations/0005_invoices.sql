@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS billing_clients (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   updated_by TEXT,
-  entity     TEXT NOT NULL DEFAULT 'media',   -- media | global: which Paralox company bills them
+  entity     TEXT NOT NULL DEFAULT 'media',   -- always 'media': invoices are for Paralox Media only
   name       TEXT NOT NULL,                   -- contact person
   company    TEXT NOT NULL DEFAULT '',
   email      TEXT NOT NULL DEFAULT '',

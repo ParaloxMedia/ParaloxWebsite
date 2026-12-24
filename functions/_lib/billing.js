@@ -3,34 +3,47 @@
 //
 // PAYable credentials are Pages secrets, never in this (public) repository:
 //   PAYABLE_MEDIA_KEY, PAYABLE_MEDIA_TOKEN    Paralox Media's merchant key and token
-//   PAYABLE_GLOBAL_KEY, PAYABLE_GLOBAL_TOKEN  Paralox Global's, when it has an account
 //   PAYABLE_MODE                              "live" to take real payments; anything else uses the sandbox
 import { bad } from './util.js';
 
+// Invoices are for Paralox Media only. (The entity column stays in the table, always 'media'.)
 export const ENTITIES = {
   media: { name: 'Paralox Media', env: 'MEDIA' },
-  global: { name: 'Paralox Global', env: 'GLOBAL' },
 };
 export const CURRENCIES = ['LKR', 'USD'];
 export const INVOICE_STATUSES = ['due', 'checking', 'paid', 'refunded', 'void'];
 export const PAID_METHODS = ['card', 'transfer', 'cash', 'other'];
 export const COUNTRIES = { LKA: 'Sri Lanka', ARE: 'United Arab Emirates', AUS: 'Australia', CAN: 'Canada', GBR: 'United Kingdom', IND: 'India', MDV: 'Maldives', QAT: 'Qatar', SAU: 'Saudi Arabia', SGP: 'Singapore', USA: 'United States' };
 
-export const DEFAULT_SETTINGS = { feePercent: 3, cardUsd: false, bank: { media: '', global: '' } };
+const COMPANY_FIELDS = { legal: 200, address: 300, email: 200, phone: 60, web: 120 };
+export const DEFAULT_SETTINGS = {
+  feePercent: 3, cardUsd: false, bank: { media: '' },
+  // The "from" block on invoices.
+  company: {
+    media: { legal: 'Paralox Media (Pvt) Ltd', address: '14 Sir Baron Jayathilake Mawatha, Colombo 00100', email: 'info@paraloxmedia.com', phone: '+94 75 032 8833', web: 'paraloxmedia.com' },
+  },
+  note: 'Thank you for your business.',
+};
 
 export async function readSettings(env) {
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'billing'").first();
   let s = {};
   try { s = JSON.parse(row?.value || '{}'); } catch { s = {}; }
-  return { ...DEFAULT_SETTINGS, ...s, bank: { ...DEFAULT_SETTINGS.bank, ...(s.bank || {}) } };
+  const company = Object.fromEntries(Object.keys(ENTITIES).map((k) => [k, { ...DEFAULT_SETTINGS.company[k], ...(s.company?.[k] || {}) }]));
+  return { ...DEFAULT_SETTINGS, ...s, bank: { ...DEFAULT_SETTINGS.bank, ...(s.bank || {}) }, company };
 }
 
 export function cleanSettings(body) {
   const fee = Number(body?.feePercent);
-  if (!Number.isFinite(fee) || fee < 0 || fee > 10) return { error: 'The online service charge must be between 0 and 10%.' };
+  if (!Number.isFinite(fee) || fee < 0 || fee > 10) return { error: 'The digital service charge must be between 0 and 10%.' };
   const bank = {};
-  for (const k of Object.keys(ENTITIES)) bank[k] = String(body?.bank?.[k] ?? '').trim().slice(0, 1500);
-  return { settings: { feePercent: Math.round(fee * 100) / 100, cardUsd: !!body?.cardUsd, bank } };
+  const company = {};
+  for (const k of Object.keys(ENTITIES)) {
+    bank[k] = String(body?.bank?.[k] ?? '').trim().slice(0, 1500);
+    company[k] = Object.fromEntries(Object.entries(COMPANY_FIELDS).map(([f, max]) => [f, String(body?.company?.[k]?.[f] ?? '').trim().slice(0, max)]));
+  }
+  const note = String(body?.note ?? '').trim().slice(0, 1000);
+  return { settings: { feePercent: Math.round(fee * 100) / 100, cardUsd: !!body?.cardUsd, bank, company, note } };
 }
 
 /** The gateway for a company, or null when its PAYable credentials aren't set yet. */
@@ -43,7 +56,7 @@ export function gateway(env, entity) {
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;
-/** Invoice amount plus the online service charge, as numbers and as the 2-decimal string PAYable signs. */
+/** Invoice amount plus the digital service charge, as numbers and as the 2-decimal string PAYable signs. */
 export function cardTotal(amount, feePercent) {
   const fee = round2((amount * feePercent) / 100);
   const total = round2(amount + fee);
@@ -94,8 +107,13 @@ export const shapeInvoice = (r) => ({
   id: r.id, clientId: r.client_id, createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
   number: r.number, title: r.title, currency: r.currency, amount: r.amount, issueDate: r.issue_date, dueDate: r.due_date,
   status: r.status, paidAt: r.paid_at, paidMethod: r.paid_method, paidAmount: r.paid_amount, fee: r.fee,
-  transferRef: r.transfer_ref, pdfName: r.pdf_key ? (r.pdf_name || 'invoice.pdf') : null, notes: r.notes,
+  transferRef: r.transfer_ref, pdfName: r.pdf_key ? (r.pdf_name || 'invoice.pdf') : null, notes: r.notes, doc: docOf(r),
 });
+
+/** The invoice's printable content (line items, period, terms, note to client), or null for amount-only invoices. */
+export function docOf(r) {
+  try { const d = JSON.parse(r.data || '{}').doc; return d && Array.isArray(d.items) && d.items.length ? d : null; } catch { return null; }
+}
 
 /** What the client sees on their payment link: no notes, no internal fields. */
 export const publicInvoice = (r, settings, cardOk) => {
@@ -103,7 +121,7 @@ export const publicInvoice = (r, settings, cardOk) => {
   return {
     id: r.id, number: r.number, title: r.title, currency: r.currency, amount: r.amount, issueDate: r.issue_date, dueDate: r.due_date,
     status: r.status, paidAt: r.paid_at, paidMethod: r.paid_method, paidAmount: r.paid_amount, transferRef: r.transfer_ref,
-    pdf: !!r.pdf_key, card: cardOk && (r.currency === 'LKR' || settings.cardUsd), cardFee: t.fee, cardTotal: t.total,
+    pdf: !!r.pdf_key, doc: docOf(r), card: cardOk && (r.currency === 'LKR' || settings.cardUsd), cardFee: t.fee, cardTotal: t.total,
   };
 };
 
@@ -172,8 +190,61 @@ export function cleanInvoice(body, { partial = false } = {}) {
     if (d !== null && Number.isNaN(Date.parse(d))) return { error: bad('Paid date must be a date') };
     f.paid_at = d ? new Date(d).toISOString() : null;
   }
+  if (body.items !== undefined) {
+    if (!Array.isArray(body.items) || body.items.length > 30) return { error: bad('Add between 1 and 30 line items') };
+    const items = [];
+    for (const it of body.items) {
+      const title = String(it?.title ?? '').trim().slice(0, 200);
+      const details = String(it?.details ?? '').trim().slice(0, 1500);
+      const qty = Number(it?.qty), rate = Number(it?.rate);
+      if (!title && !details) continue;
+      if (!title) return { error: bad('Every line item needs a name') };
+      if (!Number.isFinite(qty) || qty <= 0 || qty > 1e6) return { error: bad(`Quantity for “${title}” must be more than 0`) };
+      if (!Number.isFinite(rate) || rate < 0 || rate > 1e9) return { error: bad(`Rate for “${title}” must be 0 or more`) };
+      items.push({ title, details, qty: round2(qty), rate: round2(rate) });
+    }
+    if (!items.length) return { error: bad('Add at least one line item') };
+    const total = round2(items.reduce((t, it) => t + round2(it.qty * it.rate), 0));
+    if (!(total > 0)) return { error: bad('The invoice total must be more than 0') };
+    f.amount = total;
+    f.doc = { items, period: String(body.period ?? '').trim().slice(0, 60), terms: String(body.terms ?? '').trim().slice(0, 40), note: String(body.note ?? '').trim().slice(0, 1000) };
+  }
   if (f.number === '') return { error: bad('Invoice number is required') };
   if (!partial && (!f.number || f.amount === undefined)) return { error: bad('Invoice number and amount are required') };
   if (f.transferRef !== undefined) { f.transfer_ref = f.transferRef; delete f.transferRef; }
   return { fields: f };
+}
+
+/* ---------- Invoice PDFs, stored in D1 in parts (a D1 row holds at most 2 MB) ---------- */
+
+export const PDF_MAX = 10 * 1024 * 1024;
+const PART = 1536 * 1024;
+const partKey = (key, i) => (i === 0 ? key : `${key}~${String(i).padStart(2, '0')}`);
+
+/** Statements that store the PDF bytes under key (first part) and key~01, key~02… */
+export function pdfPutOps(env, key, bytes, by) {
+  const buf = new Uint8Array(bytes), ops = [];
+  for (let i = 0, off = 0; off < buf.length || i === 0; i++, off += PART) {
+    const part = buf.slice(off, off + PART);
+    ops.push(env.DB.prepare('INSERT INTO invoice_files (key, type, size, data, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(partKey(key, i), 'application/pdf', i === 0 ? buf.length : part.length, part.buffer, new Date().toISOString(), by || null));
+    if (off + PART >= buf.length) break;
+  }
+  return ops;
+}
+
+// Parts are the key itself plus key~01, key~02…: matched by exact prefix (D1 rejects long LIKE patterns).
+const PARTS_SQL = 'key = ?1 OR substr(key, 1, ?2) = ?3';
+const partsArgs = (key) => [key, key.length + 1, `${key}~`];
+export const pdfDeleteOp = (env, key) => env.DB.prepare(`DELETE FROM invoice_files WHERE ${PARTS_SQL}`).bind(...partsArgs(key));
+
+/** The whole PDF, or null. */
+export async function pdfRead(env, key) {
+  const { results } = await env.DB.prepare(`SELECT key, data FROM invoice_files WHERE ${PARTS_SQL} ORDER BY key`).bind(...partsArgs(key)).all();
+  if (!results.length) return null;
+  const parts = results.map((r) => (r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : new Uint8Array(r.data)));
+  const out = new Uint8Array(parts.reduce((t, p) => t + p.length, 0));
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.length; }
+  return out;
 }

@@ -19,6 +19,7 @@ import Contact from './pages/Contact';
 import Project from './pages/Project';
 import RateCard from './pages/RateCard';
 import Pay from './pages/Pay';
+import PayInvoice from './pages/PayInvoice';
 import Works from './pages/Works';
 import Careers from './pages/Careers';
 import AiAgency from './pages/AiAgency';
@@ -47,6 +48,8 @@ function resolve(hash) {
   if (/^rate-card\/[A-Za-z0-9_-]+$/.test(hash)) return { view: 'ratecard', nav: '', token: hash.slice('rate-card/'.length) };
   // A client's invoices and payments: /pay/<token>, made in Paralox Hub → Invoices.
   if (/^pay\/[A-Za-z0-9]{20,64}$/.test(hash)) return { view: 'pay', nav: '', token: hash.slice('pay/'.length) };
+  const payInv = hash.match(/^pay\/([A-Za-z0-9]{20,64})\/invoice\/(INV[A-Z0-9]{6,20})$/);
+  if (payInv) return { view: 'payinvoice', nav: '', token: payInv[1], invoiceId: payInv[2] };
   // An open role: /careers/<id>.
   const job = hash.startsWith('careers/') && VACANCIES.find((v) => `careers/${v.id}` === hash);
   if (job) return { view: 'job', nav: '', job };
@@ -164,6 +167,7 @@ export default function App() {
   const r = resolve(hash);
   const canonicalPath = r.view === 'ratecard' ? `/rate-card/${r.token}`
     : r.view === 'pay' ? `/pay/${r.token}`
+    : r.view === 'payinvoice' ? `/pay/${r.token}/invoice/${r.invoiceId}`
     : r.view === 'article' ? pathFor(r.post.id, true)
     : r.view === 'project' ? `/work/${r.project.id}`
     : r.view === 'job' ? `/careers/${r.job.id}`
@@ -201,7 +205,7 @@ export default function App() {
   // Title, description and canonical from the same data the server injects, so
   // what Google sees after rendering matches the HTML it was served.
   useEffect(() => {
-    if (r.view === 'ratecard' || r.view === 'pay') {
+    if (r.view === 'ratecard' || r.view === 'pay' || r.view === 'payinvoice') {
       // Private page: no canonical link, kept out of search, link never sent as a referrer.
       document.title = r.view === 'pay' ? 'Your invoices | Paralox' : '2026 Service Rate Card | Paralox Media';
       document.head.querySelector('link[rel="canonical"]')?.remove();
@@ -254,6 +258,9 @@ export default function App() {
   else if (LANDING_KEYS.includes(r.view)) page = <AiAgency key={r.view} page={LANDING_PAGES.find((l) => l.path === `/${r.view}`)} />;
   else if (r.view === 'job') page = <Job job={r.job} />;
   else page = <Home />;
+
+  // A printable invoice: just the sheet and its toolbar, no site menu or footer.
+  if (r.view === 'payinvoice') return <PayInvoice token={r.token} invoiceId={r.invoiceId} />;
 
   return (
     <>

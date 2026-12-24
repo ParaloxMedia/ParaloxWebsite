@@ -1,7 +1,7 @@
 // PATCH /api/admin/billing/invoices/<id> → edits an invoice or records a payment by hand
 // (status paid + paidMethod transfer/cash/other). DELETE → removes it and its PDF.
 import { bad, json, needBindings, now, readJson } from '../../../../../_lib/util.js';
-import { cleanInvoice, shapeInvoice } from '../../../../../_lib/billing.js';
+import { cleanInvoice, pdfDeleteOp, shapeInvoice } from '../../../../../_lib/billing.js';
 
 const COLS = ['number', 'title', 'currency', 'amount', 'issue_date', 'due_date', 'status', 'paid_method', 'paid_amount', 'paid_at', 'transfer_ref', 'notes'];
 
@@ -29,6 +29,7 @@ export async function onRequestPatch({ request, env, params, data }) {
   const sets = [], vals = [];
   for (const c of COLS) if (f[c] !== undefined) { sets.push(`${c} = ?`); vals.push(f[c]); }
   if (f.status === 'due') { sets.push('fee = ?'); vals.push(null); }
+  if (f.doc) { const d = JSON.parse(inv.data || '{}'); d.doc = f.doc; sets.push('data = ?'); vals.push(JSON.stringify(d)); }
   if (!sets.length) return bad('Nothing to change');
   sets.push('updated_at = ?', 'updated_by = ?'); vals.push(now(), data.admin?.email || null);
   await env.DB.prepare(`UPDATE invoices SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, inv.id).run();
@@ -42,7 +43,7 @@ export async function onRequestDelete({ env, params }) {
   if (!inv) return json({ ok: true });
   if (inv.status === 'paid' && inv.paid_method === 'card') return bad('This invoice was paid by card. Mark it void instead of deleting it, so the record stays.', 409);
   const ops = [env.DB.prepare('DELETE FROM invoices WHERE id = ?').bind(params.id)];
-  if (inv.pdf_key) ops.push(env.DB.prepare('DELETE FROM invoice_files WHERE key = ?').bind(inv.pdf_key));
+  if (inv.pdf_key) ops.push(pdfDeleteOp(env, inv.pdf_key));
   await env.DB.batch(ops);
   return json({ ok: true });
 }
