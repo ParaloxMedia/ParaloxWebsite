@@ -32,6 +32,9 @@
 .py-total .py-cap{color:rgba(255,255,255,.72)}
 .py-total b{font-size:clamp(1.5rem,3.4vw,1.9rem);font-weight:700;letter-spacing:-.02em;line-height:1.15;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .py-total small{color:rgba(255,255,255,.78);font-size:.86rem;margin-top:8px}
+.py-overdue{margin-top:14px;display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);font-size:.86rem;line-height:1.4;color:#fff}
+.py-overdue i{flex:none;width:8px;height:8px;border-radius:50%;background:#FDA29B;box-shadow:0 0 0 3px rgba(253,162,155,.28);margin-top:6px}
+.py-overdue b{font-size:inherit;font-weight:700;display:inline;letter-spacing:0}
 .py-total.clear{background:#ECFDF3;color:#05603A;border:1px solid #ABEFC6}
 .py-total.clear .py-cap,.py-total.clear small{color:#067647}
 .py-hello{margin:22px 0 0;color:var(--py-ink2);font-size:1rem;line-height:1.65;max-width:60ch}

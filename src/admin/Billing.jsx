@@ -95,6 +95,7 @@ export function Billing({ billing, offline }) {
   const client = (id) => clients.find((c) => c.id === id) || {};
   const match = (i) => !q || `${i.number} ${i.title} ${i.brand} ${i.po} ${client(i.clientId).name} ${client(i.clientId).company}`.toLowerCase().includes(q.toLowerCase());
   const open = invoices.filter((i) => i.status === 'due' || i.status === 'checking');
+  const late = invoices.filter(overdue);
   const month = new Date().toISOString().slice(0, 7);
   const paidMonth = invoices.filter((i) => i.status === 'paid' && (i.paidAt || '').startsWith(month));
   const tabs = [['open', 'Open', (i) => i.status === 'due' || i.status === 'checking'], ['checking', 'Check transfer', (i) => i.status === 'checking'], ['overdue', 'Overdue', overdue], ['paid', 'Paid', (i) => i.status === 'paid'], ['all', 'All', () => true]];
@@ -109,7 +110,7 @@ export function Billing({ billing, offline }) {
       {gw.media === 'sandbox' && <div className="adm-alert"><Icon n="info" /> <span><b>PAYable test mode.</b> Card payments go to PAYable’s sandbox: no real money moves. Set PAYABLE_MODE to live in Cloudflare when you’re ready.</span></div>}
       <div className="adm-stats">
         <div className="adm-stat feature"><div className="adm-stat-head"><span>Outstanding</span></div><div className="adm-stat-body"><b className="adm-stat-money">{totals(open)}</b><small>{open.length} open invoice{open.length === 1 ? '' : 's'}</small></div></div>
-        <div className="adm-stat"><div className="adm-stat-head"><span>Overdue</span></div><div className="adm-stat-body"><b>{invoices.filter(overdue).length}</b><small>past their due date</small></div></div>
+        <div className="adm-stat"><div className="adm-stat-head"><span>Overdue</span></div><div className="adm-stat-body">{late.length ? <><b className="adm-stat-money adm-late">{totals(late)}</b><small>{late.length} invoice{late.length === 1 ? '' : 's'} past due</small></> : <><b>0</b><small>past their due date</small></>}</div></div>
         <div className="adm-stat"><div className="adm-stat-head"><span>Check transfer</span></div><div className="adm-stat-body"><b>{invoices.filter((i) => i.status === 'checking').length}</b><small>clients say they paid</small></div></div>
         <div className="adm-stat"><div className="adm-stat-head"><span>Paid this month</span></div><div className="adm-stat-body"><b className="adm-stat-money">{totals(paidMonth, (i) => i.paidAmount ?? i.amount)}</b><small>{paidMonth.length} payment{paidMonth.length === 1 ? '' : 's'}</small></div></div>
       </div>
@@ -421,6 +422,7 @@ export function ClientDetail({ billing, id, offline }) {
   const changed = Object.keys(f).filter((k) => String(f[k] ?? '') !== String(pick(c)[k] ?? ''));
   const link = payLink(c);
   const open = invoices.filter((i) => i.status === 'due' || i.status === 'checking');
+  const late = invoices.filter(overdue);
   const who = c.name.split(/\s+/)[0];
   const msg = `Hi ${who}, here ${open.length === 1 ? 'is your invoice' : 'are your invoices'} from Paralox Media. You can view, download and pay ${open.length === 1 ? 'it' : 'them'} here (card or bank transfer): ${link}`;
   const copy = async (text, ok) => { try { await navigator.clipboard.writeText(text); billing.say?.(ok); } catch { window.prompt('Copy this:', text); } };
@@ -433,7 +435,7 @@ export function ClientDetail({ billing, id, offline }) {
         <section className="adm-card">
           <div className="adm-applicant">
             <ClientMark c={c} />
-            <div style={{ flex: 1, minWidth: 0 }}><h2>{c.company || c.name}</h2><p>{[c.company ? c.name : '', open.length ? `${totals(open)} outstanding` : 'Nothing outstanding'].filter(Boolean).join(' · ')}</p></div>
+            <div style={{ flex: 1, minWidth: 0 }}><h2>{c.company || c.name}</h2><p>{[c.company ? c.name : '', open.length ? `${totals(open)} outstanding` : 'Nothing outstanding', late.length ? `${totals(late)} overdue (${late.length})` : ''].filter(Boolean).join(' · ')}</p></div>
             <input ref={logoRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 1024 * 1024) { billing.say?.('That image is too large (max 1 MB).', true); return; } actions.uploadLogo(c, file); }} />
             <span className="adm-row">
               <button type="button" className="adm-btn sm" disabled={offline} onClick={() => logoRef.current?.click()}><Icon n="image" size={15} /> {c.logoAt ? 'Change logo' : 'Add logo'}</button>

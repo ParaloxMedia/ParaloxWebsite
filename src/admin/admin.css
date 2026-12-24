@@ -433,6 +433,7 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 
 /* ---------- Invoices (Billing.jsx) ---------- */
 .adm-row.between{justify-content:space-between;margin-bottom:12px}
+.adm-late{color:#B42318}
 .adm-stat-money{font-size:1.25rem!important;line-height:1.3}
 .adm-sub-line{display:block;color:var(--ink3);font-size:.84rem;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .adm-invs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}

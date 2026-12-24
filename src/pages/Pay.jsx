@@ -258,7 +258,9 @@ export default function Pay({ token }) {
   const first = (data.client.name || '').split(/\s+/)[0];
   const toPay = dueList.filter((i) => i.status === 'due');
   const outstanding = sumBy(toPay, (i) => i.amount);
-  const nextDue = toPay.map((i) => i.dueDate).filter(Boolean).sort()[0];
+  const late = toPay.filter(overdue);
+  const nextDue = toPay.filter((i) => !overdue(i)).map((i) => i.dueDate).filter(Boolean).sort()[0];
+  const lateTotal = sumBy(late, (i) => i.amount);
   const co = data.company || {};
   // Agencies: group what's to pay by brand when invoices carry one.
   const byBrand = dueList.some((i) => i.brand);
@@ -296,6 +298,9 @@ export default function Pay({ token }) {
               <span className="py-cap">{outstanding.length ? 'Outstanding' : 'All paid'}</span>
               <b>{outstanding.length ? outstanding.join(' + ') : <><Ico n="check" size={22} /> Nothing to pay</>}</b>
               <small>{outstanding.length ? `${toPay.length} invoice${toPay.length === 1 ? '' : 's'} to pay${nextDue ? ` · next due ${date(nextDue)}` : ''}` : 'Thank you for your business.'}</small>
+              {late.length > 0 && (
+                <span className="py-overdue"><i aria-hidden="true" /><span><b>{lateTotal.join(' + ')}</b> overdue · {late.length === toPay.length ? (late.length === 1 ? 'past its due date' : `all ${late.length} invoices are past due`) : `${late.length} of ${toPay.length} invoices past due`}</span></span>
+              )}
             </div>
           </div>
 
