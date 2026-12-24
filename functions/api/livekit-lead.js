@@ -43,6 +43,6 @@ export async function onRequestPost({ request, env }) {
     const at = new Date().toISOString();
     const data = JSON.stringify({ livekitJobId: payload.job_id, startedAt: clean(payload.started_at, 64), endedAt: clean(payload.ended_at, 64) });
     await env.DB.prepare("INSERT OR IGNORE INTO leads (id, created_at, updated_at, name, email, phone, company, source, interest, message, stage, notes, data) VALUES (?, ?, ?, ?, ?, ?, ?, 'livekit', ?, ?, 'new', '', ?)")
-    .bind(`livekit:${payload.job_id}`, at, at, clean(contact.contact_name, 200) || 'Voice visitor', clean(contact.work_email, 200).toLowerCase(), clean(contact.phone_number, 80), clean(contact.company_name, 200), JSON.stringify(results.use_case || '').slice(0, 500), message, data).run();
+    .bind(`livekit:${payload.job_id}`, at, at, clean(contact.contact_name, 200) || 'Voice visitor', clean(contact.work_email, 200).toLowerCase(), clean(contact.phone_number, 80), clean(contact.company_name, 200), clean(contact.discussion_summary, 300) || 'Voice call', message, data).run();
     return reply(200, { ok: true });
 }
