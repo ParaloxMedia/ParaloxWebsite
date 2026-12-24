@@ -1,7 +1,7 @@
 // Scores enquiries from /start-project and /business-check against the rate card.
 // The starting prices live only in D1 (settings 'lead_rules', edited in the portal),
 // never in the public site.
-import { BUDGETS, BUDGET_UNSURE, CHALLENGES, CHECK_QUESTIONS, CHECK_ANSWERS, SERVICES, TIMELINES, scoreCheck } from '../../src/data/leadgen.js';
+import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_QUESTIONS, CHECK_ANSWERS, SERVICES, TEAM_SIZES, TIMELINES, scoreCheck } from '../../src/data/leadgen.js';
 
 export const POTENTIALS = ['high', 'potential', 'low', 'unrated'];
 const RANK = { high: 3, potential: 2, unrated: 1, low: 0 };
@@ -58,6 +58,8 @@ export function cleanAnswers(raw) {
     timeline: pick(a.timeline, TIMELINES.map((t) => t.id)),
     challenges: (Array.isArray(a.challenges) ? a.challenges : []).filter((c) => CHALLENGES.includes(c)).slice(0, 6),
     check: Object.keys(check).length ? check : null,
+    business: pick(a.business, Object.keys(BUSINESS_TYPES)),
+    team: pick(a.team, Object.keys(TEAM_SIZES)),
   };
 }
 
@@ -94,6 +96,7 @@ export function scoreLead(answers, rules) {
 /** Plain-text summary for the lead's message field, readable in the portal and exports. */
 export function describeAnswers(answers) {
   const lines = [];
+  if (answers.business || answers.team) lines.push(`Business: ${[BUSINESS_TYPES[answers.business]?.label, TEAM_SIZES[answers.team]].filter(Boolean).join(', ')}`);
   for (const item of answers.services) {
     const def = SERVICES[item.key];
     lines.push(`${def.label}${item.type ? ` (${item.type})` : ''}`);
@@ -106,6 +109,7 @@ export function describeAnswers(answers) {
   if (answers.check) {
     const r = scoreCheck(answers.check);
     lines.push(`Business Check: ${r.score}/100 (${r.status.label}). ${r.areas.map((x) => `${x.label} ${x.score}`).join(', ')}`);
+    if (r.fixes.length) lines.push(`To fix first: ${r.fixes.slice(0, 3).map((q) => q.label).join(", ")}`);
   }
   return lines.join('\n');
 }

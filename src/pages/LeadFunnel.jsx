@@ -6,7 +6,7 @@
 // Both save to /api/lead, which rates the lead against the rate card on the server.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONTACT } from '../data/content';
-import { BUDGETS, BUDGET_UNSURE, CHALLENGES, CHECK_AREAS, CHECK_QUESTIONS, SERVICES, TIMELINES, scoreCheck } from '../data/leadgen';
+import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_AREAS, CHECK_QUESTIONS, SERVICES, TEAM_SIZES, TIMELINES, questionText, scoreCheck } from '../data/leadgen';
 import { navigate, prefersReducedMotion } from '../hooks/useHashRoute';
 import { track } from '../lib/oaiPixel';
 import '../styles/leadgen.css';
@@ -26,6 +26,15 @@ const ICONS = {
   x: 'M6 6l12 12M18 6L6 18',
   q: 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01',
   back: 'M15 6l-6 6 6 6',
+  food: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-1.7 0-3 2-3 5v4h3v9M16 3v18',
+  shop: 'M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9M10 20v-5h4v5',
+  cart: 'M3 4h2l2.4 11h10.2L20 8H6.2M9.5 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  case: 'M3 8h18v11H3zM8 8V5h8v3M3 13h18',
+  house: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6',
+  cap: 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6',
+  heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  factory: 'M3 20V10l6 4v-4l6 4V5h4v15zM3 20h18',
+  dots: 'M6 12h.01M12 12h.01M18 12h.01',
 };
 const Ico = ({ n, size = 22 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[n]} /></svg>
@@ -49,13 +58,38 @@ function Shell({ kicker, title, lede, children }) {
 
 /* ---------- Business Check ---------- */
 
-function SwipeCard({ q, n, total, onAnswer }) {
+const AREA_STYLE = {
+  brand: { c: '#F472B6', icon: 'brand' },
+  website: { c: '#60A5FA', icon: 'code' },
+  content: { c: '#FBBF24', icon: 'play' },
+  growth: { c: '#34D399', icon: 'growth' },
+  ai: { c: '#A78BFA', icon: 'chat' },
+};
+const buzz = () => { try { navigator.vibrate?.(12); } catch { /* not supported */ } };
+
+/** Counts from 0 to `to` once `run` is true (instantly with reduced motion). */
+function useTween(to, run, ms = 1400) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!run) return undefined;
+    if (prefersReducedMotion()) { setV(to); return undefined; }
+    let raf, t0;
+    const tick = (t) => { t0 ??= t; const k = Math.min(1, (t - t0) / ms); setV(to * (1 - Math.pow(1 - k, 3))); if (k < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, run, ms]);
+  return v;
+}
+
+function SwipeCard({ q, text, n, total, onAnswer }) {
   const ref = useRef(null);
   const drag = useRef(null);
   const [dx, setDx] = useState(0);
   const [leaving, setLeaving] = useState(null);
+  const st = AREA_STYLE[q.area];
   const answer = (a) => {
     if (leaving) return;
+    buzz();
     if (prefersReducedMotion()) { onAnswer(a); return; }
     setLeaving(a);
     setTimeout(() => onAnswer(a), 230);
@@ -69,7 +103,13 @@ function SwipeCard({ q, n, total, onAnswer }) {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
-  const down = (e) => { if (leaving) return; drag.current = { x: e.clientX, id: e.pointerId }; ref.current.setPointerCapture(e.pointerId); };
+  useEffect(() => {
+    const el = ref.current;
+    const yes = () => answer('yes'), no = () => answer('no'), unsure = () => answer('unsure');
+    el.addEventListener('lg:yes', yes); el.addEventListener('lg:no', no); el.addEventListener('lg:unsure', unsure);
+    return () => { el.removeEventListener('lg:yes', yes); el.removeEventListener('lg:no', no); el.removeEventListener('lg:unsure', unsure); };
+  });
+  const down = (e) => { if (leaving) return; drag.current = { x: e.clientX }; ref.current.setPointerCapture(e.pointerId); };
   const move = (e) => { if (drag.current) setDx(e.clientX - drag.current.x); };
   const up = () => {
     if (!drag.current) return;
@@ -79,99 +119,224 @@ function SwipeCard({ q, n, total, onAnswer }) {
   };
   const x = leaving === 'yes' ? 600 : leaving === 'no' ? -600 : dx;
   const y = leaving === 'unsure' ? 420 : 0;
-  const style = { transform: `translate(${x}px, ${y}px) rotate(${x / 18}deg)`, transition: drag.current ? 'none' : undefined, opacity: leaving ? 0 : 1 };
+  const lean = Math.max(-1, Math.min(1, x / 110));
+  const style = {
+    '--c': st.c, '--yes': Math.max(0, lean), '--no': Math.max(0, -lean),
+    transform: `translate(${x}px, ${y}px) rotate(${x / 18}deg)`, transition: drag.current ? 'none' : undefined, opacity: leaving ? 0 : 1,
+  };
   return (
-    <div className="lg-card" ref={ref} style={style} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+    <div className="lg-card swipe" id="lg-active-card" ref={ref} style={style} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       role="group" aria-label={`Question ${n} of ${total}`}>
-      <span className="lg-stamp yes" style={{ opacity: Math.max(0, Math.min(1, x / 90)) }}>Yes</span>
-      <span className="lg-stamp no" style={{ opacity: Math.max(0, Math.min(1, -x / 90)) }}>No</span>
-      <span className="mono lg-card-area">{CHECK_AREAS[q.area]} · {n}/{total}</span>
-      <p className="lg-card-q">{q.q}</p>
-      <span className="lg-card-hint">Swipe right for yes, left for no</span>
+      <span className="lg-card-art" aria-hidden="true"><Ico n={st.icon} size={150} /></span>
+      <span className="lg-stamp yes" style={{ opacity: Math.max(0, lean) }}>Yes</span>
+      <span className="lg-stamp no" style={{ opacity: Math.max(0, -lean) }}>No</span>
+      <span className="lg-card-area"><i style={{ background: st.c }} />{CHECK_AREAS[q.area]}<em>{n}/{total}</em></span>
+      <p className="lg-card-q">{text}</p>
+      <span className="lg-card-hint">Swipe right if true, left if not</span>
     </div>
   );
 }
 
-function ScoreRing({ score }) {
+function ScoreRing({ score, shown }) {
   const r = 52, c = 2 * Math.PI * r;
   return (
-    <svg className="lg-ring" viewBox="0 0 120 120" aria-hidden="true">
-      <circle cx="60" cy="60" r={r} className="track" />
-      <circle cx="60" cy="60" r={r} className="bar" strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} />
+    <div className="lg-score-ring">
+      <svg className="lg-ring" viewBox="0 0 120 120" aria-hidden="true">
+        <defs><linearGradient id="lgRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#B69CFF" /><stop offset="1" stopColor="#7C3AED" /></linearGradient></defs>
+        <circle cx="60" cy="60" r={r} className="track" />
+        <circle cx="60" cy="60" r={r} className="bar" strokeDasharray={c} strokeDashoffset={c * (1 - shown / 100)} />
+      </svg>
+      <b>{Math.round(shown)}<small>/100</small></b>
+      <span className="sr">Score {score} out of 100</span>
+    </div>
+  );
+}
+
+/** Five-sided chart of the area scores, drawn outwards from the centre. */
+function Radar({ areas, run }) {
+  const k = useTween(1, run, 1200);
+  const R = 92, cx = 130, cy = 120;
+  const pt = (i, v) => { const a = (-90 + i * 72) * (Math.PI / 180); return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; };
+  const poly = (fn) => areas.map((_, i) => fn(i).join(',')).join(' ');
+  return (
+    <svg className="lg-radar" viewBox="-30 -14 320 270" role="img" aria-label={areas.map((a) => `${a.label} ${a.score}`).join(', ')}>
+      <defs><radialGradient id="lgRad"><stop offset="0" stopColor="#B69CFF" stopOpacity=".55" /><stop offset="1" stopColor="#7C3AED" stopOpacity=".25" /></radialGradient></defs>
+      {[0.25, 0.5, 0.75, 1].map((v) => <polygon key={v} points={poly((i) => pt(i, v))} className="ring" />)}
+      {areas.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} className="axis" />; })}
+      <polygon points={poly((i) => pt(i, Math.max(0.04, (areas[i].score / 100) * k)))} className="shape" />
+      {areas.map((a, i) => { const [x, y] = pt(i, Math.max(0.04, (a.score / 100) * k)); return <circle key={a.key} cx={x} cy={y} r="4" fill={AREA_STYLE[a.key].c} />; })}
+      {areas.map((a, i) => {
+        const [x, y] = pt(i, 1.18);
+        const anchor = x < cx - 10 ? 'end' : x > cx + 10 ? 'start' : 'middle';
+        const top = i === 0 ? y - 16 : y - 6;
+        return <text key={a.key} x={x} y={top} textAnchor={anchor}><tspan className="lbl" x={x}>{a.label.split(' ')[0]}</tspan><tspan className="val" x={x} dy="15">{a.score}</tspan></text>;
+      })}
     </svg>
   );
 }
 
+/** PAX's words, typed out once. */
+function Typed({ text }) {
+  const [n, setN] = useState(() => (prefersReducedMotion() ? text.length : 0));
+  useEffect(() => {
+    if (n >= text.length) return undefined;
+    const t = setTimeout(() => setN((v) => Math.min(text.length, v + 2)), 18);
+    return () => clearTimeout(t);
+  }, [n, text]);
+  return <>{text.slice(0, n)}<span className="lg-caret" aria-hidden="true" style={{ opacity: n < text.length ? 1 : 0 }} /></>;
+}
+
 export function BusinessCheck() {
-  const [i, setI] = useState(-1); // -1: intro; CHECK_QUESTIONS.length: result
+  const [step, setStep] = useState('intro'); // intro | business | team | swipe | result
+  const [i, setI] = useState(0);
+  const [profile, setProfile] = useState({ business: null, team: null });
   const [answers, setAnswers] = useState({});
-  const done = i >= CHECK_QUESTIONS.length;
-  const result = useMemo(() => (done ? scoreCheck(answers) : null), [done, answers]);
-  const answer = (a) => { setAnswers((v) => ({ ...v, [CHECK_QUESTIONS[i].id]: a })); setI(i + 1); };
-  const next = () => {
-    try { sessionStorage.setItem(CHECK_KEY, JSON.stringify({ answers, services: result.services })); } catch { /* private mode */ }
+  const result = useMemo(() => (step === 'result' ? scoreCheck(answers) : null), [step, answers]);
+  const shown = useTween(result?.score || 0, !!result);
+  const biz = BUSINESS_TYPES[profile.business] || BUSINESS_TYPES.other;
+  const total = CHECK_QUESTIONS.length;
+  const answer = (a) => {
+    setAnswers((v) => ({ ...v, [CHECK_QUESTIONS[i].id]: a }));
+    if (i + 1 >= total) { setStep('result'); window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); } else setI(i + 1);
+  };
+  const press = (a) => document.getElementById('lg-active-card')?.dispatchEvent(new Event(`lg:${a}`));
+  const toPlan = () => {
+    try { sessionStorage.setItem(CHECK_KEY, JSON.stringify({ answers, services: result.services, ...profile })); } catch { /* private mode */ }
     navigate('/start-project');
   };
 
-  if (i < 0) {
+  if (step === 'intro') {
     return (
-      <Shell kicker="Free · 2 minutes" title="Business Check" lede="Ten quick yes-or-no questions about your brand, website, content, marketing and automation. You get a score, the gaps holding you back, and what to fix first.">
+      <Shell kicker="Free · 2 minutes" title="Business Check" lede="A quick health check of your brand, website, content, marketing and automation. You get a score, a diagnosis from PAX, your top three fixes and a simple 4-week plan.">
         <div className="lg-panel lg-intro">
-          <ul className="lg-areas">{Object.values(CHECK_AREAS).map((a) => <li key={a}><Ico n="check" size={16} />{a}</li>)}</ul>
-          <button type="button" className="btn btn-primary" onClick={() => setI(0)}>Start the check <span className="arr">→</span></button>
-          <small className="lg-note">No sign-up needed to see your score.</small>
+          <div className="lg-intro-art" aria-hidden="true">
+            {Object.entries(AREA_STYLE).map(([k, s], n) => <span key={k} style={{ '--c': s.c, '--n': n }}><Ico n={s.icon} size={26} /></span>)}
+          </div>
+          <ul className="lg-areas">{Object.entries(CHECK_AREAS).map(([k, a]) => <li key={k}><i style={{ background: AREA_STYLE[k].c }} />{a}</li>)}</ul>
+          <button type="button" className="btn btn-primary" onClick={() => setStep('business')}>Start the check <span className="arr">→</span></button>
+          <small className="lg-note">12 quick taps. No sign-up needed to see your results.</small>
         </div>
       </Shell>
     );
   }
 
-  if (!done) {
+  if (step === 'business' || step === 'team') {
+    const isBiz = step === 'business';
+    return (
+      <Shell kicker="Business Check · about you" title={isBiz ? 'What kind of business?' : 'How big is the team?'}>
+        <div className="lg-panel lg-wizard">
+          <div className="lg-progress" aria-hidden="true"><span style={{ width: isBiz ? '3%' : '8%' }} /></div>
+          <div key={step} className="lg-step">
+            {isBiz ? (
+              <div className="lg-choices tiles three">
+                {Object.entries(BUSINESS_TYPES).map(([k, b]) => <Choice key={k} icon={b.icon} on={profile.business === k} onClick={() => { buzz(); setProfile((p) => ({ ...p, business: k })); setStep('team'); }}>{b.label}</Choice>)}
+              </div>
+            ) : (
+              <div className="lg-choices two">
+                {Object.entries(TEAM_SIZES).map(([k, l]) => <Choice key={k} on={profile.team === k} onClick={() => { buzz(); setProfile((p) => ({ ...p, team: k })); setI(0); setStep('swipe'); }}>{l}</Choice>)}
+              </div>
+            )}
+            <div className="lg-nav"><button type="button" className="lg-text-btn" onClick={() => setStep(isBiz ? 'intro' : 'business')}><Ico n="back" size={16} /> Back</button></div>
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (step === 'swipe') {
     const q = CHECK_QUESTIONS[i], peek = CHECK_QUESTIONS[i + 1];
     return (
-      <Shell kicker="Business Check" title="Is this true for you?">
+      <Shell kicker={`Business Check · your ${biz.noun}`} title="Is this true for you?">
         <div className="lg-deck-wrap">
-          <div className="lg-progress" aria-hidden="true"><span style={{ width: `${(i / CHECK_QUESTIONS.length) * 100}%` }} /></div>
+          <div className="lg-dots" aria-hidden="true">{CHECK_QUESTIONS.map((x, n) => <i key={x.id} className={n < i ? `done ${answers[x.id]}` : n === i ? 'now' : ''} style={{ '--c': AREA_STYLE[x.area].c }} />)}</div>
           <div className="lg-deck">
-            {peek && <div className="lg-card peek" aria-hidden="true"><span className="mono lg-card-area">{CHECK_AREAS[peek.area]}</span><p className="lg-card-q">{peek.q}</p></div>}
-            <SwipeCard key={q.id} q={q} n={i + 1} total={CHECK_QUESTIONS.length} onAnswer={answer} />
+            {peek && <div className="lg-card peek" aria-hidden="true" style={{ '--c': AREA_STYLE[peek.area].c }}><span className="lg-card-area"><i style={{ background: AREA_STYLE[peek.area].c }} />{CHECK_AREAS[peek.area]}</span><p className="lg-card-q">{questionText(peek, profile.business)}</p></div>}
+            <SwipeCard key={q.id} q={q} text={questionText(q, profile.business)} n={i + 1} total={total} onAnswer={answer} />
           </div>
           <div className="lg-swipe-btns">
-            <button type="button" className="lg-round no" onClick={() => answer('no')} aria-label="No"><Ico n="x" size={26} /></button>
-            <button type="button" className="lg-round unsure" onClick={() => answer('unsure')} aria-label="Not sure"><Ico n="q" size={22} /></button>
-            <button type="button" className="lg-round yes" onClick={() => answer('yes')} aria-label="Yes"><Ico n="check" size={26} /></button>
+            <button type="button" className="lg-round no" onClick={() => press('no')} aria-label="Not true"><Ico n="x" size={26} /></button>
+            <button type="button" className="lg-round unsure" onClick={() => press('unsure')} aria-label="Not sure"><Ico n="q" size={22} /></button>
+            <button type="button" className="lg-round yes" onClick={() => press('yes')} aria-label="True"><Ico n="check" size={26} /></button>
           </div>
-          <div className="lg-swipe-labels" aria-hidden="true"><span>No</span><span>Not sure</span><span>Yes</span></div>
-          {i > 0 && <button type="button" className="lg-text-btn" onClick={() => setI(i - 1)}><Ico n="back" size={16} /> Previous question</button>}
+          <div className="lg-swipe-labels" aria-hidden="true"><span>Not true</span><span>Not sure</span><span>True</span></div>
+          <button type="button" className="lg-text-btn" onClick={() => (i > 0 ? setI(i - 1) : setStep('team'))}><Ico n="back" size={16} /> Previous</button>
         </div>
       </Shell>
     );
   }
 
+  const strong = [...result.areas].sort((a, b) => b.score - a.score)[0];
+  const top = result.fixes.slice(0, 3);
+  const plan = [...top.map((q) => ({ title: q.label, text: q.tip, area: q.area })),
+    result.fixes[3] ? { title: result.fixes[3].label, text: result.fixes[3].tip, area: result.fixes[3].area } : { title: 'Check your progress', text: 'Take this check again and compare your new score.', area: strong.key }].slice(0, 4);
+  const said = top.length
+    ? `Your ${biz.noun} is strongest in ${strong.label.toLowerCase()}. The biggest opportunity right now: ${top[0].label.toLowerCase()}. ${top[0].why} Here are your top fixes, with something free you can do this week for each.`
+    : `Your ${biz.noun} ticks every box on this check. The next step is scaling what already works: more reach, more automation and better numbers.`;
+  const share = `My Paralox Business Check: ${result.score}/100 (${result.status.label}). Top fixes: ${top.map((q) => q.label).join(', ') || 'none'}. I'd like to talk about it.`;
+
   return (
-    <Shell kicker="Your Business Check" title={`${result.status.label}`} lede={result.status.text}>
+    <Shell kicker={`Your Business Check · ${biz.label}`} title={result.status.label} lede={result.status.text}>
       <div className="lg-result">
         <div className="lg-panel lg-score">
-          <div className="lg-score-ring"><ScoreRing score={result.score} /><b>{result.score}<small>/100</small></b></div>
-          <ul className="lg-bars">
-            {result.areas.map((a) => (
-              <li key={a.key}><span>{a.label}</span><i><em style={{ width: `${a.score}%` }} className={a.score >= 75 ? 'good' : a.score >= 45 ? 'mid' : 'low'} /></i><b>{a.score}</b></li>
-            ))}
-          </ul>
+          <ScoreRing score={result.score} shown={shown} />
+          <Radar areas={result.areas} run />
         </div>
-        <div className="lg-panel">
-          <h2 className="lg-h2">What's holding you back</h2>
-          {result.gaps.length ? (
-            <ul className="lg-gaps">{result.gaps.map((q) => <li key={q.id}><span className={answers[q.id]}>{answers[q.id] === 'no' ? 'Missing' : 'Unsure'}</span>{q.q}</li>)}</ul>
-          ) : <p className="lg-muted">No gaps found. Let's talk about scaling what already works.</p>}
-          {result.services.length > 0 && <>
-            <h2 className="lg-h2">What to fix first</h2>
-            <div className="lg-recs">{result.services.map((k) => <span key={k} className="lg-rec"><Ico n={SERVICES[k].icon} size={18} />{SERVICES[k].label}</span>)}</div>
-          </>}
-          <div className="lg-cta">
-            <button type="button" className="btn btn-primary" onClick={next}>Get my free plan <span className="arr">→</span></button>
-            <small className="lg-note">A few taps about your goals and budget. We reply within one working day.</small>
+        <div className="lg-panel lg-pax">
+          <img src="/brand/pax-button.webp" alt="" width="56" height="56" />
+          <div>
+            <span className="mono">PAX · your diagnosis</span>
+            <p><Typed text={said} /></p>
           </div>
-          <button type="button" className="lg-text-btn" onClick={() => { setAnswers({}); setI(0); }}>Take the check again</button>
+        </div>
+
+        {result.strengths.length > 0 && (
+          <div className="lg-panel lg-wide">
+            <h2 className="lg-h2">What you’re doing well</h2>
+            <div className="lg-recs">{result.strengths.map((q) => <span key={q.id} className="lg-strength" style={{ '--c': AREA_STYLE[q.area].c }}><Ico n="check" size={16} />{q.label}</span>)}</div>
+          </div>
+        )}
+
+        {top.length > 0 && (
+          <div className="lg-wide">
+            <h2 className="lg-h2 lg-h2-out">Your top {top.length === 1 ? 'fix' : `${top.length} fixes`}</h2>
+            <div className="lg-fixes">
+              {top.map((q, n) => (
+                <article key={q.id} className="lg-fix" style={{ '--c': AREA_STYLE[q.area].c, '--n': n }}>
+                  <span className="lg-fix-art" aria-hidden="true"><Ico n={AREA_STYLE[q.area].icon} size={90} /></span>
+                  <span className="lg-fix-top"><b>{n + 1}</b><span>{CHECK_AREAS[q.area]}</span><em className={answers[q.id]}>{answers[q.id] === 'no' ? 'Missing' : 'Unsure'}</em></span>
+                  <h3>{q.label}</h3>
+                  <p className="lg-fix-why">{q.why}</p>
+                  <div className="lg-fix-box free"><span className="mono">Free fix this week</span><p>{q.tip}</p></div>
+                  <div className="lg-fix-box"><span className="mono">How Paralox does it</span><p>{q.paralox}</p><span className="lg-fix-svc"><Ico n={SERVICES[q.fix].icon} size={15} />{SERVICES[q.fix].label}</span></div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="lg-panel lg-wide">
+          <h2 className="lg-h2">Your 4-week plan</h2>
+          <ol className="lg-plan">
+            {plan.map((w, n) => (
+              <li key={w.title} style={{ '--c': AREA_STYLE[w.area].c }}>
+                <span className="lg-plan-wk mono">Week {n + 1}</span>
+                <b>{w.title}</b>
+                <p>{w.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="lg-panel lg-wide lg-final">
+          <div>
+            <h2 className="lg-h2">Want us to fix these for you?</h2>
+            <p className="lg-muted">Tell us your goals and budget in a few taps, and we’ll come back within one working day with a plan and prices for your {biz.noun}.</p>
+          </div>
+          <div className="lg-final-btns">
+            <button type="button" className="btn btn-primary" onClick={toPlan}>Get my free plan <span className="arr">→</span></button>
+            <a className="lg-text-btn" href={`${CONTACT.whatsapp}?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener">Discuss my results on WhatsApp ↗</a>
+            <button type="button" className="lg-text-btn" onClick={() => { setAnswers({}); setI(0); setStep('swipe'); }}>Take the check again</button>
+          </div>
         </div>
       </div>
     </Shell>
@@ -192,6 +357,7 @@ function Choice({ on, onClick, children, icon, sub, multi }) {
 
 export function StartProject() {
   const [check, setCheck] = useState(null);
+  const [profile, setProfile] = useState({ business: null, team: null });
   const [a, setA] = useState({ country: '', currency: 'LKR', services: [], timeline: '', challenges: [] });
   const [step, setStep] = useState(0);
   const [c, setC] = useState({ name: '', phone: '', email: '', company: '', note: '', company_website: '' });
@@ -205,6 +371,7 @@ export function StartProject() {
       const saved = JSON.parse(sessionStorage.getItem(CHECK_KEY) || 'null');
       if (saved?.answers) {
         setCheck(saved.answers);
+        setProfile({ business: saved.business || null, team: saved.team || null });
         setA((v) => ({ ...v, services: (saved.services || []).filter((k) => SERVICES[k]).map((key) => ({ key, purpose: [], type: null, budget: null })) }));
       }
     } catch { /* ignore */ }
@@ -236,7 +403,7 @@ export function StartProject() {
         body: JSON.stringify({
           source: check ? 'check' : 'enquiry', name: c.name, phone: c.phone, email: c.email, company: c.company, message: c.note,
           company_website: c.company_website, page: window.location.pathname,
-          answers: { ...a, check },
+          answers: { ...a, check, ...profile },
         }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
