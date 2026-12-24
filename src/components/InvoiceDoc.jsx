@@ -53,9 +53,11 @@ export default function InvoiceDoc({ inv, client, company = {}, bank = '', fallb
           {client.logo && <img className="iv-client-logo" src={client.logo} alt="" />}
           <b>{client.company || client.name}</b>
           {billTo.map((l) => <p key={l}>{l}</p>)}
+          {inv.brand && <p className="iv-brand-line"><span>Client:</span> {inv.brand}</p>}
         </div>
         <dl className="iv-dates">
           {inv.issueDate && <div><dt>Invoice Date :</dt><dd>{date(inv.issueDate)}</dd></div>}
+          {inv.po && <div><dt>PO Number :</dt><dd>{inv.po}</dd></div>}
           {doc.period && <div><dt>Billing Period :</dt><dd>{doc.period}</dd></div>}
           {doc.terms && <div><dt>Terms :</dt><dd>{doc.terms}</dd></div>}
           {inv.dueDate && <div><dt>Due Date :</dt><dd>{date(inv.dueDate)}</dd></div>}

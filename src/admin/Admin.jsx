@@ -773,7 +773,7 @@ export default function Admin() {
     ...apps.map((a) => ({ to: `/admin/applications/${a.id}`, kind: 'Applicant', icon: 'inbox', title: a.fullName, sub: `${a.position} · ${a.email}` })),
     ...leads.map((l) => ({ to: `/admin/leads/${l.id}`, kind: 'Lead', icon: 'star', title: l.name, sub: [l.company, l.email].filter(Boolean).join(' · ') })),
     ...(billingData.d?.clients || []).map((c) => ({ to: `/admin/invoices/${c.id}`, kind: 'Billing client', icon: 'file', title: c.company || c.name, sub: [c.company ? c.name : '', c.email].filter(Boolean).join(' · ') })),
-    ...(billingData.d?.invoices || []).map((i) => ({ to: `/admin/invoices/${i.clientId}`, kind: 'Invoice', icon: 'file', title: i.number, sub: i.title })),
+    ...(billingData.d?.invoices || []).map((i) => ({ to: `/admin/invoices/${i.clientId}`, kind: 'Invoice', icon: 'file', title: i.number, sub: [i.brand, i.title, i.po && `PO ${i.po}`].filter(Boolean).join(' · ') })),
   ], [rows, apps, leads, billingData.d]);
 
   if (offline === 'signin') {

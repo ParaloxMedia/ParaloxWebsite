@@ -129,6 +129,26 @@
 .py-paid .py-text-btn{justify-self:end}
 .py-empty{color:var(--py-ink2);margin-top:32px}
 
+/* Agencies: brand groups and paying several invoices together */
+.py-pick-hint{margin:-6px 0 14px;color:var(--py-ink3);font-size:.86rem}
+.py-group+.py-group{margin-top:26px}
+.py-group-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--py-line)}
+.py-group-head b{font-weight:600;font-size:1.02rem}
+.py-group-head span{color:var(--py-ink2);font-size:.9rem}
+.py-group-head .py-text-btn{margin-left:auto;font-size:.84rem}
+.py-pick{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:2px;cursor:pointer}
+.py-pick input{width:20px;height:20px;accent-color:var(--py-p2);cursor:pointer}
+.py-inv.picked{border-color:rgba(124,58,237,.5);background:#FCFAFF}
+.py-batch{position:sticky;bottom:14px;z-index:5;margin-top:22px;border-radius:16px;background:#fff;border:1px solid rgba(124,58,237,.35);box-shadow:0 18px 40px -16px rgba(59,26,122,.35)}
+.py-batch-bar{display:flex;align-items:center;gap:14px;padding:12px 14px 12px 20px}
+.py-batch-bar>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.py-batch-bar b{font-weight:600}
+.py-batch-bar small{color:var(--py-ink2);font-size:.88rem}
+.py-batch-bar .btn{height:46px;padding:0 20px;font-size:.82rem}
+.py-batch.open{position:static;padding:22px 24px;box-shadow:0 0 0 4px rgba(124,58,237,.07)}
+.py-batch.open h3{margin:0;font-size:1.1rem;font-weight:600}
+.py-batch.open .py-pay{margin-top:16px}
+
 /* Footer inside the sheet */
 .py-foot{background:none;margin-top:44px;padding:24px 0 0;border-top:1px solid var(--py-line);color:var(--py-ink2);font-size:.92rem}
 .py-foot p{margin:0}
@@ -170,6 +190,9 @@
   .py-fields{grid-template-columns:1fr}
   .py-actions .btn{width:100%;justify-content:center}
   .py-actions .py-text-btn{margin:0 auto}
+  .py-batch-bar{flex-wrap:wrap;padding:12px 14px}
+  .py-batch-bar .btn{flex:1 0 100%;justify-content:center}
+  .py-batch.open{padding:18px 16px}
   .py-paid{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 2px}
   .py-paid .py-status{grid-row:2;justify-self:start}
   .py-paid-amt{grid-row:1;grid-column:2}

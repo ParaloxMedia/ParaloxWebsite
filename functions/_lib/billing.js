@@ -108,8 +108,13 @@ export const shapeInvoice = (r) => ({
   id: r.id, clientId: r.client_id, createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
   number: r.number, title: r.title, currency: r.currency, amount: r.amount, issueDate: r.issue_date, dueDate: r.due_date,
   status: r.status, paidAt: r.paid_at, paidMethod: r.paid_method, paidAmount: r.paid_amount, fee: r.fee,
-  transferRef: r.transfer_ref, pdfName: r.pdf_key ? (r.pdf_name || 'invoice.pdf') : null, notes: r.notes, doc: docOf(r),
+  transferRef: r.transfer_ref, pdfName: r.pdf_key ? (r.pdf_name || 'invoice.pdf') : null, notes: r.notes, doc: docOf(r), ...tagsOf(r),
 });
+
+/** The brand (an agency's end client) and the client's PO number, kept in the invoice's data. */
+export function tagsOf(r) {
+  try { const d = JSON.parse(r.data || '{}'); return { brand: d.brand || '', po: d.po || '', transferBatch: Array.isArray(d.transferBatch) ? d.transferBatch : null }; } catch { return { brand: '', po: '', transferBatch: null }; }
+}
 
 /** The invoice's printable content (line items, period, terms, note to client), or null for amount-only invoices. */
 export function docOf(r) {
@@ -122,7 +127,7 @@ export const publicInvoice = (r, settings, cardOk) => {
   return {
     id: r.id, number: r.number, title: r.title, currency: r.currency, amount: r.amount, issueDate: r.issue_date, dueDate: r.due_date,
     status: r.status, paidAt: r.paid_at, paidMethod: r.paid_method, paidAmount: r.paid_amount, transferRef: r.transfer_ref,
-    pdf: !!r.pdf_key, doc: docOf(r), card: cardOk && (r.currency === 'LKR' || settings.cardUsd), cardFee: t.fee, cardTotal: t.total,
+    pdf: !!r.pdf_key, doc: docOf(r), ...tagsOf(r), card: cardOk && (r.currency === 'LKR' || settings.cardUsd), cardFee: t.fee, cardTotal: t.total,
   };
 };
 
@@ -209,6 +214,11 @@ export function cleanInvoice(body, { partial = false } = {}) {
     if (!(total > 0)) return { error: bad('The invoice total must be more than 0') };
     f.amount = total;
     f.doc = { items, period: String(body.period ?? '').trim().slice(0, 60), terms: String(body.terms ?? '').trim().slice(0, 40), note: String(body.note ?? '').trim().slice(0, 1000) };
+  }
+  for (const [k, max] of [['brand', 120], ['po', 80]]) {
+    if (body[k] === undefined) continue;
+    if (body[k] !== null && typeof body[k] !== 'string') return { error: bad(`${k} must be text`) };
+    (f.tags ||= {})[k] = String(body[k] ?? '').trim().replace(/\s+/g, ' ').slice(0, max);
   }
   if (f.number === '') return { error: bad('Invoice number is required') };
   if (!partial && (!f.number || f.amount === undefined)) return { error: bad('Invoice number and amount are required') };

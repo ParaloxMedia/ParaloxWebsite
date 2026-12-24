@@ -8,6 +8,8 @@ import '../styles/pay.css';
 
 const money = (cur, v) => `${cur} ${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const date = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+/** "PO 4500123", without doubling a PO the client already wrote as "PO-…". */
+const poLabel = (po) => (/^p\.?o\b/i.test(po) ? po : `PO ${po}`);
 const today = () => new Date().toISOString().slice(0, 10);
 const COUNTRIES = { LKA: 'Sri Lanka', ARE: 'United Arab Emirates', AUS: 'Australia', CAN: 'Canada', GBR: 'United Kingdom', IND: 'India', MDV: 'Maldives', QAT: 'Qatar', SAU: 'Saudi Arabia', SGP: 'Singapore', USA: 'United States' };
 const sumBy = (list, pick) => {
@@ -97,19 +99,25 @@ function CardPay({ token, inv, client, feePercent, onDone }) {
   );
 }
 
-function TransferPay({ token, inv, bank, onDone, onReported }) {
+function TransferPay({ token, invs, bank, onDone, onReported }) {
   const [ref, setRef] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
-  const copy = async () => { try { await navigator.clipboard.writeText(`${bank}\nReference: ${inv.number}`); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ } };
+  const many = invs.length > 1;
+  const reference = invs.map((i) => i.number).join(', ');
+  const total = sumBy(invs, (i) => i.amount);
+  const copy = async () => { try { await navigator.clipboard.writeText(`${bank}\nReference: ${reference}\nAmount: ${total.join(' + ')}`); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ } };
   const send = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true);
-    try { await call(`${token}/transfer`, { invoiceId: inv.id, reference: ref }); onReported(); } catch (x) { setErr(x.message); setBusy(false); }
+    try { await call(`${token}/transfer`, { invoiceIds: invs.map((i) => i.id), reference: ref }); onReported(); } catch (x) { setErr(x.message); setBusy(false); }
   };
   return (
     <form className="py-pay" onSubmit={send}>
-      <dl className="py-sum"><div className="total"><dt>Amount to transfer</dt><dd>{money(inv.currency, inv.amount)}</dd></div></dl>
+      <dl className="py-sum">
+        {many && invs.map((i) => <div key={i.id}><dt>{i.number}{i.brand ? ` · ${i.brand}` : ''}</dt><dd>{money(i.currency, i.amount)}</dd></div>)}
+        <div className="total"><dt>{many ? `Total for ${invs.length} invoices` : 'Amount to transfer'}</dt><dd>{total.join(' + ')}</dd></div>
+      </dl>
       {bank ? (
         <div className="py-bank">
           <dl className="py-bank-rows">
@@ -118,7 +126,7 @@ function TransferPay({ token, inv, bank, onDone, onReported }) {
               return m ? <div key={n}><dt>{m[1]}</dt><dd>{m[2]}</dd></div> : <div key={n} className="plain"><dd>{l}</dd></div>;
             })}
           </dl>
-          <p className="py-bank-ref">Use <b>{inv.number}</b> as the payment reference.</p>
+          <p className="py-bank-ref">Use <b>{reference}</b> as the payment reference.</p>
           <button type="button" className="py-text-btn" onClick={copy}><Ico n="copy" size={15} /> {copied ? 'Copied' : 'Copy bank details'}</button>
         </div>
       ) : (
@@ -129,26 +137,28 @@ function TransferPay({ token, inv, bank, onDone, onReported }) {
       </label>
       {err && <p className="py-err" role="alert">{err}</p>}
       <div className="py-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy || !ref.trim()}><Ico n="check" /> {busy ? 'Sending…' : 'I’ve made the transfer'}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy || !ref.trim()}><Ico n="check" /> {busy ? 'Sending…' : many ? `I’ve paid these ${invs.length}` : 'I’ve made the transfer'}</button>
         <button type="button" className="py-text-btn" onClick={onDone}>Cancel</button>
       </div>
     </form>
   );
 }
 
-function Invoice({ inv, token, data, open, setOpen, reload }) {
+function Invoice({ inv, token, data, open, setOpen, reload, selectable, selected, onSelect }) {
   const late = inv.status === 'due' && inv.dueDate && inv.dueDate < today();
   const status = inv.status === 'checking' ? ['checking', 'Being checked'] : late ? ['late', 'Overdue'] : ['due', 'To pay'];
   const view = inv.doc ? { href: `/pay/${token}/invoice/${inv.id}` } : inv.pdf ? { href: `/api/pay/${token}/pdf/${inv.id}`, target: '_blank', rel: 'noopener noreferrer' } : null;
   return (
-    <li id={`inv-${inv.id}`} className={`py-inv${open ? ' open' : ''}`}>
+    <li id={`inv-${inv.id}`} className={`py-inv${open ? ' open' : ''}${selected ? ' picked' : ''}`}>
       <div className="py-inv-head">
         <div className="py-inv-info">
-          <p className="py-inv-top"><span className="py-inv-no mono">{inv.number}</span><span className={`py-status ${status[0]}`}>{status[1]}</span></p>
+          <p className="py-inv-top">
+            {selectable && <label className="py-pick" title="Select to pay together"><input type="checkbox" checked={selected} onChange={(e) => onSelect(e.target.checked)} aria-label={`Select ${inv.number} to pay together`} /></label>}<span className="py-inv-no mono">{inv.number}</span><span className={`py-status ${status[0]}`}>{status[1]}</span></p>
           <h3>{inv.title || 'Invoice'}</h3>
           <p className="py-inv-meta">
             {inv.issueDate && <span>Issued {date(inv.issueDate)}</span>}
             {inv.dueDate && <span className={late ? 'late' : ''}>Due {date(inv.dueDate)}</span>}
+            {inv.po && <span>{poLabel(inv.po)}</span>}
           </p>
         </div>
         <div className="py-inv-amt">
@@ -170,7 +180,7 @@ function Invoice({ inv, token, data, open, setOpen, reload }) {
         </div>
       )}
       {open?.mode === 'card' && <CardPay token={token} inv={inv} client={data.client} feePercent={data.feePercent} onDone={() => setOpen(null)} />}
-      {open?.mode === 'transfer' && <TransferPay token={token} inv={inv} bank={data.bank} onDone={() => setOpen(null)} onReported={() => { setOpen(null); reload(); }} />}
+      {open?.mode === 'transfer' && <TransferPay token={token} invs={[inv]} bank={data.bank} onDone={() => setOpen(null)} onReported={() => { setOpen(null); reload(); }} />}
     </li>
   );
 }
@@ -181,7 +191,7 @@ function PaidRow({ inv, token }) {
   const label = inv.status === 'paid' ? `Paid ${date(inv.paidAt)}` : 'Refunded';
   return (
     <li className="py-paid">
-      <span className="py-paid-main"><span className="mono">{inv.number}</span><b>{inv.title || 'Invoice'}</b></span>
+      <span className="py-paid-main"><span className="mono">{inv.number}{inv.brand ? ` · ${inv.brand}` : ''}</span><b>{inv.title || 'Invoice'}</b></span>
       <span className={`py-status ${inv.status === 'paid' ? 'paid' : 'muted'}`}>{inv.status === 'paid' && <Ico n="check" size={13} />} {label}</span>
       <span className="py-paid-amt">{money(inv.currency, inv.status === 'paid' && inv.paidAmount ? inv.paidAmount : inv.amount)}</span>
       {view ? <a className="py-text-btn" {...view} aria-label={`View invoice ${inv.number}`}><Ico n="file" size={15} /> View</a> : <span />}
@@ -192,6 +202,8 @@ function PaidRow({ inv, token }) {
 export default function Pay({ token }) {
   const [state, setState] = useState({ status: 'loading' });
   const [open, setOpen] = useState(null);
+  const [sel, setSel] = useState([]); // invoice ids picked to pay together by transfer
+  const [batch, setBatch] = useState(false);
   const [returned] = useState(() => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('paid') : null));
   const [wantPay] = useState(() => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('pay') : null));
   const polls = useRef(0);
@@ -240,6 +252,15 @@ export default function Pay({ token }) {
   const outstanding = sumBy(toPay, (i) => i.amount);
   const nextDue = toPay.map((i) => i.dueDate).filter(Boolean).sort()[0];
   const co = data.company || {};
+  // Agencies: group what's to pay by brand when invoices carry one.
+  const byBrand = dueList.some((i) => i.brand);
+  const groups = byBrand ? Object.entries(dueList.reduce((g, i) => { (g[i.brand || ''] ||= []).push(i); return g; }, {})).sort(([a], [b]) => (a ? (b ? a.localeCompare(b) : -1) : 1)) : [['', dueList]];
+  const canPick = toPay.length > 1;
+  const picked = toPay.filter((i) => sel.includes(i.id));
+  const pick = (id, on) => { setSel((v) => (on ? [...new Set([...v, id])] : v.filter((x) => x !== id))); setBatch(false); };
+  const mixed = new Set(picked.map((i) => i.currency)).size > 1;
+  const renderInv = (i) => <Invoice key={i.id} inv={i} token={token} data={data} open={open?.id === i.id ? open : null} setOpen={(o) => { setOpen(o); setBatch(false); }} reload={load}
+    selectable={canPick && i.status === 'due'} selected={sel.includes(i.id)} onSelect={(on) => pick(i.id, on)} />;
   return (
     <section className="py">
       <div className="py-glow" aria-hidden="true" />
@@ -284,9 +305,41 @@ export default function Pay({ token }) {
           {dueList.length > 0 && (
             <section className="py-section">
               <h2 className="py-h2">To pay <span>{dueList.length}</span></h2>
-              <ul className="py-list">{dueList.map((i) => <Invoice key={i.id} inv={i} token={token} data={data} open={open?.id === i.id ? open : null} setOpen={setOpen} reload={load} />)}</ul>
+              {canPick && <p className="py-pick-hint">Paying several in one bank transfer? Tick them and pay together.</p>}
+              {groups.map(([b, list]) => {
+                const due = list.filter((i) => i.status === 'due');
+                return (
+                  <div className="py-group" key={b || 'none'}>
+                    {byBrand && (
+                      <div className="py-group-head">
+                        <b>{b || 'Other'}</b>
+                        <span>{sumBy(due, (i) => i.amount).join(' + ') || 'Being checked'}</span>
+                        {canPick && due.length > 1 && <button type="button" className="py-text-btn" onClick={() => { const all = due.every((i) => sel.includes(i.id)); due.forEach((i) => pick(i.id, !all)); }}>{due.every((i) => sel.includes(i.id)) ? 'Unselect' : 'Select all'}</button>}
+                      </div>
+                    )}
+                    <ul className="py-list">{list.map(renderInv)}</ul>
+                  </div>
+                );
+              })}
             </section>
           )}
+          {picked.length > 0 && (
+            <div className={`py-batch${batch ? ' open' : ''}`} id="py-batch">
+              {batch ? (
+                <>
+                  <h3>Pay {picked.length} invoices in one transfer</h3>
+                  <TransferPay token={token} invs={picked} bank={data.bank} onDone={() => setBatch(false)} onReported={() => { setBatch(false); setSel([]); load(); }} />
+                </>
+              ) : (
+                <div className="py-batch-bar">
+                  <span><b>{picked.length} selected</b><small>{sumBy(picked, (i) => i.amount).join(' + ')}</small></span>
+                  <button type="button" className="py-text-btn" onClick={() => setSel([])}>Clear</button>
+                  <button type="button" className="btn btn-primary" disabled={mixed} title={mixed ? 'Pick invoices in one currency' : ''} onClick={() => { setOpen(null); setBatch(true); setTimeout(() => document.getElementById('py-batch')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}><Ico n="bank" /> Pay together</button>
+                </div>
+              )}
+            </div>
+          )}
+
           {doneList.length > 0 && (
             <section className="py-section">
               <h2 className="py-h2">Paid <span>{doneList.length}</span></h2>

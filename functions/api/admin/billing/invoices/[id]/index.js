@@ -34,7 +34,12 @@ export async function onRequestPatch({ request, env, params, data }) {
   const sets = [], vals = [];
   for (const c of COLS) if (f[c] !== undefined) { sets.push(`${c} = ?`); vals.push(f[c]); }
   if (f.status === 'due') { sets.push('fee = ?'); vals.push(null); }
-  if (f.doc) { const d = JSON.parse(inv.data || '{}'); d.doc = f.doc; sets.push('data = ?'); vals.push(JSON.stringify(d)); }
+  if (f.doc || f.tags) {
+    const d = JSON.parse(inv.data || '{}');
+    if (f.doc) d.doc = f.doc;
+    for (const [k, v] of Object.entries(f.tags || {})) { if (v) d[k] = v; else delete d[k]; }
+    sets.push('data = ?'); vals.push(JSON.stringify(d));
+  }
   if (!sets.length) return bad('Nothing to change');
   sets.push('updated_at = ?', 'updated_by = ?'); vals.push(now(), data.admin?.email || null);
   await env.DB.prepare(`UPDATE invoices SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, inv.id).run();

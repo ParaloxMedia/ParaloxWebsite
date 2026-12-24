@@ -530,3 +530,9 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-access-add{display:flex!important;gap:10px;margin-top:4px}
 .adm-access-add input{flex:1;min-width:0}
 @media (max-width:560px){.adm-access-add{flex-direction:column}}
+.adm-brand-tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.76rem;font-weight:500;background:#F2F4F7;color:#344054;border:1px solid #EAECF0}
+.adm-brand-filter{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.adm-brand-filter button{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--ink2);font:inherit;font-size:.84rem;cursor:pointer}
+.adm-brand-filter button em{font-style:normal;color:var(--ink3);font-size:.78rem}
+.adm-brand-filter button.on{background:var(--p1);border-color:var(--p3,#C4B5FD);color:var(--p7)}
+.adm-brand-filter button.on em{color:var(--p7)}
