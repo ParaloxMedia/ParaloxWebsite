@@ -569,3 +569,61 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
   .adm-applicant h2{overflow-wrap:anywhere}
   .adm-alert code{word-break:break-all}
 }
+
+/* ---------- Expenses & profit and loss ---------- */
+.adm-exp-toolbar select.adm-btn{width:auto;max-width:200px;padding:0 30px 0 12px}
+.adm-exp-sum{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:12px 20px;border-top:1px solid var(--line);font-size:.9rem;color:var(--ink3)}
+.adm-exp-sum b{color:var(--ink);font-weight:600}
+.adm-nowrap{white-space:nowrap}
+.adm-exp-table td{white-space:normal}
+.adm-exp-table .adm-sub-line{white-space:normal;overflow-wrap:anywhere}
+.adm-exp-table .adm-amt-cell{white-space:nowrap}
+.adm-exp-tag{display:block;margin-top:4px}
+.adm-ok-ic{color:var(--p7)}
+.adm-exp-modal{width:min(640px,100%);display:block}
+.adm-pl-cats{margin-top:4px!important}
+.adm-exp-form{margin-top:4px}
+.adm-exp-file{display:flex;align-items:center;gap:14px;margin:16px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:#FAF9FC}
+.adm-exp-file img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#fff;flex:none}
+.adm-exp-file>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.adm-exp-file b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-exp-file small{color:var(--ink3);font-size:.84rem}
+.adm-exp-pdf{width:64px;height:64px;border-radius:10px;display:grid;place-items:center;background:var(--p1);color:var(--p7);flex:none}
+.adm-choice{display:flex;flex-wrap:wrap;gap:6px;background:#F6F4FA;border:1px solid var(--line);border-radius:12px;padding:4px}
+.adm-choice label{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 12px;border-radius:9px;cursor:pointer;font-size:.92rem;color:var(--ink2);border:1px solid transparent;text-align:center}
+.adm-choice label.on{background:#fff;border-color:var(--line);color:var(--ink);font-weight:500;box-shadow:0 1px 2px rgba(23,19,31,.06)}
+.adm-choice input{position:absolute;opacity:0;pointer-events:none}
+.adm-choice.sm{flex-wrap:nowrap}
+.adm-choice.sm label{min-height:32px;padding:0 14px}
+.adm-exp-payback{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px 14px;border-radius:12px;background:#FAF9FC;border:1px solid var(--line);font-size:.92rem}
+.adm-exp-payback>span{display:inline-flex;align-items:center;gap:6px}
+.adm-modal-foot{display:flex;align-items:center;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.adm-pl-bar{padding:0;margin-bottom:4px}
+.adm-pl-bar select.adm-btn{width:auto;padding:0 30px 0 12px}
+.adm-pl-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.adm-pad{padding:18px 20px 0}
+.adm-pl-table tbody tr.static{cursor:default}
+.adm-pl-table tbody tr.static:hover{background:none}
+.adm-pl-table tr.now td{background:var(--p0)}
+.adm-pl-table td,.adm-pl-table th{white-space:nowrap}
+.adm-pl-table td:not(:first-child),.adm-pl-table th:not(:first-child){text-align:right}
+.adm-pl-table tfoot td{border-top:2px solid var(--line);padding-top:14px;padding-bottom:14px}
+.adm-gain{color:#067647}
+.adm-pl-cats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.adm-pl-cats li>div{display:flex;justify-content:space-between;gap:10px;font-size:.92rem}
+.adm-pl-cats li>div b{font-weight:600;white-space:nowrap}
+.adm-pl-cats i{display:block;height:8px;border-radius:99px;background:var(--p1);margin:6px 0 3px;overflow:hidden}
+.adm-pl-cats em{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--p6),#9F7AEA)}
+.adm-pl-cats small{font-size:.78rem;color:var(--ink3)}
+.adm-pl-note{margin-top:14px}
+@media (max-width:960px){.adm-pl-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .adm-exp-toolbar select.adm-btn{flex:1 1 140px;max-width:none}
+  .adm-modal-foot{flex-wrap:wrap}
+  .adm-modal-foot .grow{display:none}
+  .adm-modal-foot .adm-btn.primary{flex:1 1 100%;order:-1}
+  .adm-modal-foot .adm-btn:not(.primary){flex:1 1 0}
+  .adm-choice label{flex:1 1 100%}
+  .adm-pl-stats .adm-stat.feature{grid-column:1/-1}
+  .adm-pl-table td,.adm-pl-table th{font-size:.84rem;padding-left:10px!important;padding-right:10px!important}
+}

@@ -9,6 +9,7 @@ import { LeadDetail, LeadNew, LeadRules, Leads, LEAD_STAGES } from './Leads';
 import { SERVICES as LEAD_SERVICES } from '../data/leadgen';
 import { Billing, BillingSettings, ClientDetail, ClientNew, useBilling } from './Billing';
 import Access from './Access';
+import { Expenses, ProfitLoss, useExpenses } from './Expenses';
 import './admin.css';
 
 /* ---------- Routing inside /admin ---------- */
@@ -61,9 +62,11 @@ const NAV = [
     { view: 'leads', label: 'Leads', icon: 'star', badge: 'leads' },
     { view: 'lead-rules', label: 'Potential rules', icon: 'settings' },
   ] },
-  { title: 'Billing', need: 'billing', items: [
-    { view: 'invoices', label: 'Invoices', icon: 'file', badge: 'checking' },
-    { view: 'billing-settings', label: 'Payment settings', icon: 'settings' },
+  { title: 'Finance', items: [
+    { view: 'invoices', label: 'Invoices', icon: 'file', badge: 'checking', need: 'billing' },
+    { view: 'expenses', label: 'Expenses', icon: 'receipt' },
+    { view: 'profit-loss', label: 'Profit & loss', icon: 'trend', need: 'billing' },
+    { view: 'billing-settings', label: 'Payment settings', icon: 'settings', need: 'billing' },
   ] },
   { title: 'Content', items: [
     { view: 'works', label: 'Works', icon: 'briefcase' },
@@ -616,7 +619,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
 
 /* ---------- App ---------- */
 
-const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', invoices: 'Invoices', 'billing-settings': 'Payment settings', access: 'Team access', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
+const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', invoices: 'Invoices', 'billing-settings': 'Payment settings', expenses: 'Expenses', 'profit-loss': 'Profit & loss', access: 'Team access', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
 
 export default function Admin() {
   const route = useAdminRoute();
@@ -647,6 +650,7 @@ export default function Admin() {
   const can = { billing: !!me?.billing, owner: !!me?.owner };
   const billingData = useBilling(say, !loading && !offline && can.billing);
   const billing = { ...billingData, say };
+  const expensesData = useExpenses(say, !loading && !offline && (route.view === 'expenses' || (route.view === 'profit-loss' && can.billing)));
 
   const loadPublish = useCallback(() => api('publish').then(setPublish).catch(() => {}), []);
   const load = useCallback(async () => {
@@ -809,7 +813,9 @@ export default function Admin() {
     : route.id ? (lead ? <LeadDetail lead={lead} onSave={saveLead} onDelete={deleteLead} /> : <Empty icon="info" title="Lead not found" />)
     : <Leads leads={leads} onSave={saveLead} offline={readOnly} />;
   else if (view === 'lead-rules') page = <LeadRules rules={leadRules} services={LEAD_SERVICES} onSave={saveRules} offline={readOnly} />;
-  else if ((view === 'invoices' || view === 'billing-settings') && !can.billing && !readOnly) page = <Empty icon="info" title="Billing is limited">You don’t have access to invoices. Ask a main admin to add you in Team access.</Empty>;
+  else if ((view === 'invoices' || view === 'billing-settings' || view === 'profit-loss') && !can.billing && !readOnly) page = <Empty icon="info" title="Billing is limited">You don’t have access to invoices. Ask a main admin to add you in Team access.</Empty>;
+  else if (view === 'expenses') page = <Expenses expenses={expensesData} me={me} offline={readOnly} />;
+  else if (view === 'profit-loss') page = <ProfitLoss expenses={expensesData} billing={billingData} />;
   else if (view === 'access') page = <Access me={me} say={say} offline={readOnly} />;
   else if (view === 'invoices') page = route.id === 'new' ? <ClientNew billing={billing} offline={readOnly} />
     : route.id ? <ClientDetail billing={billing} id={route.id} offline={readOnly} />

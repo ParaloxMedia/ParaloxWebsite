@@ -92,7 +92,7 @@ Merge the `paraloxcms` branch into the production branch, or deploy it. Then ope
 
 Each billing client gets one private link, `paraloxmedia.com/pay/<token>`, that lists their
 invoices. They pay by card through PAYable (the digital service charge in Payment settings,
-3% by default, is added) or by bank transfer. Card payments mark themselves paid when
+3.3% by default, is added) or by bank transfer. Card payments mark themselves paid when
 PAYable's notice reaches `/api/payable-notify`; transfers show "Check transfer" until you
 confirm them on the client's page.
 
@@ -108,6 +108,18 @@ confirm them on the client's page.
 4. In the PAYable portal, the token must be generated for the domain `paraloxmedia.com`.
 
 Replacing a client's link (client page → Replace link) makes the old one stop working.
+
+## Expenses and profit & loss (Paralox Hub → Finance)
+
+Everyone signed in to the Hub can add expenses with the bill (photo or PDF, up to 10 MB); each
+records who added it. People see the expenses they added. Main admins (`OWNER_EMAILS`) and
+people with billing access (Team access) see everyone's, mark personal payments as paid back,
+and see Profit & loss: invoices marked paid (by the month they were paid, without the card
+service charge) minus expenses (by the date on the bill).
+
+One-time: add the expenses table with
+`npx wrangler d1 migrations apply paralox-cms --remote` (migration `0006_expenses.sql`).
+Bills are stored in the database with invoice PDFs.
 
 ## Builds
 

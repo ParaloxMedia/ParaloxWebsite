@@ -17,7 +17,7 @@ export const COUNTRIES = { LKA: 'Sri Lanka', ARE: 'United Arab Emirates', AUS: '
 
 const COMPANY_FIELDS = { legal: 200, address: 300, email: 200, phone: 60, web: 120 };
 export const DEFAULT_SETTINGS = {
-  feePercent: 3, cardUsd: false, bank: { media: '' },
+  feePercent: 3.3, cardUsd: false, bank: { media: '' },
   // The "from" block on invoices.
   company: {
     media: { legal: 'Paralox Media (Pvt) Ltd', address: '14 Sir Baron Jayathilake Mawatha, Colombo 00100', email: 'info@paraloxmedia.com', phone: '+94 75 032 8833', web: 'paraloxmedia.com' },
@@ -233,12 +233,12 @@ const PART = 1536 * 1024;
 const partKey = (key, i) => (i === 0 ? key : `${key}~${String(i).padStart(2, '0')}`);
 
 /** Statements that store the PDF bytes under key (first part) and key~01, key~02… */
-export function pdfPutOps(env, key, bytes, by) {
+export function pdfPutOps(env, key, bytes, by, type = 'application/pdf') {
   const buf = new Uint8Array(bytes), ops = [];
   for (let i = 0, off = 0; off < buf.length || i === 0; i++, off += PART) {
     const part = buf.slice(off, off + PART);
     ops.push(env.DB.prepare('INSERT INTO invoice_files (key, type, size, data, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(partKey(key, i), 'application/pdf', i === 0 ? buf.length : part.length, part.buffer, new Date().toISOString(), by || null));
+      .bind(partKey(key, i), type, i === 0 ? buf.length : part.length, part.buffer, new Date().toISOString(), by || null));
     if (off + PART >= buf.length) break;
   }
   return ops;

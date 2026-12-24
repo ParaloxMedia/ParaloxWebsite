@@ -426,7 +426,7 @@ export function ClientDetail({ billing, id, offline }) {
   const who = c.name.split(/\s+/)[0];
   const msg = `Hi ${who}, here ${open.length === 1 ? 'is your invoice' : 'are your invoices'} from Paralox Media. You can view, download and pay ${open.length === 1 ? 'it' : 'them'} here (card or bank transfer): ${link}`;
   const copy = async (text, ok) => { try { await navigator.clipboard.writeText(text); billing.say?.(ok); } catch { window.prompt('Copy this:', text); } };
-  const feePercent = d.settings?.feePercent ?? 3;
+  const feePercent = d.settings?.feePercent ?? 3.3;
   const brands = [...new Set(invoices.map((i) => i.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const shown = brand ? invoices.filter((i) => (brand === '—' ? !i.brand : i.brand === brand)) : invoices;
   return (
