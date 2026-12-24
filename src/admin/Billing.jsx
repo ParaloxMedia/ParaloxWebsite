@@ -142,18 +142,18 @@ export function Billing({ billing, offline }) {
         ) : list.length > 0 && (
           <div className="adm-table-wrap">
             <table className="adm-table">
-              <thead><tr><th>Invoice</th><th className="hide-sm">Client</th><th className="hide-md">Issued</th><th className="hide-sm">Due</th><th>Amount</th><th>Status</th></tr></thead>
+              <thead><tr><th>Invoice</th><th className="hide-sm">Client</th><th className="hide-md">Issued</th><th className="hide-sm">Due</th><th>Amount</th><th className="hide-sm">Status</th></tr></thead>
               <tbody>
                 {list.map((i) => {
                   const c = client(i.clientId);
                   return (
                     <tr key={i.id} onClick={() => go(`/admin/invoices/${i.clientId}`)}>
-                      <td><b>{i.number}</b><small className="adm-sub-line">{i.title || '—'}</small></td>
+                      <td><b>{i.number}</b><small className="adm-sub-line">{i.title || '—'}</small><small className="adm-sub-line show-sm-block">{c.company || c.name}{i.brand ? ` · ${i.brand}` : ''}</small></td>
                       <td className="muted hide-sm">{c.company || c.name || '—'}{i.brand && <small className="adm-sub-line">{i.brand}</small>}</td>
                       <td className="muted hide-md">{fmtDate(i.issueDate)}</td>
                       <td className={`hide-sm ${overdue(i) ? 'adm-due' : 'muted'}`}>{fmtDate(i.dueDate)}</td>
-                      <td>{fmtMoney(i.currency, i.amount)}</td>
-                      <td><StatusPill s={i.status} i={i} /></td>
+                      <td className="adm-amt-cell">{fmtMoney(i.currency, i.amount)}<span className="show-sm-block"><StatusPill s={i.status} i={i} /></span></td>
+                      <td className="hide-sm"><StatusPill s={i.status} i={i} /></td>
                     </tr>
                   );
                 })}

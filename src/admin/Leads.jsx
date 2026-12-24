@@ -301,8 +301,8 @@ export function LeadRules({ rules, services, onSave, offline }) {
             {Object.entries(services).map(([k, s]) => (
               <tr key={k}>
                 <td><b>{s.label}</b>{s.monthly && <small className="muted"> · per month</small>}</td>
-                <td><input type="number" min="0" step="1000" value={f.services[k].start} onChange={setSvc(k, 'start')} placeholder="e.g. 150000" /></td>
-                <td><input type="number" min="0" step="1000" value={f.services[k].high} onChange={setSvc(k, 'high')} placeholder="2 × starting price" /></td>
+                <td data-label="Starting price (LKR)"><input type="number" min="0" step="1000" value={f.services[k].start} onChange={setSvc(k, 'start')} placeholder="e.g. 150000" /></td>
+                <td data-label="High potential from"><input type="number" min="0" step="1000" value={f.services[k].high} onChange={setSvc(k, 'high')} placeholder="2 × starting price" /></td>
               </tr>
             ))}
           </tbody>

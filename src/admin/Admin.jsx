@@ -597,7 +597,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
           <button type="button" className="adm-btn primary" onClick={onPublish} disabled={publishing || !publish?.hook}><Icon n="rocket" /> {publishing ? 'Starting build…' : 'Publish now'}</button>
           <button type="button" className="adm-btn ghost" onClick={refresh}><Icon n="refresh" /> Refresh</button>
         </div>
-        {publish && !publish.hook && <div className="adm-alert"><Icon n="info" /> Publishing isn’t set up yet: add a Cloudflare Pages deploy hook as <code>DEPLOY_HOOK_URL</code> (see CMS_SETUP.md).</div>}
+        {publish && !publish.hook && <div className="adm-alert"><Icon n="info" /> <span>Publishing isn’t set up yet: add a Cloudflare Pages deploy hook as <code>DEPLOY_HOOK_URL</code> (see CMS_SETUP.md).</span></div>}
       </section>
       <section className="adm-card">
         <div className="adm-card-head"><h2>Status</h2></div>
