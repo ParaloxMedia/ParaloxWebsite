@@ -219,6 +219,7 @@ export default function Pay({ token }) {
       <div className="py-glow" aria-hidden="true" />
       <div className="wrap py-body">
         <header className="py-head">
+          {data.client.logo && <img className="py-logo" src={data.client.logo} alt={data.client.company || data.client.name} />}
           <p className="py-chip mono"><span aria-hidden="true">●</span> Private · {data.entityName || data.client.entityName}</p>
           <h1 className="py-title">{first ? `Hi ${first}` : 'Your invoices'}<span className="dot">.</span></h1>
           <p className="py-lede">{data.client.company ? `Invoices for ${data.client.company}. ` : ''}{outstanding.length ? <>Outstanding: <b>{outstanding.join(' · ')}</b></> : 'You’re all paid up. Thank you!'}</p>

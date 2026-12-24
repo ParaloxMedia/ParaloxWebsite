@@ -72,3 +72,5 @@
 }
 
 @media print{.iv-sheet-wrap{transform:none!important;width:auto!important}}
+
+.iv-sheet .iv-client-logo{display:block;max-width:150px;max-height:56px;object-fit:contain;margin:8px 0 6px}

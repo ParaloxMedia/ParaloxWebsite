@@ -50,6 +50,7 @@ export default function InvoiceDoc({ inv, client, company = {}, bank = '', fallb
       <section className="iv-row iv-meta">
         <div className="iv-bill">
           <span>Bill To</span>
+          {client.logo && <img className="iv-client-logo" src={client.logo} alt="" />}
           <b>{client.company || client.name}</b>
           {billTo.map((l) => <p key={l}>{l}</p>)}
         </div>

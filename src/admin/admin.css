@@ -516,3 +516,7 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-up-form{margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:760px){.adm-up-form{grid-template-columns:minmax(0,1fr)}}
 .adm-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.adm-modal-head>div{flex:1;min-width:0}
+
+.adm-logo-mark{background:#fff!important;border:1px solid var(--line2);overflow:hidden;padding:4px}
+.adm-logo-mark img{width:100%;height:100%;object-fit:contain;display:block}
+@media (max-width:760px){.adm-applicant{flex-wrap:wrap}}

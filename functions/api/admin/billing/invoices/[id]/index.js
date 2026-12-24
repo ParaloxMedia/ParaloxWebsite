@@ -13,7 +13,12 @@ export async function onRequestPatch({ request, env, params, data }) {
   if (!body) return bad('Invalid JSON');
   const { fields: f, error } = cleanInvoice(body, { partial: true });
   if (error) return error;
-  if (inv.paid_method === 'card' && inv.status === 'paid' && (f.amount !== undefined || f.currency !== undefined)) return bad('This invoice was paid by card; its amount can’t change.', 409);
+  if (inv.paid_method === 'card' && inv.status === 'paid') {
+    // Wording, dates and notes can change; the amount the client paid can't.
+    if (f.amount !== undefined && f.amount === inv.amount) delete f.amount;
+    if (f.currency !== undefined && f.currency === inv.currency) delete f.currency;
+    if (f.amount !== undefined || f.currency !== undefined) return bad(`This invoice was paid by card, so its total must stay ${inv.currency} ${Number(inv.amount).toFixed(2)}.`, 409);
+  }
   // Marking paid by hand: fill in when and how much, unless given.
   if (f.status === 'paid' && inv.status !== 'paid') {
     f.paid_at ??= now();

@@ -2,7 +2,7 @@
 // newLink replaces their payment link (the old one stops working).
 // DELETE → removes the client, but only when they have no invoices.
 import { bad, json, needBindings, now, readJson } from '../../../../_lib/util.js';
-import { cleanClient, newToken, shapeClient } from '../../../../_lib/billing.js';
+import { cleanClient, newToken, shapeClient, logoKey } from '../../../../_lib/billing.js';
 
 const COLS = { name: 'name', company: 'company', email: 'email', phone: 'phone', address: 'address', city: 'city', country: 'country', notes: 'notes', entity: 'entity' };
 
@@ -27,6 +27,9 @@ export async function onRequestDelete({ env, params }) {
   const miss = needBindings(env, 'DB'); if (miss) return miss;
   const has = await env.DB.prepare('SELECT COUNT(*) n FROM invoices WHERE client_id = ?').bind(params.id).first();
   if (has?.n) return bad('Delete or move this client’s invoices first.', 409);
-  await env.DB.prepare('DELETE FROM billing_clients WHERE id = ?').bind(params.id).run();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM billing_clients WHERE id = ?').bind(params.id),
+    env.DB.prepare('DELETE FROM invoice_files WHERE key = ?').bind(logoKey(params.id)),
+  ]);
   return json({ ok: true });
 }

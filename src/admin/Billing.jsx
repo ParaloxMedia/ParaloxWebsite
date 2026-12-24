@@ -43,7 +43,7 @@ export function useBilling(say, enabled) {
   const run = useCallback(async (fn, ok) => {
     try { const r = await fn(); if (ok) say(ok); return r; } catch (e) { say(e.message, true); return null; }
   }, [say]);
-  const putClient = (c) => setD((v) => ({ ...v, clients: v.clients.some((x) => x.id === c.id) ? v.clients.map((x) => (x.id === c.id ? c : x)) : [c, ...v.clients] }));
+  const putClient = (c) => setD((v) => ({ ...v, clients: v.clients.some((x) => x.id === c.id) ? v.clients.map((x) => (x.id === c.id ? { ...c, logoAt: c.logoAt !== undefined ? c.logoAt : x.logoAt } : x)) : [c, ...v.clients] }));
   const putInvoice = (i) => setD((v) => ({ ...v, invoices: v.invoices.some((x) => x.id === i.id) ? v.invoices.map((x) => (x.id === i.id ? i : x)) : [i, ...v.invoices] }));
   const actions = {
     load,
@@ -55,9 +55,18 @@ export function useBilling(say, enabled) {
     deleteInvoice: async (i) => { const r = await run(() => api(`billing/invoices/${i.id}`, { method: 'DELETE' }), 'Invoice deleted'); if (r) setD((v) => ({ ...v, invoices: v.invoices.filter((x) => x.id !== i.id) })); return !!r; },
     uploadPdf: async (i, file) => { const form = new FormData(); form.append('file', file); const r = await run(() => api(`billing/invoices/${i.id}/pdf`, { method: 'POST', form }), 'PDF attached'); if (r) putInvoice(r.invoice); },
     removePdf: async (i) => { const r = await run(() => api(`billing/invoices/${i.id}/pdf`, { method: 'DELETE' }), 'PDF removed'); if (r) putInvoice(r.invoice); },
+    uploadLogo: async (c, file) => { const form = new FormData(); form.append('file', file); const r = await run(() => api(`billing/clients/${c.id}/logo`, { method: 'POST', form }), 'Logo saved'); if (r) putClient({ ...c, logoAt: r.logoAt }); },
+    removeLogo: async (c) => { const r = await run(() => api(`billing/clients/${c.id}/logo`, { method: 'DELETE' }), 'Logo removed'); if (r) putClient({ ...c, logoAt: null }); },
     saveSettings: async (body) => { const r = await run(() => api('billing/settings', { method: 'PUT', body }), 'Payment settings saved'); if (r) setD((v) => ({ ...v, settings: r.settings })); },
   };
   return { d, err, actions };
+}
+
+/** The client's logo, or their initials when there isn't one. */
+function ClientMark({ c }) {
+  return c.logoAt
+    ? <i className="adm-logo-mark"><img src={`/api/admin/billing/clients/${c.id}/logo?v=${encodeURIComponent(c.logoAt)}`} alt="" /></i>
+    : <i>{initials(c.company || c.name)}</i>;
 }
 
 /* ---------- Overview ---------- */
@@ -119,7 +128,7 @@ export function Billing({ billing, offline }) {
                     const mine = invoices.filter((i) => i.clientId === c.id && (i.status === 'due' || i.status === 'checking'));
                     return (
                       <tr key={c.id} onClick={() => go(`/admin/invoices/${c.id}`)}>
-                        <td><span className="adm-person"><i>{initials(c.company || c.name)}</i><span><b>{c.company || c.name}</b><small>{[c.company ? c.name : '', c.email || c.phone].filter(Boolean).join(' · ')}</small></span></span></td>
+                        <td><span className="adm-person"><ClientMark c={c} /><span><b>{c.company || c.name}</b><small>{[c.company ? c.name : '', c.email || c.phone].filter(Boolean).join(' · ')}</small></span></span></td>
                         <td className="muted hide-sm">{c.email || c.phone || '—'}</td>
                         <td className="muted hide-sm">{mine.length}</td>
                         <td>{mine.length ? totals(mine) : <span className="muted">Nothing due</span>}</td>
@@ -214,7 +223,9 @@ export function nextNumber(invoices) {
   return best ? `${best[1]}${String(Number(best[2]) + 1).padStart(best[2].length, '0')}` : 'INV-000001';
 }
 
-function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaultNote }) {
+function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaultNote, lockedTotal }) {
+  // An uploaded-PDF invoice keeps its PDF: edit only its details, not line items.
+  const simple = !!initial && !initial.doc && !!initial.pdfName;
   const [f, setF] = useState(() => {
     const start = { number: suggest || '', title: '', currency: 'LKR', issueDate: today(), dueDate: addDays(today(), 7), terms: 'Net 7', period: monthName(today()), note: defaultNote || '', notes: '', items: [blankItem()] };
     if (!initial) return start;
@@ -222,6 +233,7 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
     return {
       ...start, ...initial,
       terms: doc?.terms ?? '', period: doc?.period ?? '', note: doc?.note ?? '',
+      amount: initial.amount != null ? String(initial.amount) : '',
       items: (doc?.items?.length ? doc.items : [{ title: initial.title || 'Services', details: '', qty: 1, rate: initial.amount }]).map((it) => ({ title: it.title, details: it.details || '', qty: String(it.qty), rate: String(it.rate) })),
     };
   });
@@ -231,12 +243,12 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
   const setTerms = (e) => { const t = e.target.value; setF((v) => ({ ...v, terms: t, dueDate: t in TERMS && v.issueDate ? addDays(v.issueDate, TERMS[t]) : v.dueDate })); };
   const setIssue = (e) => { const d = e.target.value; setF((v) => ({ ...v, issueDate: d, dueDate: v.terms in TERMS && d ? addDays(d, TERMS[v.terms]) : v.dueDate })); };
   const lines = f.items.filter((it) => it.title.trim() || it.details.trim());
-  const total = lines.reduce((t, it) => t + Math.round((Number(it.qty) || 0) * (Number(it.rate) || 0) * 100) / 100, 0);
+  const total = simple ? Number(f.amount) || 0 : lines.reduce((t, it) => t + Math.round((Number(it.qty) || 0) * (Number(it.rate) || 0) * 100) / 100, 0);
   const submit = async (e) => {
     e.preventDefault(); setSaving(true);
-    const ok = await onSubmit({
-      number: f.number, title: f.title, currency: f.currency, issueDate: f.issueDate || null, dueDate: f.dueDate || null, notes: f.notes,
-      period: f.period, terms: f.terms, note: f.note, items: lines.map((it) => ({ title: it.title, details: it.details, qty: Number(it.qty), rate: Number(it.rate) })),
+    const base = { number: f.number, title: f.title, currency: f.currency, issueDate: f.issueDate || null, dueDate: f.dueDate || null, notes: f.notes };
+    const ok = await onSubmit(simple ? { ...base, amount: Number(f.amount) } : {
+      ...base, period: f.period, terms: f.terms, note: f.note, items: lines.map((it) => ({ title: it.title, details: it.details, qty: Number(it.qty), rate: Number(it.rate) })),
     });
     setSaving(false);
     if (ok && !initial) setF((v) => ({ ...v, number: '', title: '', items: [blankItem()], notes: '' }));
@@ -246,47 +258,62 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
       <div className="adm-form">
         <Input label={<>Invoice number<i> *</i></>}><input required value={f.number} onChange={set('number')} placeholder="INV-000158" /></Input>
         <Input label="Subtitle" help="Under the invoice number, e.g. Monthly Retainer - December 2026."><input value={f.title} onChange={set('title')} placeholder={`Monthly Retainer - ${monthName(f.issueDate)}`} /></Input>
-        <Input label="Billing period"><input value={f.period} onChange={set('period')} placeholder="December 2026" /></Input>
+        {!simple && <Input label="Billing period"><input value={f.period} onChange={set('period')} placeholder="December 2026" /></Input>}
         <Input label="Invoice date"><input type="date" value={f.issueDate || ''} onChange={setIssue} /></Input>
+        {!simple && (
         <Input label="Terms">
           <select value={f.terms in TERMS ? f.terms : (f.terms ? 'custom' : '')} onChange={(e) => (e.target.value === 'custom' ? setF((v) => ({ ...v, terms: 'Custom' })) : setTerms(e))}>
             <option value="">None</option>{Object.keys(TERMS).map((t) => <option key={t}>{t}</option>)}<option value="custom">Other…</option>
           </select>
           {f.terms && !(f.terms in TERMS) && <input value={f.terms === 'Custom' ? '' : f.terms} onChange={set('terms')} placeholder="e.g. 50% upfront" style={{ marginTop: 6 }} />}
         </Input>
+        )}
         <Input label="Due date"><input type="date" value={f.dueDate || ''} onChange={set('dueDate')} /></Input>
       </div>
 
-      <div className="adm-items">
-        <div className="adm-items-head"><span>Item &amp; description</span><span>Qty</span><span>Rate ({f.currency})</span><span>Amount</span><span /></div>
-        {f.items.map((it, n) => (
-          <div className="adm-item" key={n}>
-            <div className="adm-item-desc">
-              <input value={it.title} onChange={setItem(n, 'title')} placeholder="Digital Marketing Monthly Retainer - December 2026" aria-label="Item" />
-              <textarea rows={3} value={it.details} onChange={setItem(n, 'details')} placeholder={'Details, one per line (optional)\n- Social media management\n- Meta campaign management'} aria-label="Details" />
-            </div>
-            <input type="number" min="0.01" step="0.01" value={it.qty} onChange={setItem(n, 'qty')} aria-label="Quantity" />
-            <input type="number" min="0" step="0.01" value={it.rate} onChange={setItem(n, 'rate')} placeholder="0.00" aria-label="Rate" />
-            <b className="adm-item-amt">{fmtMoney('', (Number(it.qty) || 0) * (Number(it.rate) || 0)).trim()}</b>
-            <button type="button" className="adm-icon-btn" aria-label="Remove line" disabled={f.items.length === 1} onClick={() => setF((v) => ({ ...v, items: v.items.filter((_, i) => i !== n) }))}><Icon n="x" size={16} /></button>
-          </div>
-        ))}
-        <div className="adm-items-foot">
-          <button type="button" className="adm-btn sm ghost" onClick={() => setF((v) => ({ ...v, items: [...v.items, blankItem()] }))}><Icon n="plus" size={16} /> Add line</button>
-          <span className="adm-items-total">
-            <select value={f.currency} onChange={set('currency')} aria-label="Currency"><option>LKR</option><option>USD</option></select>
-            <span>Total</span><b>{fmtMoney(f.currency, total)}</b>
-          </span>
+      {simple ? (
+        <div className="adm-form" style={{ marginTop: 16 }}>
+          <Input label="Amount" help="This invoice uses your uploaded PDF, so clients see the PDF. Change the PDF from the ⋯ menu.">
+            <span className="adm-money-in">
+              <select value={f.currency} onChange={set('currency')} aria-label="Currency" disabled={lockedTotal != null}><option>LKR</option><option>USD</option></select>
+              <input type="number" min="0.01" step="0.01" required value={f.amount} onChange={set('amount')} disabled={lockedTotal != null} aria-label="Amount" />
+            </span>
+          </Input>
+          <Input label="Private note" help="Only your team sees this."><input value={f.notes} onChange={set('notes')} /></Input>
         </div>
-      </div>
-
-      <div className="adm-form">
-        <Input label="Notes on the invoice" wide help="The client sees this, e.g. what isn’t included."><textarea rows={2} value={f.note} onChange={set('note')} placeholder="Meta ad spend is not included in this retainer and is billed separately at actuals.&#10;Thank you for your business." /></Input>
-        <Input label="Private note" wide help="Only your team sees this."><input value={f.notes} onChange={set('notes')} /></Input>
-      </div>
+      ) : (<>
+        <div className="adm-items">
+          <div className="adm-items-head"><span>Item &amp; description</span><span>Qty</span><span>Rate ({f.currency})</span><span>Amount</span><span /></div>
+          {f.items.map((it, n) => (
+            <div className="adm-item" key={n}>
+              <div className="adm-item-desc">
+                <input value={it.title} onChange={setItem(n, 'title')} placeholder="Digital Marketing Monthly Retainer - December 2026" aria-label="Item" />
+                <textarea rows={3} value={it.details} onChange={setItem(n, 'details')} placeholder={'Details, one per line (optional)\n- Social media management\n- Meta campaign management'} aria-label="Details" />
+              </div>
+              <input type="number" min="0.01" step="0.01" value={it.qty} onChange={setItem(n, 'qty')} aria-label="Quantity" />
+              <input type="number" min="0" step="0.01" value={it.rate} onChange={setItem(n, 'rate')} placeholder="0.00" aria-label="Rate" />
+              <b className="adm-item-amt">{fmtMoney('', (Number(it.qty) || 0) * (Number(it.rate) || 0)).trim()}</b>
+              <button type="button" className="adm-icon-btn" aria-label="Remove line" disabled={f.items.length === 1} onClick={() => setF((v) => ({ ...v, items: v.items.filter((_, i) => i !== n) }))}><Icon n="x" size={16} /></button>
+            </div>
+          ))}
+          <div className="adm-items-foot">
+            <button type="button" className="adm-btn sm ghost" onClick={() => setF((v) => ({ ...v, items: [...v.items, blankItem()] }))}><Icon n="plus" size={16} /> Add line</button>
+            <span className="adm-items-total">
+              <select value={f.currency} onChange={set('currency')} aria-label="Currency"><option>LKR</option><option>USD</option></select>
+              <span>Total</span><b>{fmtMoney(f.currency, total)}</b>
+            </span>
+          </div>
+        </div>
+  
+        <div className="adm-form">
+          <Input label="Notes on the invoice" wide help="The client sees this, e.g. what isn’t included."><textarea rows={2} value={f.note} onChange={set('note')} placeholder="Meta ad spend is not included in this retainer and is billed separately at actuals.&#10;Thank you for your business." /></Input>
+          <Input label="Private note" wide help="Only your team sees this."><input value={f.notes} onChange={set('notes')} /></Input>
+        </div>
+      </>)}
+      {lockedTotal != null && <p className="adm-help">Paid by card, so the total stays {fmtMoney(f.currency, lockedTotal)}. You can still change the wording, dates and notes.</p>}
       <div className="adm-row end">
         {onCancel && <button type="button" className="adm-btn ghost" onClick={onCancel}>Cancel</button>}
-        <button type="submit" className="adm-btn primary" disabled={saving || !f.number.trim() || !(total > 0) || lines.some((it) => !it.title.trim())}>{saving ? 'Saving…' : submitLabel}</button>
+        <button type="submit" className="adm-btn primary" disabled={saving || !f.number.trim() || !(total > 0) || (!simple && lines.some((it) => !it.title.trim()))}>{saving ? 'Saving…' : submitLabel}</button>
       </div>
     </form>
   );
@@ -304,9 +331,9 @@ function InvoiceRow({ inv, billing, feePercent, token }) {
   if (edit) {
     return (
       <li className="adm-inv editing">
-        <InvoiceForm initial={{ number: inv.number, title: inv.title, currency: inv.currency, amount: inv.amount, issueDate: inv.issueDate, dueDate: inv.dueDate, notes: inv.notes, doc: inv.doc }}
-          submitLabel="Save invoice" onCancel={() => setEdit(false)}
-          onSubmit={async (body) => { const r = await actions.saveInvoice(inv, cardPaid ? { ...body, amount: undefined, currency: undefined } : body); if (r) setEdit(false); return !!r; }} />
+        <InvoiceForm initial={{ number: inv.number, title: inv.title, currency: inv.currency, amount: inv.amount, issueDate: inv.issueDate, dueDate: inv.dueDate, notes: inv.notes, doc: inv.doc, pdfName: inv.pdfName }}
+          submitLabel="Save changes" onCancel={() => setEdit(false)} lockedTotal={cardPaid ? inv.amount : null}
+          onSubmit={async (body) => { const r = await actions.saveInvoice(inv, body, 'Invoice saved'); if (r) setEdit(false); return !!r; }} />
       </li>
     );
   }
@@ -338,6 +365,7 @@ function InvoiceRow({ inv, billing, feePercent, token }) {
               <option value="">Mark as paid…</option><option value="transfer">Paid by bank transfer</option><option value="cash">Paid in cash</option><option value="other">Paid another way</option>
             </select>
           )}
+          {inv.status !== 'void' && <button type="button" className="adm-btn sm" disabled={busy} onClick={() => setEdit(true)}><Icon n="pen" size={15} /> Edit</button>}
           <input ref={fileRef} type="file" accept="application/pdf" hidden onChange={(e) => { const file = e.target.files[0]; e.target.value = ''; if (file) act(() => actions.uploadPdf(inv, file)); }} />
           <details className="adm-more">
             <summary className="adm-icon-btn" aria-label="More actions"><Icon n="dots" /></summary>
@@ -363,6 +391,7 @@ export function ClientDetail({ billing, id, offline }) {
   const [f, setF] = useState(() => pick(c));
   const [adding, setAdding] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const logoRef = useRef(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => setF(pick(c)), [c]); // eslint-disable-line react-hooks/exhaustive-deps
   const invoices = useMemo(() => (d?.invoices || []).filter((i) => i.clientId === id), [d, id]);
@@ -381,8 +410,13 @@ export function ClientDetail({ billing, id, offline }) {
       <div className="adm-detail-main">
         <section className="adm-card">
           <div className="adm-applicant">
-            <i>{initials(c.company || c.name)}</i>
-            <div><h2>{c.company || c.name}</h2><p>{[c.company ? c.name : '', open.length ? `${totals(open)} outstanding` : 'Nothing outstanding'].filter(Boolean).join(' · ')}</p></div>
+            <ClientMark c={c} />
+            <div style={{ flex: 1, minWidth: 0 }}><h2>{c.company || c.name}</h2><p>{[c.company ? c.name : '', open.length ? `${totals(open)} outstanding` : 'Nothing outstanding'].filter(Boolean).join(' · ')}</p></div>
+            <input ref={logoRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 1024 * 1024) { billing.say?.('That image is too large (max 1 MB).', true); return; } actions.uploadLogo(c, file); }} />
+            <span className="adm-row">
+              <button type="button" className="adm-btn sm" disabled={offline} onClick={() => logoRef.current?.click()}><Icon n="image" size={15} /> {c.logoAt ? 'Change logo' : 'Add logo'}</button>
+              {c.logoAt && <button type="button" className="adm-icon-btn" aria-label="Remove logo" title="Remove logo" disabled={offline} onClick={() => window.confirm('Remove this client’s logo?') && actions.removeLogo(c)}><Icon n="trash" size={16} /></button>}
+            </span>
           </div>
         </section>
         <section className="adm-card">

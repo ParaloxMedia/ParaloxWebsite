@@ -101,6 +101,7 @@ export const shapeClient = (r) => ({
   id: r.id, token: r.token, createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
   entity: r.entity, name: r.name, company: r.company, email: r.email, phone: r.phone,
   address: r.address, city: r.city, country: r.country, notes: r.notes,
+  ...(r.logo_at !== undefined ? { logoAt: r.logo_at || null } : {}), // only the full list knows it
 });
 
 export const shapeInvoice = (r) => ({
@@ -247,4 +248,30 @@ export async function pdfRead(env, key) {
   let off = 0;
   for (const p of parts) { out.set(p, off); off += p.length; }
   return out;
+}
+
+/* ---------- Client logos, kept in invoice_files under clogo/<client id> (no extra column needed) ---------- */
+
+export const LOGO_MAX = 1024 * 1024;
+export const logoKey = (clientId) => `clogo/${clientId}`;
+
+/** The image type from the file's first bytes: PNG, JPEG or WebP only (no SVG, which can carry scripts). */
+export function logoType(bytes) {
+  const b = new Uint8Array(bytes.slice(0, 12));
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+/** client id → when its logo was uploaded, for every client that has one. */
+export async function logoTimes(env) {
+  const { results } = await env.DB.prepare("SELECT key, created_at FROM invoice_files WHERE substr(key, 1, 6) = 'clogo/'").all();
+  return Object.fromEntries(results.map((r) => [r.key.slice(6), r.created_at]));
+}
+
+export async function logoResponse(env, clientId, cache) {
+  const row = await env.DB.prepare('SELECT type, data FROM invoice_files WHERE key = ?').bind(logoKey(clientId)).first();
+  if (!row?.data) return new Response('Not found', { status: 404 });
+  return new Response(new Uint8Array(row.data), { headers: { 'Content-Type': row.type, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
 }
