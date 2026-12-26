@@ -3,7 +3,7 @@
   --bg:#090811;--tx:#faf9ff;--tx2:#bcb8cc;--acc:#be9bff;--bd:#f1eeff22;
   --grad:linear-gradient(103deg,#dfc4ff -3%,#b482ff 41%,#9759ff 80%,#a772fa);
   --cta:linear-gradient(105deg,#9451fc,#7536ed 70%,#7b3af2);
-  position:relative;overflow:hidden;min-height:100vh;background:var(--bg);color:var(--tx);
+  position:relative;overflow:hidden;min-height:100vh;background:linear-gradient(165deg,#1d1233 0%,#120c22 38%,#0e0a1a 70%,#1a1030 100%);color:var(--tx);
   padding:clamp(118px,15vh,160px) 0 clamp(70px,10vh,110px);
 }
 :where(.bc) button{font-family:inherit;color:inherit;font-size:inherit}
@@ -12,12 +12,13 @@
 /* Background: glow, slow dotted waves */
 .bc-bg{position:absolute;inset:0;pointer-events:none}
 .bc-glow{position:absolute;inset:0;background:
-  radial-gradient(46% 52% at 74% 40%,rgba(124,58,237,.30),transparent 70%),
-  radial-gradient(40% 40% at 10% 0%,rgba(124,58,237,.16),transparent 70%),
-  radial-gradient(60% 40% at 50% 110%,rgba(91,33,182,.28),transparent 70%);
+  radial-gradient(48% 55% at 76% 38%,rgba(139,77,255,.48),transparent 70%),
+  radial-gradient(45% 45% at 8% 6%,rgba(124,58,237,.34),transparent 72%),
+  radial-gradient(70% 45% at 50% 108%,rgba(109,40,217,.45),transparent 72%),
+  radial-gradient(35% 35% at 30% 60%,rgba(91,33,182,.18),transparent 70%);
   animation:bc-breathe 9s ease-in-out infinite}
 @keyframes bc-breathe{50%{opacity:.75;transform:scale(1.04)}}
-.bc-waves{position:absolute;left:0;right:0;bottom:-2%;width:100%;height:46%;opacity:.55}
+.bc-waves{position:absolute;left:0;right:0;bottom:-2%;width:100%;height:46%;opacity:.75}
 .bc-waves path{fill:none;stroke:rgba(178,144,255,.32);stroke-width:1.4;stroke-dasharray:1.5 7;stroke-linecap:round;animation:bc-drift 18s linear infinite;animation-delay:calc(var(--n) * -3s)}
 @keyframes bc-drift{to{stroke-dashoffset:-170}}
 
@@ -263,3 +264,31 @@
 }
 .bc-card{text-align:left}
 @media (max-width:849px){.bc-results{row-gap:44px}}
+
+/* Business type step: PAX's tip in a bubble, bigger picture cards (earlier version) */
+.bc-guide{display:flex;align-items:flex-end;gap:12px;margin-top:26px;animation:bc-rise .5s .05s var(--ease) both}
+.bc-guide img{flex:none;width:48px;height:48px;border-radius:50%;border:2px solid #9a62ff;box-shadow:0 0 0 6px rgba(124,58,237,.18)}
+.bc-guide p{margin:0;padding:12px 16px;border-radius:18px 18px 18px 6px;background:rgba(241,238,255,.08);border:1px solid rgba(241,238,255,.16);color:var(--tx);font-size:1rem;line-height:1.45}
+.bc-biz{gap:16px}
+.bc-biz-card{border-radius:22px}
+.bc-biz-art{aspect-ratio:16/10}
+.bc-biz-art::after{content:'';position:absolute;width:30%;aspect-ratio:1;left:-8%;bottom:-16%;border-radius:50%;background:color-mix(in srgb,var(--c) 30%,transparent);opacity:.45}
+.bc-biz-ic{z-index:1;width:74px;height:74px}
+.bc-biz-name{font-size:1rem}
+@media (max-width:540px){
+  .bc-guide img{width:42px;height:42px}
+  .bc-guide p{font-size:.94rem}
+  .bc-biz{gap:10px}
+  .bc-biz-art{aspect-ratio:4/3}
+  .bc-biz-ic{width:56px;height:56px}
+}
+
+/* Swipe questions (cards from leadgen.css, laid out for this page) */
+.bc-swipe{max-width:520px}
+.bc-q.sm{margin-top:28px;font-size:clamp(1.4rem,2.4vw,1.8rem);text-align:center}
+.bc-swipe .lg-deck{margin-top:22px;height:clamp(270px,40vh,340px)}
+.bc-swipe .lg-card.swipe{box-shadow:0 30px 70px -30px color-mix(in srgb,var(--c) 70%,transparent)}
+.bc-swipe .lg-swipe-btns{justify-content:center;margin-top:26px}
+.bc-swipe .lg-swipe-labels{justify-content:center}
+.bc-swipe .bc-q-nav{margin-top:18px}
+@media (max-width:540px){.bc-swipe .lg-deck{height:clamp(240px,38vh,300px)}}

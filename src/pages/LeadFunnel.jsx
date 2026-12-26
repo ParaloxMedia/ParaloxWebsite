@@ -79,6 +79,7 @@ const AREA_STYLE = {
   ai: { c: '#B290FF', icon: 'bot', label: 'AI & automation' },
 };
 const LETTERS = ['a', 'b', 'c', 'd'];
+const SWIPE_SAID = { yes: 'True', no: 'Not true', unsure: 'Not sure' };
 const PROGRESS_KEY = 'plx-check-progress'; // answers kept in this tab while the check is open
 const buzz = () => { try { navigator.vibrate?.(12); } catch { /* not supported */ } };
 
@@ -86,7 +87,7 @@ const buzz = () => { try { navigator.vibrate?.(12); } catch { /* not supported *
 // from a fixed set of answers for a services business.
 const SAMPLE_TYPE = 'services';
 const SAMPLE = (() => {
-  const pick = ['d', 'c', 'd', 'c', 'c', 'c', 'c', 'c', 'd', 'd', 'c', 'b'];
+  const pick = ['yes', 'unsure', 'yes', 'yes', 'unsure', 'yes', 'unsure', 'no', 'yes', 'yes', 'unsure', 'no'];
   const answers = Object.fromEntries(questionsFor(SAMPLE_TYPE).map((q, n) => [q.id, pick[n]]));
   return { answers, result: scoreCheck(answers, SAMPLE_TYPE) };
 })();
@@ -214,6 +215,64 @@ function ScoreCard({ result, sample, onInfo }) {
   );
 }
 
+/** One question as a card: swipe right for yes, left for no, down for not sure. */
+function SwipeCard({ q, text, n, total, onAnswer }) {
+  const ref = useRef(null);
+  const drag = useRef(null);
+  const [dx, setDx] = useState(0);
+  const [leaving, setLeaving] = useState(null);
+  const st = AREA_STYLE[q.area];
+  const answer = (a) => {
+    if (leaving) return;
+    buzz();
+    if (prefersReducedMotion()) { onAnswer(a); return; }
+    setLeaving(a);
+    setTimeout(() => onAnswer(a), 230);
+  };
+  useEffect(() => {
+    const key = (e) => {
+      if (e.key === 'ArrowRight') answer('yes');
+      else if (e.key === 'ArrowLeft') answer('no');
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') answer('unsure');
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  useEffect(() => {
+    const el = ref.current;
+    const yes = () => answer('yes'), no = () => answer('no'), unsure = () => answer('unsure');
+    el.addEventListener('lg:yes', yes); el.addEventListener('lg:no', no); el.addEventListener('lg:unsure', unsure);
+    return () => { el.removeEventListener('lg:yes', yes); el.removeEventListener('lg:no', no); el.removeEventListener('lg:unsure', unsure); };
+  });
+  const down = (e) => { if (leaving) return; drag.current = { x: e.clientX }; ref.current.setPointerCapture(e.pointerId); };
+  const move = (e) => { if (drag.current) setDx(e.clientX - drag.current.x); };
+  const up = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    if (dx > 90) answer('yes'); else if (dx < -90) answer('no');
+    setDx(0);
+  };
+  const x = leaving === 'yes' ? 600 : leaving === 'no' ? -600 : dx;
+  const y = leaving === 'unsure' ? 420 : 0;
+  const lean = Math.max(-1, Math.min(1, x / 110));
+  const style = {
+    '--c': st.c, '--yes': Math.max(0, lean), '--no': Math.max(0, -lean),
+    transform: `translate(${x}px, ${y}px) rotate(${x / 18}deg)`, transition: drag.current ? 'none' : undefined, opacity: leaving ? 0 : 1,
+  };
+  return (
+    <div className="lg-card swipe" id="lg-active-card" ref={ref} style={style} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      role="group" aria-label={`Question ${n} of ${total}`}>
+      <span className="lg-card-art" aria-hidden="true"><Ico n={st.icon} size={150} /></span>
+      <span className="lg-stamp yes" style={{ opacity: Math.max(0, lean) }}>Yes</span>
+      <span className="lg-stamp no" style={{ opacity: Math.max(0, -lean) }}>No</span>
+      <span className="lg-card-area"><i style={{ background: st.c }} />{st.label}<em>{n}/{total}</em></span>
+      <p className="lg-card-q">{text}</p>
+      <span className="lg-card-hint">Swipe right if true, left if not</span>
+    </div>
+  );
+}
+
+
 function Modal({ title, onClose, children }) {
   const box = useRef(null);
   useEffect(() => {
@@ -304,7 +363,7 @@ function Results({ result, sample, biz, answers, onStart, onHome, onPlan, onReta
                 <p>{q.why}</p>
                 <p><b>First step</b>{q.tip}</p>
                 <p><b>Check progress</b>{q.check}</p>
-                {!sample && answers && <p className="bc-you">You answered: {CHECK_CHOICES[answers[q.id]] || answers[q.id]}</p>}
+                {!sample && answers && <p className="bc-you">You answered: {SWIPE_SAID[answers[q.id]] || CHECK_CHOICES[answers[q.id]] || answers[q.id]}</p>}
                 <p className="bc-pro"><b>How Paralox can do it</b>{q.paralox} <span className="bc-svc"><Ico n={SERVICES[q.fix].icon} size={14} />{SERVICES[q.fix].label}</span></p>
               </>
             )} />
@@ -399,10 +458,11 @@ export function BusinessCheck() {
     setPicked(value);
     timer.current = setTimeout(() => { setPicked(null); then(); }, prefersReducedMotion() ? 60 : 260);
   };
-  const answer = (k) => choose(k, () => {
+  const answer = (k) => {
     setAnswers((v) => ({ ...v, [QS[i].id]: k }));
     if (i + 1 >= total) setView('result'); else { setDir('fwd'); setI(i + 1); }
-  });
+  };
+  const press = (a) => document.getElementById('lg-active-card')?.dispatchEvent(new Event(`lg:${a}`));
   const prev = () => {
     if (i > 0) { setDir('back'); setI(i - 1); } else setView('team');
   };
@@ -414,13 +474,12 @@ export function BusinessCheck() {
 
   // A-D (or 1-4) answer the question on screen.
   useEffect(() => {
-    if (view !== 'q' && view !== 'team') return undefined;
+    if (view !== 'team') return undefined; // the swipe card has its own keys
     const key = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || modal) return;
       const n = 'abcd'.indexOf(e.key.toLowerCase()) >= 0 ? 'abcd'.indexOf(e.key.toLowerCase()) : '1234'.indexOf(e.key);
       if (n < 0) return;
-      if (view === 'q') answer(LETTERS[n]);
-      else { const k = Object.keys(TEAM_SIZES)[n]; if (k) pickTeam(k); }
+      const k = Object.keys(TEAM_SIZES)[n]; if (k) pickTeam(k);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -487,13 +546,13 @@ export function BusinessCheck() {
         <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>1</b> of 2</span></div>
         <div className="bc-segs two" aria-hidden="true"><i className="now" /><i /></div>
         <h2 className="bc-q">What kind of business do you run?</h2>
-        <p className="bc-q-sub">PAX words the questions for your kind of business.</p>
+        <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>Pick the one closest to you. I’ll word the questions for your kind of business.</p></div>
         <div className="bc-biz">
           {Object.entries(BUSINESS_TYPES).map(([k, b], n) => {
             const on = picked === k || (!picked && profile.business === k);
             return (
               <button key={k} type="button" className={`bc-biz-card${on ? ' on' : ''}`} style={{ '--c': BIZ_TINT[k], '--n': n }} aria-pressed={on} onClick={() => pickBiz(k)}>
-                <span className="bc-biz-art" aria-hidden="true">{b.img ? <img src={b.img} alt="" loading="lazy" /> : <span className="bc-biz-ic"><Ico n={b.icon} size={30} /></span>}</span>
+                <span className="bc-biz-art" aria-hidden="true">{b.img ? <img src={b.img} alt="" loading="lazy" /> : <span className="bc-biz-ic"><Ico n={b.icon} size={34} /></span>}</span>
                 <span className="bc-biz-name">{b.label}</span>
                 <span className="bc-radio" aria-hidden="true"><Ico n="check" size={13} /></span>
               </button>
@@ -523,26 +582,23 @@ export function BusinessCheck() {
       </div>
     );
   } else {
-    const q = QS[i];
+    const q = QS[i], peek = QS[i + 1];
     const st = AREA_STYLE[q.area];
     body = (
-      <div className="bc-wrap bc-quiz">
+      <div className="bc-wrap bc-quiz bc-swipe">
         <div className="bc-q-top"><span className="bc-area" style={{ '--c': st.c }}><Ico n={st.icon} size={20} /> {st.label}</span><span className="bc-count">Question <b>{i + 1}</b> of {total}</span></div>
         <div className="bc-segs" aria-hidden="true">{QS.map((x, n) => <i key={x.id} className={n === i ? 'now' : answers[x.id] ? 'done' : ''} />)}</div>
-        <div key={q.id} className={`bc-q-step ${dir}`}>
-          <h2 className="bc-q">{q.q}</h2>
-          <p className="bc-q-sub">How true is this for your {biz.noun} today?</p>
-          <div className="bc-answers" role="radiogroup" aria-label={q.q}>
-            {LETTERS.map((k, n) => {
-              const on = picked === k || (!picked && answers[q.id] === k);
-              return (
-                <button key={k} type="button" role="radio" aria-checked={on} className={`bc-ans${on ? ' on' : ''}`} style={{ '--n': n }} onClick={() => answer(k)}>
-                  <span className="bc-letter">{k.toUpperCase()}</span><span>{(q.choices || CHECK_CHOICES)[k]}</span><span className="bc-radio" aria-hidden="true"><Ico n="check" size={13} /></span>
-                </button>
-              );
-            })}
-          </div>
+        <h2 className="bc-q sm">Is this true for your {biz.noun}?</h2>
+        <div className="lg-deck">
+          {peek && <div className="lg-card peek" aria-hidden="true" style={{ '--c': AREA_STYLE[peek.area].c }}><span className="lg-card-area"><i style={{ background: AREA_STYLE[peek.area].c }} />{AREA_STYLE[peek.area].label}</span><p className="lg-card-q">{peek.q}</p></div>}
+          <SwipeCard key={q.id} q={q} text={q.q} n={i + 1} total={total} onAnswer={answer} />
         </div>
+        <div className="lg-swipe-btns">
+          <button type="button" className="lg-round no" onClick={() => press('no')} aria-label="Not true"><Ico n="x" size={26} /></button>
+          <button type="button" className="lg-round unsure" onClick={() => press('unsure')} aria-label="Not sure"><Ico n="q" size={22} /></button>
+          <button type="button" className="lg-round yes" onClick={() => press('yes')} aria-label="True"><Ico n="check" size={26} /></button>
+        </div>
+        <div className="lg-swipe-labels" aria-hidden="true"><span>Not true</span><span>Not sure</span><span>True</span></div>
         <div className="bc-q-nav"><button type="button" onClick={prev}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
       </div>
     );
