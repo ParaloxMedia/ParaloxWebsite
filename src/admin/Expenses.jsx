@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
 import { Icon } from './icons';
 import { Empty, Pill, csvCell, downloadCsv, fmtDate } from './ui';
+import { BILL_ACCEPT, canShow, isBillFile, isHeic, shrinkPhoto } from './billFiles';
 
 export const CATEGORIES = {
   software: 'Software & subscriptions',
@@ -38,18 +39,6 @@ const Input = ({ label, wide, help, children }) => <div className={`adm-field${w
 
 const READ_MAX = 5 * 1024 * 1024;
 
-// Phone photos of bills are made smaller (JPEG, at most 2000 px) so they upload fast and stay readable.
-async function shrinkPhoto(file) {
-  if (!/^image\//.test(file.type) || file.size < 900 * 1024) return file;
-  const bmp = await createImageBitmap(file).catch(() => null);
-  if (!bmp) return file;
-  const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-  const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close?.();
-  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
-  return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
-}
 
 /* ---------- Data ---------- */
 
@@ -82,13 +71,14 @@ export function useExpenses(say, enabled) {
     },
     saveRegulars: async (regulars) => { const r = await run(() => api('expenses/regulars', { method: 'PUT', body: { regulars } }), 'Monthly payments saved'); if (r) setD((v) => ({ ...v, regulars: r.regulars })); return !!r; },
     // Bills read automatically: up to 10 per request. Photos are only made smaller when too large
-    // to read, so the same file uploaded twice is recognised.
+    // to read, so the same file uploaded twice is recognised. HEIC is turned into JPEG where the
+    // browser can (the same photo gives the same JPEG each time in the same browser).
     ingest: async (files, paidWith) => {
       const out = [];
       for (let i = 0; i < files.length; i += 10) {
         const part = files.slice(i, i + 10);
         const form = new FormData();
-        for (const fl of part) form.append('files', fl.size > READ_MAX ? await shrinkPhoto(fl) : fl);
+        for (const fl of part) form.append('files', fl.size > READ_MAX || isHeic(fl) ? await shrinkPhoto(fl) : fl);
         form.append('paidWith', paidWith);
         try { out.push(...(await api('expenses/inbox', { method: 'POST', form })).results); } catch (e) { out.push(...part.map((fl) => ({ name: fl.name, outcome: 'error', error: e.message }))); }
       }
@@ -241,12 +231,12 @@ function ExpenseModal({ x, preset, ex, all, offline, onClose }) {
   const [reading, setReading] = useState('');  // '', 'busy', 'done', or an error message
   const fileRef = useRef(null);
   const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
-  const preview = useMemo(() => (file && file.type.startsWith('image/') ? URL.createObjectURL(file) : null), [file]);
+  const preview = useMemo(() => (file && canShow(file.type) ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const choose = (list) => {
     const fl = list[0]; if (!fl) return;
-    if (!/^(image\/|application\/pdf$)/.test(fl.type)) { window.alert('Upload the bill as a PDF or a photo (JPG, PNG or WebP).'); return; }
+    if (!isBillFile(fl)) { window.alert('Upload the bill as a PDF or a photo (JPG, PNG, WebP or iPhone HEIC).'); return; }
     setFile(fl);
     if (d?.reader) {
       setReading('busy');
@@ -277,7 +267,7 @@ function ExpenseModal({ x, preset, ex, all, offline, onClose }) {
           <div><h2>{x ? 'Expense' : 'Add expense'}</h2><p className="adm-help">{x ? `Added by ${x.createdBy} on ${fmtDate(x.createdAt)}${x.source === 'drive' ? ' · read from Google Drive' : x.source === 'upload' ? ' · read from an upload' : ''}` : 'Attach the bill, then fill in what it was for.'}</p></div>
           <button type="button" className="adm-icon-btn" aria-label="Close" onClick={onClose}><Icon n="x" /></button>
         </div>
-        <input ref={fileRef} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { choose([...e.target.files]); e.target.value = ''; }} />
+        <input ref={fileRef} type="file" accept={BILL_ACCEPT} hidden onChange={(e) => { choose([...e.target.files]); e.target.value = ''; }} />
         {file ? (
           <div className="adm-exp-file">
             {preview ? <img src={preview} alt="" /> : <span className="adm-exp-pdf"><Icon n="file" size={22} /></span>}
@@ -286,7 +276,7 @@ function ExpenseModal({ x, preset, ex, all, offline, onClose }) {
           </div>
         ) : x?.file ? (
           <div className="adm-exp-file">
-            {x.file.type.startsWith('image/') ? <img src={billUrl} alt="Bill" /> : <span className="adm-exp-pdf"><Icon n="file" size={22} /></span>}
+            {canShow(x.file.type) ? <img src={billUrl} alt="Bill" /> : <span className="adm-exp-pdf" title={/hei[cf]/.test(x.file.type) ? 'iPhone photo (HEIC): open it to view' : undefined}><Icon n="file" size={22} /></span>}
             <div><b>{x.file.name}</b><small><a href={billUrl} target="_blank" rel="noopener noreferrer">Open bill</a></small></div>
             <span className="adm-row">
               <button type="button" className="adm-btn sm" disabled={offline} onClick={() => fileRef.current?.click()}>Replace</button>
@@ -476,7 +466,7 @@ function BulkSlips({ ex, onClose }) {
   const setF = (key, k) => (e) => setRows((v) => v.map((r) => (r.key === key ? { ...r, f: { ...r.f, [k]: e.target.value } } : r)));
   useEffect(() => { const k = (e) => e.key === 'Escape' && !busy && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose, busy]);
   const add = async (files) => {
-    const ok = files.filter((fl) => /^(image\/|application\/pdf$)/.test(fl.type)).slice(0, 40);
+    const ok = files.filter(isBillFile).slice(0, 40);
     const fresh = ok.map((file) => ({ key: `${file.name}-${file.size}-${Math.random()}`, file, f: blank(), reading: !!d.reader, note: '' }));
     setRows((v) => [...v, ...fresh]);
     if (!d.reader) return;
@@ -509,7 +499,7 @@ function BulkSlips({ ex, onClose }) {
           <div><h2>Upload slips</h2><p className="adm-help">{d.reader ? 'Choose bank slips, receipts and bills, as many as you like. Each one is read automatically: check the details, then save them all.' : 'Choose bank slips, receipts and bills, then fill in each one and save them all.'}</p></div>
           <button type="button" className="adm-icon-btn" aria-label="Close" onClick={onClose} disabled={busy}><Icon n="x" /></button>
         </div>
-        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; add(f); }} />
+        <input ref={fileRef} type="file" accept={BILL_ACCEPT} multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; add(f); }} />
         <button type="button" className="adm-drop" onClick={() => fileRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add([...e.dataTransfer.files]); }}>
           <Icon n="upload" size={22} /><b>Choose slips and bills</b><small>Photos or PDFs · or drop a whole month’s files here</small>
         </button>
@@ -634,7 +624,7 @@ function ReviewModal({ item, ex, offline, onClose }) {
         </div>
         {url && (
           <div className="adm-exp-file">
-            {item.file.type.startsWith('image/') ? <img src={url} alt="Bill" /> : <span className="adm-exp-pdf"><Icon n="file" size={22} /></span>}
+            {canShow(item.file.type) ? <img src={url} alt="Bill" /> : <span className="adm-exp-pdf" title={/hei[cf]/.test(item.file.type) ? 'iPhone photo (HEIC): open it to view' : undefined}><Icon n="file" size={22} /></span>}
             <div><b>{item.sourceName}</b><small><a href={url} target="_blank" rel="noopener noreferrer">Open bill</a></small></div>
           </div>
         )}
@@ -685,7 +675,7 @@ function AutoUpload({ ex, onClose, onReview }) {
   const [results, setResults] = useState([]);
   useEffect(() => { const k = (e) => e.key === 'Escape' && !busy && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose, busy]);
   const add = async (files) => {
-    const ok = files.filter((fl) => /^(image\/|application\/pdf$)/.test(fl.type)).slice(0, 40);
+    const ok = files.filter(isBillFile).slice(0, 40);
     if (!ok.length) return;
     setBusy(true);
     const out = await actions.ingest(ok, paidWith);
@@ -704,7 +694,7 @@ function AutoUpload({ ex, onClose, onReview }) {
           <label className={paidWith === 'company' ? 'on' : ''}><input type="radio" name="apaid" value="company" checked={paidWith === 'company'} onChange={() => setPaidWith('company')} /> Paid with company money</label>
           <label className={paidWith === 'personal' ? 'on' : ''}><input type="radio" name="apaid" value="personal" checked={paidWith === 'personal'} onChange={() => setPaidWith('personal')} /> Paid with my own money</label>
         </div>
-        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; add(f); }} />
+        <input ref={fileRef} type="file" accept={BILL_ACCEPT} multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; add(f); }} />
         <button type="button" className="adm-drop" disabled={busy} onClick={() => fileRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add([...e.dataTransfer.files]); }}>
           {busy ? <><span className="adm-spin" /><b>Reading bills…</b><small>This takes a few seconds per bill</small></> : <><Icon n="upload" size={22} /><b>Choose slips and bills</b><small>Photos or PDFs · up to 40 at a time</small></>}
         </button>

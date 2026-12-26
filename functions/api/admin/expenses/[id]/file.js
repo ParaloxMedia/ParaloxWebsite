@@ -1,7 +1,7 @@
 // GET → the bill. POST multipart { file } → attaches or replaces it. DELETE → removes it.
 import { bad, json, needBindings, now, safeName } from '../../../../_lib/util.js';
 import { pdfDeleteOp, pdfPutOps, pdfRead } from '../../../../_lib/billing.js';
-import { BILL_MAX, billKey, billType, mayEdit, shapeExpense } from '../../../../_lib/expenses.js';
+import { BILL_MAX, BILL_TYPES_TEXT, billKey, billType, mayEdit, shapeExpense } from '../../../../_lib/expenses.js';
 
 const load = (env, id) => env.DB.prepare('SELECT * FROM expenses WHERE id = ?').bind(id).first();
 
@@ -25,7 +25,7 @@ export async function onRequestPost({ request, env, params, data }) {
   if (file.size > BILL_MAX) return bad('That file is too large (max 10 MB).');
   const bytes = await file.arrayBuffer();
   const type = billType(bytes);
-  if (!type) return bad('Upload the bill as a PDF, JPG, PNG or WebP.');
+  if (!type) return bad(`Upload the bill as a ${BILL_TYPES_TEXT}.`);
   const by = String(data.admin?.email || '').toLowerCase();
   const key = billKey(row.id);
   await env.DB.batch([

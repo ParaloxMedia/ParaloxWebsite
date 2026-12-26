@@ -2,7 +2,7 @@
 // POST multipart { date, amount, currency, category, vendor, title, paidWith, notes, file? } → adds one.
 import { bad, json, needBindings, newId, now, safeName } from '../../../_lib/util.js';
 import { pdfPutOps } from '../../../_lib/billing.js';
-import { BILL_MAX, EXPENSE_CATEGORIES, billKey, billType, cleanExpense, readRegulars, seesAll, shapeExpense } from '../../../_lib/expenses.js';
+import { BILL_MAX, BILL_TYPES_TEXT, EXPENSE_CATEGORIES, billKey, billType, cleanExpense, readRegulars, seesAll, shapeExpense } from '../../../_lib/expenses.js';
 import { readerOn } from '../../../_lib/readSlip.js';
 import { billReaderOn } from '../../../_lib/geminiBill.js';
 import { expenseDriveOn } from '../../../_lib/expenseDrive.js';
@@ -40,7 +40,7 @@ export async function onRequestPost({ request, env, data }) {
     if (file.size > BILL_MAX) return bad('That file is too large (max 10 MB).');
     bytes = await file.arrayBuffer();
     type = billType(bytes);
-    if (!type) return bad('Upload the bill as a PDF, JPG, PNG or WebP.');
+    if (!type) return bad(`Upload the bill as a ${BILL_TYPES_TEXT}.`);
   }
   const id = newId(), at = now(), by = me(data);
   const key = bytes ? billKey(id) : null;

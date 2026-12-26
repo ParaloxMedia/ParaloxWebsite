@@ -25,7 +25,7 @@
  *   FOLDER_ID  the Drive folder where the team drops bills
  *   KEY        a long random string (at least 24 characters), also saved in Cloudflare as EXPENSE_DRIVE_KEY
  */
-var TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+var TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']; // HEIC/HEIF: iPhone photos
 var MAX_BYTES = 10 * 1024 * 1024;
 var MAX_LIST = 100;    // bills per page
 var MAX_SCAN = 5000;   // bills in the folder; beyond this the script says so instead of skipping any
