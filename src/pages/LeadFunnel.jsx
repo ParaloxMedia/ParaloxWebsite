@@ -6,9 +6,10 @@
 // Both save to /api/lead, which rates the lead against the rate card on the server.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONTACT } from '../data/content';
-import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_AREAS, CHECK_QUESTIONS, SERVICES, TEAM_SIZES, TIMELINES, questionText, scoreCheck } from '../data/leadgen';
+import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_AREAS, SERVICES, TEAM_SIZES, TIMELINES, questionsFor, scoreCheck } from '../data/leadgen';
 import { navigate, prefersReducedMotion } from '../hooks/useHashRoute';
 import { track } from '../lib/oaiPixel';
+import paxWave from '../assets/img/junior.webp';
 import '../styles/leadgen.css';
 
 const CHECK_KEY = 'plx-business-check';
@@ -65,6 +66,18 @@ const AREA_STYLE = {
   growth: { c: '#34D399', icon: 'growth' },
   ai: { c: '#A78BFA', icon: 'chat' },
 };
+// Tint of each business card. A type with img in BUSINESS_TYPES shows that photo instead of the icon.
+const BIZ_TINT = {
+  restaurant: '#FB923C', retail: '#F472B6', ecommerce: '#60A5FA', services: '#A78BFA', realestate: '#FBBF24',
+  education: '#34D399', health: '#F87171', b2b: '#38BDF8', other: '#B69CFF',
+};
+const BIZ_ART = { other: paxWave };
+
+/** PAX, small, with a line of advice in a speech bubble. */
+const Guide = ({ children }) => (
+  <div className="lg-guide"><img src="/brand/pax-button.webp" alt="" width="44" height="44" /><p>{children}</p></div>
+);
+
 const buzz = () => { try { navigator.vibrate?.(12); } catch { /* not supported */ } };
 
 /** Counts from 0 to `to` once `run` is true (instantly with reduced motion). */
@@ -187,16 +200,27 @@ function Typed({ text }) {
 }
 
 export function BusinessCheck() {
-  const [step, setStep] = useState('intro'); // intro | business | team | swipe | result
+  const [step, setStepRaw] = useState('intro'); // intro | business | team | swipe | result
+  const [dir, setDir] = useState('fwd'); // which way the next step slides in
+  const ORDER = ['intro', 'business', 'team', 'swipe', 'result'];
+  const setStep = (to) => { setDir(ORDER.indexOf(to) < ORDER.indexOf(step) ? 'back' : 'fwd'); setStepRaw(to); };
+  // A new step slides in at the top of the panel, not wherever the last one was scrolled to.
+  useEffect(() => {
+    if (step === 'intro' || step === 'result') return;
+    const el = document.querySelector('.lg-head');
+    const top = el ? el.getBoundingClientRect().top : 0;
+    if (top < 0) window.scrollTo({ top: window.scrollY + top - 110, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [step]);
   const [i, setI] = useState(0);
   const [profile, setProfile] = useState({ business: null, team: null });
   const [answers, setAnswers] = useState({});
-  const result = useMemo(() => (step === 'result' ? scoreCheck(answers) : null), [step, answers]);
+  const QS = useMemo(() => questionsFor(profile.business), [profile.business]);
+  const result = useMemo(() => (step === 'result' ? scoreCheck(answers, profile.business) : null), [step, answers, profile.business]);
   const shown = useTween(result?.score || 0, !!result);
   const biz = BUSINESS_TYPES[profile.business] || BUSINESS_TYPES.other;
-  const total = CHECK_QUESTIONS.length;
+  const total = QS.length;
   const answer = (a) => {
-    setAnswers((v) => ({ ...v, [CHECK_QUESTIONS[i].id]: a }));
+    setAnswers((v) => ({ ...v, [QS[i].id]: a }));
     if (i + 1 >= total) { setStep('result'); window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); } else setI(i + 1);
   };
   const press = (a) => document.getElementById('lg-active-card')?.dispatchEvent(new Event(`lg:${a}`));
@@ -209,8 +233,9 @@ export function BusinessCheck() {
     return (
       <Shell kicker="Free · 2 minutes" title="Business Check" lede="A quick health check of your brand, website, content, marketing and automation. You get a score, a diagnosis from PAX, your top three fixes and a simple 4-week plan.">
         <div className="lg-panel lg-intro">
-          <div className="lg-intro-art" aria-hidden="true">
-            {Object.entries(AREA_STYLE).map(([k, s], n) => <span key={k} style={{ '--c': s.c, '--n': n }}><Ico n={s.icon} size={26} /></span>)}
+          <div className="lg-hello">
+            <p className="lg-bubble"><b>Hi, I’m PAX.</b> Answer 12 quick swipes about your business and I’ll show you what’s holding it back, and how to fix it.</p>
+            <img className="lg-hello-pax" src={paxWave} alt="PAX, the Paralox mascot, waving hello" width="572" height="1051" />
           </div>
           <ul className="lg-areas">{Object.entries(CHECK_AREAS).map(([k, a]) => <li key={k}><i style={{ background: AREA_STYLE[k].c }} />{a}</li>)}</ul>
           <button type="button" className="btn btn-primary" onClick={() => setStep('business')}>Start the check <span className="arr">→</span></button>
@@ -226,15 +251,33 @@ export function BusinessCheck() {
       <Shell kicker="Business Check · about you" title={isBiz ? 'What kind of business?' : 'How big is the team?'}>
         <div className="lg-panel lg-wizard">
           <div className="lg-progress" aria-hidden="true"><span style={{ width: isBiz ? '3%' : '8%' }} /></div>
-          <div key={step} className="lg-step">
+          <div key={step} className={`lg-step slide ${dir}`}>
             {isBiz ? (
-              <div className="lg-choices tiles three">
-                {Object.entries(BUSINESS_TYPES).map(([k, b]) => <Choice key={k} icon={b.icon} on={profile.business === k} onClick={() => { buzz(); setProfile((p) => ({ ...p, business: k })); setStep('team'); }}>{b.label}</Choice>)}
-              </div>
+              <>
+                <Guide>Pick the one closest to you. I’ll word the questions for your kind of business.</Guide>
+                <div className="lg-biz">
+                  {Object.entries(BUSINESS_TYPES).map(([k, b], n) => {
+                    const art = b.img || BIZ_ART[k];
+                    return (
+                      <button key={k} type="button" className={`lg-biz-card${profile.business === k ? ' on' : ''}${art ? ' has-img' : ''}`} style={{ '--c': BIZ_TINT[k], '--n': n }} aria-pressed={profile.business === k}
+                        onClick={() => { buzz(); if (profile.business !== k) setAnswers({}); setProfile((p) => ({ ...p, business: k })); setStep('team'); }}>
+                        <span className="lg-biz-art" aria-hidden="true">
+                          {art ? <img src={art} alt="" loading="lazy" className={art === paxWave ? 'pax' : undefined} /> : <span className="lg-biz-ic"><Ico n={b.icon} size={34} /></span>}
+                        </span>
+                        <span className="lg-biz-name">{b.label}</span>
+                        <span className="lg-biz-tick" aria-hidden="true"><Ico n="check" size={14} /></span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             ) : (
-              <div className="lg-choices two">
-                {Object.entries(TEAM_SIZES).map(([k, l]) => <Choice key={k} on={profile.team === k} onClick={() => { buzz(); setProfile((p) => ({ ...p, team: k })); setI(0); setStep('swipe'); }}>{l}</Choice>)}
-              </div>
+              <>
+                <Guide>Got it. Last one: this helps me size the plan to your team.</Guide>
+                <div className="lg-choices two">
+                  {Object.entries(TEAM_SIZES).map(([k, l]) => <Choice key={k} on={profile.team === k} onClick={() => { buzz(); setProfile((p) => ({ ...p, team: k })); setI(0); setStep('swipe'); }}>{l}</Choice>)}
+                </div>
+              </>
             )}
             <div className="lg-nav"><button type="button" className="lg-text-btn" onClick={() => setStep(isBiz ? 'intro' : 'business')}><Ico n="back" size={16} /> Back</button></div>
           </div>
@@ -244,14 +287,14 @@ export function BusinessCheck() {
   }
 
   if (step === 'swipe') {
-    const q = CHECK_QUESTIONS[i], peek = CHECK_QUESTIONS[i + 1];
+    const q = QS[i], peek = QS[i + 1];
     return (
       <Shell kicker={`Business Check · your ${biz.noun}`} title="Is this true for you?">
         <div className="lg-deck-wrap">
-          <div className="lg-dots" aria-hidden="true">{CHECK_QUESTIONS.map((x, n) => <i key={x.id} className={n < i ? `done ${answers[x.id]}` : n === i ? 'now' : ''} style={{ '--c': AREA_STYLE[x.area].c }} />)}</div>
+          <div className="lg-dots" aria-hidden="true">{QS.map((x, n) => <i key={x.id} className={n < i ? `done ${answers[x.id]}` : n === i ? 'now' : ''} style={{ '--c': AREA_STYLE[x.area].c }} />)}</div>
           <div className="lg-deck">
-            {peek && <div className="lg-card peek" aria-hidden="true" style={{ '--c': AREA_STYLE[peek.area].c }}><span className="lg-card-area"><i style={{ background: AREA_STYLE[peek.area].c }} />{CHECK_AREAS[peek.area]}</span><p className="lg-card-q">{questionText(peek, profile.business)}</p></div>}
-            <SwipeCard key={q.id} q={q} text={questionText(q, profile.business)} n={i + 1} total={total} onAnswer={answer} />
+            {peek && <div className="lg-card peek" aria-hidden="true" style={{ '--c': AREA_STYLE[peek.area].c }}><span className="lg-card-area"><i style={{ background: AREA_STYLE[peek.area].c }} />{CHECK_AREAS[peek.area]}</span><p className="lg-card-q">{peek.q}</p></div>}
+            <SwipeCard key={q.id} q={q} text={q.q} n={i + 1} total={total} onAnswer={answer} />
           </div>
           <div className="lg-swipe-btns">
             <button type="button" className="lg-round no" onClick={() => press('no')} aria-label="Not true"><Ico n="x" size={26} /></button>

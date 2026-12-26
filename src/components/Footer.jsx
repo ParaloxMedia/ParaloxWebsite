@@ -6,6 +6,22 @@ import { MailIcon, PhoneIcon, PinIcon, Socials } from './Icons';
 
 const PILLARS = [{ t: 'AI' }, { t: 'Engineering', o: true }, { t: 'Media' }, { t: 'Growth', o: true }];
 
+// Footer "Company" links. hide: true keeps a link here but leaves it out of the footer.
+// The pages themselves stay live, in the sitemap and in the main menu where they are linked.
+const COMPANY_LINKS = [
+  { href: '/about', label: 'About', hide: true },
+  { href: '/ai-agency-sri-lanka', label: 'AI agency in Sri Lanka', hide: true },
+  { href: '/ai-video-sri-lanka', label: 'AI video in Sri Lanka', hide: true },
+  { href: '/ai-engineering-sri-lanka', label: 'Agentic AI & engineering', hide: true },
+  { href: '/seo-web-development-sri-lanka', label: 'SEO & GEO websites', hide: true },
+  { href: '/works', label: 'Work' },
+  { href: '/careers', label: 'Careers' },
+  { href: '/pulse', label: 'Pulse', hide: true },
+  { href: '/business-check', label: 'Free business check' },
+  { href: '/start-project', label: 'Start a project' },
+  { href: '/contact', label: 'Contact', hide: true },
+];
+
 export default function Footer() {
   return (
     <footer>
@@ -26,7 +42,7 @@ export default function Footer() {
             <Socials />
           </div>
           <div><h4>Services</h4><ul><li><a href="/ai">AI</a></li><li><a href="/engineering">Engineering</a></li><li><a href="/media">Media</a></li><li><a href="/growth">Growth</a></li></ul></div>
-          <div><h4>Company</h4><ul><li><a href="/about">About</a></li><li><a href="/ai-agency-sri-lanka">AI agency in Sri Lanka</a></li><li><a href="/ai-video-sri-lanka">AI video in Sri Lanka</a></li><li><a href="/ai-engineering-sri-lanka">Agentic AI &amp; engineering</a></li><li><a href="/seo-web-development-sri-lanka">SEO &amp; GEO websites</a></li><li><a href="/works">Work</a></li><li><a href="/careers">Careers</a></li><li><a href="/pulse">Pulse</a></li><li><a href="/business-check">Free business check</a></li><li><a href="/start-project">Start a project</a></li><li><a href="/contact">Contact</a></li></ul></div>
+          <div><h4>Company</h4><ul>{COMPANY_LINKS.filter((l) => !l.hide).map((l) => <li key={l.href}><a href={l.href}>{l.label}</a></li>)}</ul></div>
           <div><h4>Contact</h4><ul className="foot-contact">
             <li><MailIcon /><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></li>
             <li><PhoneIcon /><a href={`tel:${CONTACT.phoneRaw}`}>{CONTACT.phone}</a></li>

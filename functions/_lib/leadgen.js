@@ -107,7 +107,7 @@ export function describeAnswers(answers) {
   if (t) lines.push(`Timeline: ${t.label}`);
   if (answers.challenges.length) lines.push(`Biggest challenges: ${answers.challenges.join(', ')}`);
   if (answers.check) {
-    const r = scoreCheck(answers.check);
+    const r = scoreCheck(answers.check, answers.business);
     lines.push(`Business Check: ${r.score}/100 (${r.status.label}). ${r.areas.map((x) => `${x.label} ${x.score}`).join(', ')}`);
     if (r.fixes.length) lines.push(`To fix first: ${r.fixes.slice(0, 3).map((q) => q.label).join(", ")}`);
   }
