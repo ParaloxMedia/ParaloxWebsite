@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONTACT } from '../data/content';
 import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_CHOICES, SERVICES, TEAM_SIZES, TIMELINES, questionsFor, scoreCheck } from '../data/leadgen';
+import { ABOUT_MAX, PARALOX_SERVICES, cleanAbout, fallbackReport } from '../data/bcReport';
 import { navigate, prefersReducedMotion } from '../hooks/useHashRoute';
 import { track } from '../lib/oaiPixel';
 import paxPeek from '../assets/img/pax-peek.webp';
@@ -94,7 +95,9 @@ const SAMPLE = (() => {
   return { answers, result: scoreCheck(answers, SAMPLE_TYPE) };
 })();
 
-// Tint of each business card. A type with img in BUSINESS_TYPES shows that photo instead.
+// Photo behind each business card (cut from one generated grid), with the icon in front.
+const BIZ_IMG = (k) => `/business-check/${k}.webp`;
+// Tint of each business card.
 const BIZ_TINT = {
   restaurant: '#FB923C', retail: '#F472B6', ecommerce: '#60A5FA', services: '#A78BFA', realestate: '#FBBF24',
   education: '#34D399', health: '#F87171', b2b: '#38BDF8', other: '#B69CFF',
@@ -330,8 +333,36 @@ const HOW = [
   ['See your score and plan', 'Each area gets a score out of 100, with your top three fixes and a four-week plan.'],
 ];
 
-function Results({ result, sample, biz, team, answers, onStart, onHome, onPlan, onRetake, onInfo, shareText }) {
-  const [tab, setTab] = useState('fixes');
+/** The "For your business" tab: written by AI when the visitor agreed, otherwise from the answers. */
+function Tailored({ t }) {
+  if (t.loading) return <div className="bc-tl-loading"><span className="bc-dots" aria-hidden="true"><i /><i /><i /></span> PAX is writing your plan…</div>;
+  const r = t.report;
+  return (
+    <div className="bc-tl">
+      <span className={`bc-tl-src ${r.source}`}>{r.source === 'ai' ? <><Ico n="spark" size={14} /> Written with AI (Google Gemini) from your answers. Check it before acting on it.</> : <><Ico n="doc" size={14} /> Prepared from your answers</>}</span>
+      <h3 className="bc-tl-h">{r.headline}</h3>
+      <p className="bc-tl-sum">{r.summary}</p>
+      <ol className="bc-tl-list">
+        {r.solutions.map((x, n) => (
+          <li key={n}>
+            <b>{x.title}</b>
+            <p>{x.detail}</p>
+            <span className="bc-svc">{PARALOX_SERVICES[x.service]?.label}</span>
+          </li>
+        ))}
+      </ol>
+      <h4 className="bc-tl-sub">Paralox services that fit</h4>
+      <div className="bc-tl-svcs">
+        {r.services.map((x) => (
+          <div key={x.key}><b>{PARALOX_SERVICES[x.key]?.label}</b><p>{x.why}</p></div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Results({ result, sample, biz, team, answers, tailored, onStart, onHome, onPlan, onRetake, onInfo, shareText }) {
+  const [tab, setTab] = useState(tailored ? 'tailored' : 'fixes');
   const top = result.fixes.slice(0, 3);
   const best = [...result.areas].sort((a, b) => b.score - a.score)[0];
   const worst = [...result.areas].sort((a, b) => a.score - b.score)[0];
@@ -355,10 +386,17 @@ function Results({ result, sample, biz, team, answers, onStart, onHome, onPlan, 
         <span className="bc-kicker"><Ico n="pulse" size={22} /> {sample ? 'Sample report' : `Business check · ${biz.label}`}</span>
         <h1 className="bc-h1 sm">{sample ? 'Sample' : 'Your'} <span className="grad">results.</span></h1>
         <div className="bc-tabs" role="tablist">
+          {tailored && <button type="button" role="tab" aria-selected={tab === 'tailored'} className={tab === 'tailored' ? 'on' : ''} onClick={() => setTab('tailored')}>For your {biz.noun}</button>}
           <button type="button" role="tab" aria-selected={tab === 'fixes'} className={tab === 'fixes' ? 'on' : ''} onClick={() => setTab('fixes')}>Top {top.length || 3} fixes</button>
           <button type="button" role="tab" aria-selected={tab === 'plan'} className={tab === 'plan' ? 'on' : ''} onClick={() => setTab('plan')}>4-week plan</button>
           <button type="button" role="tab" aria-selected={tab === 'full'} className={tab === 'full' ? 'on' : ''} onClick={() => setTab('full')}>Full report</button>
         </div>
+        {tailored && (
+          <div className={`bc-tab${tab === 'tailored' ? ' on' : ''}`} role="tabpanel" aria-busy={tailored.loading}>
+            <h3 className="bc-ptitle">Made for your {biz.noun}</h3>
+            <Tailored t={tailored} />
+          </div>
+        )}
         <div className={`bc-tab${tab === 'fixes' ? ' on' : ''}`} role="tabpanel">
           <h3 className="bc-ptitle">Your top fixes</h3>
           {top.length ? (
@@ -460,7 +498,8 @@ export function BusinessCheck() {
   const [dir, setDir] = useState('fwd');
   const [modal, setModal] = useState(null); // how | faq | score
   const [i, setI] = useState(0);
-  const [profile, setProfile] = useState({ business: null, team: null });
+  const [profile, setProfile] = useState({ business: null, team: null, about: '', aiConsent: false, aboutDone: false });
+  const [tailored, setTailored] = useState(null); // { key, loading, report }
   const [answers, setAnswers] = useState({});
   const [picked, setPicked] = useState(null); // the answer being confirmed (260 ms)
   const timer = useRef(null);
@@ -469,7 +508,7 @@ export function BusinessCheck() {
   const done = QS.filter((q) => answers[q.id]).length;
   const result = useMemo(() => (view === 'result' ? scoreCheck(answers, profile.business) : null), [view, answers, profile.business]);
   const biz = BUSINESS_TYPES[profile.business] || BUSINESS_TYPES.other;
-  const ORDER = ['home', 'sample', 'business', 'team', 'q', 'result'];
+  const ORDER = ['home', 'sample', 'business', 'team', 'about', 'q', 'result'];
 
   const setView = (to) => {
     setDir(ORDER.indexOf(to) < ORDER.indexOf(view) ? 'back' : 'fwd');
@@ -481,7 +520,7 @@ export function BusinessCheck() {
   useEffect(() => {
     try {
       const s = JSON.parse(sessionStorage.getItem(PROGRESS_KEY) || 'null');
-      if (s?.profile) { setProfile(s.profile); setAnswers(s.answers || {}); }
+      if (s?.profile) { setProfile((p) => ({ ...p, ...s.profile })); setAnswers(s.answers || {}); }
     } catch { /* private mode */ }
   }, []);
   useEffect(() => {
@@ -492,6 +531,7 @@ export function BusinessCheck() {
   const start = () => {
     if (!profile.business) return setView('business');
     if (!profile.team) return setView('team');
+    if (!profile.aboutDone) return setView('about');
     const next = QS.findIndex((q) => !answers[q.id]);
     if (next === -1) return setView('result');
     setI(next); setView('q');
@@ -508,11 +548,11 @@ export function BusinessCheck() {
   };
   const press = (a) => document.getElementById('lg-active-card')?.dispatchEvent(new Event(`lg:${a}`));
   const prev = () => {
-    if (i > 0) { setDir('back'); setI(i - 1); } else setView('team');
+    if (i > 0) { setDir('back'); setI(i - 1); } else setView('about');
   };
-  const retake = () => { setAnswers({}); setI(0); setView('q'); };
+  const retake = () => { setAnswers({}); setTailored(null); setI(0); setView('q'); };
   const toPlan = () => {
-    try { sessionStorage.setItem(CHECK_KEY, JSON.stringify({ answers, services: result?.services || [], ...profile })); } catch { /* private mode */ }
+    try { sessionStorage.setItem(CHECK_KEY, JSON.stringify({ answers, services: result?.services || [], business: profile.business, team: profile.team, about: cleanAbout(profile.about) })); } catch { /* private mode */ }
     navigate('/start-project');
   };
 
@@ -536,9 +576,35 @@ export function BusinessCheck() {
   });
   const pickTeam = (k) => choose(k, () => {
     setProfile((p) => ({ ...p, team: k }));
+    setView('about');
+  });
+  const aboutNext = (skip) => {
+    setProfile((p) => ({ ...p, about: skip ? '' : cleanAbout(p.about), aiConsent: skip ? false : p.aiConsent, aboutDone: true }));
     const next = QS.findIndex((q) => !answers[q.id]);
     setI(next === -1 ? 0 : next); setView('q');
-  });
+  };
+
+  // The tailored report: shown at once from the answers, then replaced by the AI version
+  // when the visitor agreed to AI. Fetched once per set of answers.
+  const reportKey = view === 'result' ? JSON.stringify([profile.business, profile.team, profile.about, profile.aiConsent, answers]) : null;
+  useEffect(() => {
+    if (!reportKey || tailored?.key === reportKey) return undefined;
+    const local = fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about });
+    if (!profile.aiConsent) { setTailored({ key: reportKey, report: local }); return undefined; }
+    setTailored({ key: reportKey, loading: true, report: local });
+    const ctrl = new AbortController();
+    const stop = setTimeout(() => ctrl.abort(), 20000);
+    const done = (report) => setTailored((t) => (t?.key === reportKey ? { key: reportKey, report } : t));
+    fetch('/api/business-check/report', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+      body: JSON.stringify({ business: profile.business, team: profile.team, answers, about: profile.about, aiConsent: true }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => done(d?.report?.solutions ? d.report : local))
+      .catch(() => done(local))
+      .finally(() => clearTimeout(stop));
+    return () => { clearTimeout(stop); ctrl.abort(); };
+  }, [reportKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const modals = (
     <>
@@ -583,12 +649,12 @@ export function BusinessCheck() {
   } else if (view === 'result') {
     const top = result.fixes.slice(0, 3);
     const share = `Hi Paralox, I'd like a free consultation. My Business Check (${biz.label}): ${result.score}/100. Top fixes: ${top.map((q) => q.task || q.label).join(', ') || 'none'}.`;
-    body = <Results result={result} biz={biz} team={TEAM_SIZES[profile.team]} answers={answers} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
+    body = <Results result={result} biz={biz} team={TEAM_SIZES[profile.team]} answers={answers} tailored={tailored?.key === reportKey ? tailored : { loading: profile.aiConsent, report: fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about }) }} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
   } else if (view === 'business') {
     body = (
       <div className="bc-wrap bc-quiz wide">
-        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>1</b> of 2</span></div>
-        <div className="bc-segs two" aria-hidden="true"><i className="now" /><i /></div>
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>1</b> of 3</span></div>
+        <div className="bc-segs two" aria-hidden="true"><i className="now" /><i /><i /></div>
         <h2 className="bc-q">What kind of business do you run?</h2>
         <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>Pick the one closest to you. I’ll word the questions for your kind of business.</p></div>
         <div className="bc-biz">
@@ -596,7 +662,7 @@ export function BusinessCheck() {
             const on = picked === k || (!picked && profile.business === k);
             return (
               <button key={k} type="button" className={`bc-biz-card${on ? ' on' : ''}`} style={{ '--c': BIZ_TINT[k], '--n': n }} aria-pressed={on} onClick={() => pickBiz(k)}>
-                <span className="bc-biz-art" aria-hidden="true">{b.img ? <img src={b.img} alt="" loading="lazy" /> : <span className="bc-biz-ic"><Ico n={b.icon} size={34} /></span>}</span>
+                <span className="bc-biz-art" aria-hidden="true"><img src={BIZ_IMG(k)} alt="" loading="lazy" decoding="async" width="504" height="333" onError={(e) => { e.currentTarget.remove(); }} /><span className="bc-biz-ic"><Ico n={b.icon} size={34} /></span></span>
                 <span className="bc-biz-name">{b.label}</span>
                 <span className="bc-radio" aria-hidden="true"><Ico n="check" size={13} /></span>
               </button>
@@ -609,8 +675,8 @@ export function BusinessCheck() {
   } else if (view === 'team') {
     body = (
       <div className="bc-wrap bc-quiz">
-        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>2</b> of 2</span></div>
-        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="now" /></div>
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>2</b> of 3</span></div>
+        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="now" /><i /></div>
         <h2 className="bc-q">How big is your team?</h2>
         <div className="bc-answers">
           {Object.entries(TEAM_SIZES).map(([k, l], n) => {
@@ -623,6 +689,30 @@ export function BusinessCheck() {
           })}
         </div>
         <div className="bc-q-nav"><button type="button" onClick={() => setView('business')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
+      </div>
+    );
+  } else if (view === 'about') {
+    const left = ABOUT_MAX - profile.about.length;
+    body = (
+      <div className="bc-wrap bc-quiz">
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>3</b> of 3 · optional</span></div>
+        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="done" /><i className="now" /></div>
+        <h2 className="bc-q">What does your {biz.noun} do?</h2>
+        <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>One or two lines help me tailor your plan. For example: “Seafood restaurant in Negombo, busy weekends, quiet weekdays.”</p></div>
+        <label className="bc-about">
+          <textarea rows={3} maxLength={ABOUT_MAX} value={profile.about} aria-label="Describe your business (optional)" placeholder="What you sell, where, and what you want more of" onChange={(e) => setProfile((p) => ({ ...p, about: e.target.value.slice(0, ABOUT_MAX) }))} />
+          <span className={`bc-about-count${left < 30 ? ' low' : ''}`}>{left} characters left</span>
+        </label>
+        <p className="bc-about-note"><Ico n="shield" size={15} /> Please don’t include names, phone numbers, emails or anything private.</p>
+        <label className="bc-consent">
+          <input type="checkbox" checked={profile.aiConsent} onChange={(e) => setProfile((p) => ({ ...p, aiConsent: e.target.checked }))} />
+          <span><b>Use AI to tailor my report (optional).</b> Your business type, team size, answers and this description (with any contact details removed) are sent to Google Gemini on its free tier. Google may use content sent on the free tier to improve its products, and people may review it. Leave this off to get a report made from your answers without AI.</span>
+        </label>
+        <div className="bc-actions">
+          <button type="button" className="bc-cta" onClick={() => aboutNext(false)}><Ico n="spark" size={20} /> Continue to the questions</button>
+          <button type="button" className="bc-link" onClick={() => aboutNext(true)}>Skip this step</button>
+        </div>
+        <div className="bc-q-nav"><button type="button" onClick={() => setView('team')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
       </div>
     );
   } else {
@@ -690,7 +780,7 @@ export function StartProject() {
       const saved = JSON.parse(sessionStorage.getItem(CHECK_KEY) || 'null');
       if (saved?.answers) {
         setCheck(saved.answers);
-        setProfile({ business: saved.business || null, team: saved.team || null });
+        setProfile({ business: saved.business || null, team: saved.team || null, about: typeof saved.about === 'string' ? saved.about.slice(0, 300) : '' });
         setA((v) => ({ ...v, services: (saved.services || []).filter((k) => SERVICES[k]).map((key) => ({ key, purpose: [], type: null, budget: null })) }));
       }
     } catch { /* ignore */ }

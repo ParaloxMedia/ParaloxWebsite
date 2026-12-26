@@ -3,12 +3,13 @@
 import { bad, json, needBindings } from '../../../_lib/util.js';
 import { billType, readRegulars, seesAll } from '../../../_lib/expenses.js';
 import { readSlip, readerOn } from '../../../_lib/readSlip.js';
+import { BillReadError, assessRead, billReaderOn, readBill } from '../../../_lib/geminiBill.js';
 
 const READ_MAX = 5 * 1024 * 1024; // Claude takes images up to 5 MB; phone photos are made smaller first
 
 export async function onRequestPost({ request, env, data }) {
   const miss = needBindings(env, 'DB'); if (miss) return miss;
-  if (!readerOn(env)) return bad('Reading bills automatically isn’t switched on yet (ANTHROPIC_API_KEY).', 503);
+  if (!billReaderOn(env) && !readerOn(env)) return bad('Reading bills automatically isn’t switched on yet (see EXPENSES_AI_SETUP.md).', 503);
   let form;
   try { form = await request.formData(); } catch { return bad('Expected a file upload'); }
   const file = form.get('file');
@@ -19,6 +20,16 @@ export async function onRequestPost({ request, env, data }) {
   if (!type) return bad('Upload the bill as a PDF, JPG, PNG or WebP.');
   // Salary names and amounts only go to people who may see them.
   const regulars = seesAll(data.admin) ? (await readRegulars(env)).filter((r) => r.active !== false) : [];
+  // Gemini (free tier) when switched on; empty fields stay empty for the person to fill in.
+  if (billReaderOn(env)) {
+    try {
+      const r = await readBill(env, bytes, type, regulars);
+      return json({ read: { ...r, currency: r.currency || 'LKR', category: r.category || 'other', issues: assessRead(r) } });
+    } catch (e) {
+      const reason = e instanceof BillReadError ? e.reason : 'error';
+      return bad(reason === 'quota' ? 'The free AI limit was reached. Fill in the details yourself, or try again later.' : 'Couldn’t read this file. Fill in the details yourself.', reason === 'quota' ? 429 : 502);
+    }
+  }
   try {
     return json({ read: await readSlip(env, bytes, type, regulars) });
   } catch (e) {

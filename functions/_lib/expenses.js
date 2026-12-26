@@ -33,6 +33,7 @@ export const shapeExpense = (r) => ({
   paidWith: r.paid_with, reimbursedAt: r.reimbursed_at || null, notes: r.notes,
   file: r.file_key ? { name: r.file_name, type: r.file_type } : null,
   regularId: r.regular_id || null, forMonth: r.for_month || null, reference: r.reference || '',
+  source: r.source || 'manual',
 });
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

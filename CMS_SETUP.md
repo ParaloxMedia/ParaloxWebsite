@@ -130,6 +130,11 @@ are then read by Claude (amount, date, payee, reference, category, and which mon
 is) for the person to check before saving. About LKR 4 a slip. Without the key, people type
 the details in.
 
+**Free alternative (Gemini)**: bills can instead be read by Google Gemini on its free tier,
+saved automatically when every detail is clear and otherwise kept in *Bills to review*, from
+uploads or a Google Drive folder. See [EXPENSES_AI_SETUP.md](EXPENSES_AI_SETUP.md) (needs
+migration `0008_expense_inbox.sql`).
+
 ## Builds
 
 On Cloudflare (`CF_PAGES=1`), a build stops if it can't download the CMS edits, rather than publishing the site without them. A site where the CMS isn't deployed or connected yet is the exception; that never stops a build. Set `CMS_REQUIRED=0` to turn the check off. `CMS_ORIGIN` points the download somewhere other than `https://paraloxmedia.com`.

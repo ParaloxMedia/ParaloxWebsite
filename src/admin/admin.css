@@ -680,3 +680,21 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
   .adm-monthly-nav .adm-btn{margin-left:auto}
 }
 @media (max-width:460px){.adm-reg-form,.adm-bulk-form{grid-template-columns:minmax(0,1fr)}}
+
+/* Expenses: bills read automatically */
+.adm-review{border-color:#FEDF89;background:#FFFCF5}
+.adm-review .adm-card-head{flex-wrap:wrap;align-items:flex-start}
+.adm-review .adm-card-head h2{display:flex;align-items:center;gap:8px;margin:0}
+.adm-review .adm-card-head p{flex-basis:100%;margin:0}
+.adm-review-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.adm-review-list button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.adm-review-list button:hover{border-color:#F79009}
+.adm-review-list button:disabled{opacity:.6;cursor:default}
+.adm-review-list b{display:block}
+.adm-review-list small{display:block;color:var(--ink2);font-size:.8rem}
+.adm-review-list > li > button > span:nth-child(2){flex:1;min-width:0}
+.adm-review-why{font-size:.84rem;max-width:40%;text-align:right}
+@media (max-width:640px){.adm-review-why{display:none}}
+.adm-field-check,.adm-field-check select,.adm-field-check input{border-color:#F79009!important;background:#FFFAEB!important}
+.adm-auto-paid{margin:0 0 12px}
+.adm-auto-note{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0}

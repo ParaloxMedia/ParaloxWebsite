@@ -36,6 +36,8 @@ const monthName = (ym) => { const [y, m] = ym.split('-'); return `${MONTHS[Numbe
 const who = (email = '') => email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 const Input = ({ label, wide, help, children }) => <div className={`adm-field${wide ? ' wide' : ''}`}><label className="adm-label">{label}</label>{children}{help && <span className="adm-help">{help}</span>}</div>;
 
+const READ_MAX = 5 * 1024 * 1024;
+
 // Phone photos of bills are made smaller (JPEG, at most 2000 px) so they upload fast and stay readable.
 async function shrinkPhoto(file) {
   if (!/^image\//.test(file.type) || file.size < 900 * 1024) return file;
@@ -54,8 +56,11 @@ async function shrinkPhoto(file) {
 export function useExpenses(say, enabled) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
+  const [inbox, setInbox] = useState(null); // bills waiting for review
   const load = useCallback(() => api('expenses').then((r) => { setD(r); setErr(''); }).catch((e) => setErr(e.message)), []);
+  const loadInbox = useCallback(() => api('expenses/inbox').then((r) => setInbox(r.items || [])).catch(() => setInbox([])), []);
   useEffect(() => { if (enabled && !d) load(); }, [enabled, d, load]);
+  useEffect(() => { if (enabled && d && !d.setup && inbox === null) loadInbox(); }, [enabled, d, inbox, loadInbox]);
   const put = (x) => setD((v) => ({ ...v, expenses: v.expenses.some((y) => y.id === x.id) ? v.expenses.map((y) => (y.id === x.id ? x : y)) : [x, ...v.expenses] }));
   const run = async (fn, ok) => { try { const r = await fn(); if (ok) say(ok); return r; } catch (e) { say(e.message, true); return null; } };
   const actions = {
@@ -76,15 +81,46 @@ export function useExpenses(say, enabled) {
       try { return (await api('expenses/read', { method: 'POST', form })).read; } catch (e) { return { error: e.message }; }
     },
     saveRegulars: async (regulars) => { const r = await run(() => api('expenses/regulars', { method: 'PUT', body: { regulars } }), 'Monthly payments saved'); if (r) setD((v) => ({ ...v, regulars: r.regulars })); return !!r; },
+    // Bills read automatically: up to 10 per request. Photos are only made smaller when too large
+    // to read, so the same file uploaded twice is recognised.
+    ingest: async (files, paidWith) => {
+      const out = [];
+      for (let i = 0; i < files.length; i += 10) {
+        const part = files.slice(i, i + 10);
+        const form = new FormData();
+        for (const fl of part) form.append('files', fl.size > READ_MAX ? await shrinkPhoto(fl) : fl);
+        form.append('paidWith', paidWith);
+        try { out.push(...(await api('expenses/inbox', { method: 'POST', form })).results); } catch (e) { out.push(...part.map((fl) => ({ name: fl.name, outcome: 'error', error: e.message }))); }
+      }
+      load(); loadInbox();
+      return out;
+    },
+    approve: async (item, body) => {
+      const r = await run(() => api(`expenses/inbox/${item.id}`, { method: 'POST', body }), 'Expense saved');
+      if (r) { put(r.expense); setInbox((v) => (v || []).filter((y) => y.id !== item.id)); }
+      return r?.expense;
+    },
+    dismiss: async (item) => {
+      const r = await run(() => api(`expenses/inbox/${item.id}`, { method: 'DELETE' }), 'Bill dismissed');
+      if (r) setInbox((v) => (v || []).filter((y) => y.id !== item.id));
+      return !!r;
+    },
+    syncDrive: async () => {
+      const r = await run(() => api('expenses/drive-sync', { method: 'POST' }));
+      if (r) { load(); loadInbox(); }
+      return r;
+    },
     detach: async (x) => { const r = await run(() => api(`expenses/${x.id}/file`, { method: 'DELETE' }), 'Bill removed'); if (r) put(r.expense); return r?.expense; },
   };
-  return { d, err, actions };
+  return { d, err, inbox, actions };
 }
 
 /* ---------- Expenses list ---------- */
 
 export function Expenses({ expenses: ex, me, offline }) {
-  const { d, err, actions } = ex;
+  const { d, err, inbox, actions } = ex;
+  const [review, setReview] = useState(null); // an inbox item being finished
+  const [syncing, setSyncing] = useState(false);
   const [q, setQ] = useState('');
   const [month, setMonth] = useState('');
   const [cat, setCat] = useState('');
@@ -116,6 +152,7 @@ export function Expenses({ expenses: ex, me, offline }) {
         <div className="adm-stat"><div className="adm-stat-head"><span>To pay back</span></div><div className="adm-stat-body">{payBack.length ? <><b className="adm-stat-money adm-late">{totals(payBack)}</b><small>paid with own money</small></> : <><b>0</b><small>nothing owed to the team</small></>}</div></div>
         <div className="adm-stat"><div className="adm-stat-head"><span>Missing bills</span></div><div className="adm-stat-body"><b>{noBill.length}</b><small>expenses without a bill</small></div></div>
       </div>
+      {inbox?.length > 0 && <ReviewQueue items={inbox} all={d.all} onOpen={setReview} />}
       {d.all && !d.setup && <MonthlyPayments d={d} actions={actions} offline={offline} onPay={(preset) => setOpen({ preset })} onOpen={(x) => setOpen(x)} />}
       <section className="adm-card flush">
         <div className="adm-toolbar adm-exp-toolbar">
@@ -136,6 +173,10 @@ export function Expenses({ expenses: ex, me, offline }) {
           )}
           <span className="grow" />
           <button type="button" className="adm-btn" onClick={exportCsv} disabled={!list.length}><Icon n="download" /> Export CSV</button>
+          {d.drive && <button type="button" className="adm-btn" disabled={offline || syncing} title="Read new bills from the Google Drive folder" onClick={async () => {
+            setSyncing(true); const r = await actions.syncDrive(); setSyncing(false);
+            if (r) window.alert(driveSummary(r));
+          }}><Icon n="refresh" /> {syncing ? 'Checking Drive…' : 'Check Drive folder'}</button>}
           <button type="button" className="adm-btn" onClick={() => setBulk(true)} disabled={offline || d.setup}><Icon n="upload" /> Upload slips</button>
           <button type="button" className="adm-btn primary" onClick={() => setOpen('new')} disabled={offline || d.setup}><Icon n="plus" /> Add expense</button>
         </div>
@@ -166,7 +207,8 @@ export function Expenses({ expenses: ex, me, offline }) {
         {!list.length && <Empty icon="file" title={all.length ? 'No expenses match' : 'No expenses yet'}>{all.length ? 'Try another month, category or search.' : 'Add your first bill: take a photo of it or upload the PDF, then say what it was for.'}</Empty>}
       </section>
       {open && <ExpenseModal x={open === 'new' || open.preset ? null : open} preset={open.preset} ex={ex} me={me} all={d.all} offline={offline} onClose={() => setOpen(null)} />}
-      {bulk && <BulkSlips ex={ex} onClose={() => setBulk(false)} />}
+      {bulk && (d.autoRead ? <AutoUpload ex={ex} onClose={() => setBulk(false)} onReview={(item) => { setBulk(false); setReview(item); }} /> : <BulkSlips ex={ex} onClose={() => setBulk(false)} />)}
+      {review && <ReviewModal item={review} ex={ex} offline={offline} onClose={() => setReview(null)} />}
     </>
   );
 }
@@ -210,7 +252,7 @@ function ExpenseModal({ x, preset, ex, all, offline, onClose }) {
       setReading('busy');
       actions.read(fl).then((r) => {
         if (!r || r.error) { setReading(r?.error || 'Couldn’t read this file.'); return; }
-        setF((v) => merge(v, r, preset)); setReading('done');
+        setF((v) => merge(v, r, preset)); setReading(r.issues?.length ? `Filled in what was clear. Check: ${r.issues.map(issueText).join(' ')}` : 'done');
       });
     }
   };
@@ -232,7 +274,7 @@ function ExpenseModal({ x, preset, ex, all, offline, onClose }) {
     <div className="adm-modal" role="dialog" aria-modal="true" aria-label={x ? 'Edit expense' : 'Add expense'} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form className="adm-modal-card adm-exp-modal" onSubmit={save}>
         <div className="adm-modal-head">
-          <div><h2>{x ? 'Expense' : 'Add expense'}</h2><p className="adm-help">{x ? `Added by ${x.createdBy} on ${fmtDate(x.createdAt)}` : 'Attach the bill, then fill in what it was for.'}</p></div>
+          <div><h2>{x ? 'Expense' : 'Add expense'}</h2><p className="adm-help">{x ? `Added by ${x.createdBy} on ${fmtDate(x.createdAt)}${x.source === 'drive' ? ' · read from Google Drive' : x.source === 'upload' ? ' · read from an upload' : ''}` : 'Attach the bill, then fill in what it was for.'}</p></div>
           <button type="button" className="adm-icon-btn" aria-label="Close" onClick={onClose}><Icon n="x" /></button>
         </div>
         <input ref={fileRef} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { choose([...e.target.files]); e.target.value = ''; }} />
@@ -514,6 +556,174 @@ function BulkSlips({ ex, onClose }) {
           <span className="grow" />
           <button type="button" className="adm-btn" onClick={onClose} disabled={busy}>{rows.length && !waiting.length ? 'Done' : 'Cancel'}</button>
           <button type="button" className="adm-btn primary" disabled={busy || !n} onClick={saveAll}>{busy ? 'Saving…' : `Save ${n || ''} expense${n === 1 ? '' : 's'}`}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Bills read automatically: upload, review, Google Drive ---------- */
+
+const ISSUES = {
+  not_a_bill: 'This doesn’t look like a bill, slip or receipt.',
+  missing_date: 'No clear payment date.',
+  future_date: 'The date is in the future.',
+  old_date: 'The date is more than a year ago.',
+  missing_amount: 'No clear amount.',
+  missing_currency: 'The currency isn’t shown.',
+  missing_payee: 'It doesn’t say who was paid or what for.',
+  missing_category: 'Choose a category.',
+  low_confidence: 'Parts of the bill were hard to read.',
+  possible_duplicate: 'An expense with the same amount and date already exists: make sure this isn’t the same payment.',
+  reader_off: 'Automatic reading is off: fill in the details.',
+  reader_quota: 'The free AI limit was reached: fill in the details.',
+  reader_failed: 'The bill couldn’t be read automatically: fill in the details.',
+  too_large: 'Too large to read automatically: fill in the details.',
+  invalid: 'Some details didn’t pass the checks.',
+};
+const FIELD_NAMES = { date: 'date', amount: 'amount', currency: 'currency', payee: 'who was paid', title: 'what it was for', reference: 'reference', category: 'category' };
+const issueText = (c) => ISSUES[c] || (c.startsWith('unclear_') ? `The ${FIELD_NAMES[c.slice(8)] || c.slice(8)} is unclear.` : c);
+const OUTCOME = { created: ['green', 'Saved automatically'], review: ['amber', 'Needs review'], duplicate: ['grey', 'Already added'], rejected: ['grey', 'Not a bill file'], error: ['grey', 'Failed'] };
+
+function driveSummary(r) {
+  if (!r.results.length) return r.checked ? 'No new bills in the Drive folder.' : 'The Drive folder is empty.';
+  const n = (o) => r.results.filter((x) => x.outcome === o).length;
+  return [`${n('created')} saved automatically`, `${n('review')} need review`, n('duplicate') && `${n('duplicate')} already added`, (n('rejected') + n('error')) && `${n('rejected') + n('error')} couldn’t be read`, r.remaining && `${r.remaining} more waiting: check again`].filter(Boolean).join(' · ');
+}
+
+function ReviewQueue({ items, all, onOpen }) {
+  return (
+    <section className="adm-card adm-review">
+      <div className="adm-card-head"><h2><Icon n="inbox" /> Bills to review <Pill tone="amber">{items.length}</Pill></h2><p className="adm-help">Read automatically, but some details were missing or unclear. Check each one and save it.</p></div>
+      <ul className="adm-review-list">
+        {items.map((it) => (
+          <li key={it.id}>
+            <button type="button" onClick={() => onOpen(it)} disabled={it.status !== 'review'}>
+              <Icon n="file" size={16} />
+              <span><b>{it.extracted.vendor || it.extracted.title || it.sourceName}</b>
+                <small>{it.source === 'drive' ? 'Google Drive' : 'Upload'} · {it.sourceName}{all ? ` · ${who(it.createdBy)}` : ''}</small></span>
+              <span className="muted adm-review-why">{it.status === 'review' ? issueText(it.issues[0] || 'invalid') : 'Reading…'}</span>
+              <span className="adm-btn sm">Review</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ReviewModal({ item, ex, offline, onClose }) {
+  const { actions, d } = ex;
+  const x = item.extracted || {};
+  const regulars = (d?.regulars || []).filter((r) => r.active !== false);
+  // Only what the reader found; blanks stay blank for the person to fill in.
+  const [f, setF] = useState(() => ({ date: x.date || '', amount: x.amount ? String(x.amount) : '', currency: x.currency || '', category: x.category || 'other', vendor: x.vendor || '', title: x.title || '', reference: x.reference || '', paidWith: item.paidWith || 'company', notes: `From ${item.source === 'drive' ? 'Google Drive' : 'an upload'}: ${item.sourceName}`, regularId: x.regularId || '', forMonth: x.regularId && x.date ? x.date.slice(0, 7) : '' }));
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }));
+  const unclear = new Set([...(item.issues || []).filter((c) => c.startsWith('unclear_')).map((c) => c.slice(8)), ...(item.issues || []).filter((c) => c.startsWith('missing_')).map((c) => c.slice(8))]);
+  const mark = (k) => (unclear.has(k) || (k === 'vendor' && unclear.has('payee')) ? ' adm-field-check' : '');
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  const url = item.file ? `/api/admin/expenses/inbox/${item.id}/file` : null;
+  const save = async (e) => { e.preventDefault(); setBusy(true); const r = await actions.approve(item, f); setBusy(false); if (r) onClose(); };
+  return (
+    <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Review bill" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form className="adm-modal-card adm-exp-modal" onSubmit={save}>
+        <div className="adm-modal-head">
+          <div><h2>Review bill</h2><p className="adm-help">{item.sourceName} · {item.source === 'drive' ? 'from Google Drive' : 'uploaded'} by {who(item.createdBy)}</p></div>
+          <button type="button" className="adm-icon-btn" aria-label="Close" onClick={onClose}><Icon n="x" /></button>
+        </div>
+        {url && (
+          <div className="adm-exp-file">
+            {item.file.type.startsWith('image/') ? <img src={url} alt="Bill" /> : <span className="adm-exp-pdf"><Icon n="file" size={22} /></span>}
+            <div><b>{item.sourceName}</b><small><a href={url} target="_blank" rel="noopener noreferrer">Open bill</a></small></div>
+          </div>
+        )}
+        {(item.issues || []).map((c) => <p key={c} className="adm-inv-note amber"><Icon n="info" size={14} /> {issueText(c)}</p>)}
+        <div className="adm-form adm-exp-form">
+          <Input label={<>Amount <i>*</i></>}>
+            <div className={`adm-money-in${mark('amount')}${mark('currency')}`}>
+              <select value={f.currency} onChange={set('currency')} aria-label="Currency" required><option value="" disabled>—</option><option>LKR</option><option>USD</option></select>
+              <input inputMode="decimal" value={f.amount} onChange={set('amount')} placeholder="0.00" required />
+            </div>
+          </Input>
+          <Input label={<>Date on the bill <i>*</i></>}><input className={mark('date')} type="date" value={f.date} max={today()} onChange={set('date')} required /></Input>
+          <Input label="What was it for?" wide><input className={mark('title')} value={f.title} onChange={set('title')} maxLength={200} /></Input>
+          <Input label="Paid to"><input className={mark('vendor')} value={f.vendor} onChange={set('vendor')} maxLength={120} /></Input>
+          <Input label="Category"><select className={mark('category')} value={f.category} onChange={set('category')}>{Object.entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Input>
+          <Input label="Reference"><input value={f.reference} onChange={set('reference')} maxLength={80} /></Input>
+          {d?.all && regulars.length > 0 ? (
+            <Input label="Monthly payment">
+              <select value={f.regularId} onChange={(e) => setF((v) => ({ ...v, regularId: e.target.value, forMonth: e.target.value ? v.forMonth || (v.date || today()).slice(0, 7) : '' }))}>
+                <option value="">Not a monthly payment</option>{regulars.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+            </Input>
+          ) : <span />}
+          <Input label="Paid with" wide>
+            <div className="adm-choice">
+              <label className={f.paidWith === 'company' ? 'on' : ''}><input type="radio" name="rpaid" value="company" checked={f.paidWith === 'company'} onChange={set('paidWith')} /> Company money</label>
+              <label className={f.paidWith === 'personal' ? 'on' : ''}><input type="radio" name="rpaid" value="personal" checked={f.paidWith === 'personal'} onChange={set('paidWith')} /> Own money (pay back)</label>
+            </div>
+          </Input>
+          <Input label="Notes" wide><textarea rows={2} value={f.notes} onChange={set('notes')} maxLength={1000} /></Input>
+        </div>
+        <div className="adm-modal-foot">
+          <button type="button" className="adm-btn danger ghost" disabled={offline || busy} onClick={async () => { if (window.confirm('Dismiss this bill? It won’t be added as an expense.') && await actions.dismiss(item)) onClose(); }}><Icon n="trash" size={16} /> Not an expense</button>
+          <span className="grow" />
+          <button type="button" className="adm-btn" onClick={onClose}>Later</button>
+          <button type="submit" className="adm-btn primary" disabled={offline || busy || !f.amount || !f.currency || !f.date}>{busy ? 'Saving…' : 'Save expense'}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function AutoUpload({ ex, onClose, onReview }) {
+  const { actions, inbox } = ex;
+  const fileRef = useRef(null);
+  const [paidWith, setPaidWith] = useState('company');
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState([]);
+  useEffect(() => { const k = (e) => e.key === 'Escape' && !busy && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose, busy]);
+  const add = async (files) => {
+    const ok = files.filter((fl) => /^(image\/|application\/pdf$)/.test(fl.type)).slice(0, 40);
+    if (!ok.length) return;
+    setBusy(true);
+    const out = await actions.ingest(ok, paidWith);
+    setResults((v) => [...out, ...v]);
+    setBusy(false);
+  };
+  const firstReview = results.find((r) => r.outcome === 'review')?.item;
+  return (
+    <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Upload slips">
+      <div className="adm-modal-card adm-upload adm-bulk">
+        <div className="adm-modal-head">
+          <div><h2>Upload slips</h2><p className="adm-help">Each bill is read automatically. When every detail is clear it’s saved at once; anything missing or unclear waits in <b>Bills to review</b>. The same bill is never added twice.</p></div>
+          <button type="button" className="adm-icon-btn" aria-label="Close" onClick={onClose} disabled={busy}><Icon n="x" /></button>
+        </div>
+        <div className="adm-choice adm-auto-paid">
+          <label className={paidWith === 'company' ? 'on' : ''}><input type="radio" name="apaid" value="company" checked={paidWith === 'company'} onChange={() => setPaidWith('company')} /> Paid with company money</label>
+          <label className={paidWith === 'personal' ? 'on' : ''}><input type="radio" name="apaid" value="personal" checked={paidWith === 'personal'} onChange={() => setPaidWith('personal')} /> Paid with my own money</label>
+        </div>
+        <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; add(f); }} />
+        <button type="button" className="adm-drop" disabled={busy} onClick={() => fileRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add([...e.dataTransfer.files]); }}>
+          {busy ? <><span className="adm-spin" /><b>Reading bills…</b><small>This takes a few seconds per bill</small></> : <><Icon n="upload" size={22} /><b>Choose slips and bills</b><small>Photos or PDFs · up to 40 at a time</small></>}
+        </button>
+        <p className="adm-help adm-auto-note"><Icon n="info" size={14} /> Bills are read by Google Gemini on its free tier, where Google may use the content to improve its products.</p>
+        {results.length > 0 && (
+          <ul className="adm-up-list">
+            {results.map((r, n) => (
+              <li key={n} className={r.outcome === 'created' ? 'done' : ''}>
+                <div className="adm-up-file"><Icon n={r.outcome === 'created' ? 'check' : 'file'} size={16} /> <b>{r.name}</b> <Pill tone={OUTCOME[r.outcome]?.[0] || 'grey'}>{OUTCOME[r.outcome]?.[1] || r.outcome}</Pill></div>
+                {r.outcome === 'review' && <p className="adm-inv-note amber"><Icon n="info" size={14} /> {(r.item?.issues || []).map(issueText).join(' ')}</p>}
+                {r.error && <p className="adm-inv-note amber"><Icon n="info" size={14} /> {r.error}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="adm-modal-foot">
+          <span className="grow" />
+          <button type="button" className="adm-btn" onClick={onClose} disabled={busy}>Done</button>
+          {firstReview && (inbox || []).some((y) => y.id === firstReview.id) && <button type="button" className="adm-btn primary" disabled={busy} onClick={() => onReview(firstReview)}>Review now</button>}
         </div>
       </div>
     </div>

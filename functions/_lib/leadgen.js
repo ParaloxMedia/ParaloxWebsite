@@ -60,6 +60,7 @@ export function cleanAnswers(raw) {
     check: Object.keys(check).length ? check : null,
     business: pick(a.business, Object.keys(BUSINESS_TYPES)),
     team: pick(a.team, Object.keys(TEAM_SIZES)),
+    about: s(a.about, 300).replace(/[\u0000-\u001f\u007f]/g, ' '),
   };
 }
 
@@ -97,6 +98,7 @@ export function scoreLead(answers, rules) {
 export function describeAnswers(answers) {
   const lines = [];
   if (answers.business || answers.team) lines.push(`Business: ${[BUSINESS_TYPES[answers.business]?.label, TEAM_SIZES[answers.team]].filter(Boolean).join(', ')}`);
+  if (answers.about) lines.push(`About the business: ${answers.about}`);
   for (const item of answers.services) {
     const def = SERVICES[item.key];
     lines.push(`${def.label}${item.type ? ` (${item.type})` : ''}`);
