@@ -1,5 +1,6 @@
 // Expenses (Paralox Hub → Expenses). Anyone signed in to the Hub can add a bill and sees
 // their own; main admins and people with billing access see everyone's and the profit & loss.
+import { rateFromLeadRules } from '../../src/data/expenseTotals.js';
 import { logoType } from './billing.js';
 
 export const EXPENSE_CATEGORIES = {
@@ -149,3 +150,16 @@ export function cleanRegulars(body) {
 
 export const saveRegulars = (env, list) => env.DB.prepare('INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2')
   .bind(REG_KEY, JSON.stringify(list)).run();
+
+/* ---------- Rate for the estimated combined LKR total ---------- */
+
+/**
+ * The LKR value of 1 USD saved in Leads → Potential rules (settings 'lead_rules'.usdToLkr), or null
+ * when none is saved or it isn't a sensible number. A fixed, hand-set rate: never live or historical.
+ */
+export async function readUsdToLkr(env) {
+  try {
+    const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'lead_rules'").first();
+    return rateFromLeadRules(row?.value);
+  } catch { return null; }
+}

@@ -6,6 +6,7 @@ import { api } from './api';
 import { Icon } from './icons';
 import { Empty, Pill, csvCell, downloadCsv, fmtDate } from './ui';
 import { BILL_ACCEPT, canShow, isBillFile, isHeic, shrinkPhoto } from './billFiles';
+import { combinedLkr } from '../data/expenseTotals.js';
 
 export const CATEGORIES = {
   software: 'Software & subscriptions',
@@ -173,6 +174,7 @@ export function Expenses({ expenses: ex, me, offline }) {
         {list.length > 0 && (
           <>
             <div className="adm-exp-sum"><span>{list.length} expense{list.length === 1 ? '' : 's'}{month ? ` in ${monthName(month)}` : ''}</span><b>{totals(list)}</b></div>
+            <CombinedTotal list={list} rate={d.usdToLkr} />
             <div className="adm-table-wrap">
               <table className="adm-table adm-exp-table">
                 <thead><tr><th className="hide-sm">Date</th><th>What for</th><th className="hide-md">Category</th>{d.all && <th className="hide-sm">Added by</th>}<th>Amount</th><th className="hide-sm">Bill</th></tr></thead>
@@ -574,6 +576,32 @@ const ISSUES = {
 const FIELD_NAMES = { date: 'date', amount: 'amount', currency: 'currency', payee: 'who was paid', title: 'what it was for', reference: 'reference', category: 'category' };
 const issueText = (c) => ISSUES[c] || (c.startsWith('unclear_') ? `The ${FIELD_NAMES[c.slice(8)] || c.slice(8)} is unclear.` : c);
 const OUTCOME = { created: ['green', 'Saved automatically'], review: ['amber', 'Needs review'], duplicate: ['grey', 'Already added'], rejected: ['grey', 'Not a bill file'], error: ['grey', 'Failed'] };
+
+// The filtered list's LKR and USD subtotals as one estimated LKR figure, at the fixed rate saved
+// in Leads → Potential rules. Shown only when the list has USD; never replaces the real amounts.
+export function CombinedTotal({ list, rate }) {
+  const t = combinedLkr(list, rate);
+  if (!t.needed) return null;
+  if (t.combined === null) {
+    return (
+      <p className="adm-exp-est muted" role="note">
+        {t.reason === 'other_currency'
+          ? 'No combined LKR total: some of these expenses are in a currency other than LKR or USD.'
+          : 'No combined LKR total: no valid USD → LKR rate is saved. Set “1 USD in LKR” in Leads → Potential rules to see an estimate.'}
+      </p>
+    );
+  }
+  const rateText = t.rate.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  return (
+    <div className="adm-exp-est" role="note">
+      <div className="adm-exp-est-line"><span>Estimated total in LKR</span><b>≈ {money('LKR', t.combined)}</b></div>
+      <small>
+        {money('LKR', t.lkr)} + {money('USD', t.usd)} × {rateText} = {money('LKR', t.combined)}.
+        {' '}Estimate only, at 1 USD = LKR {rateText}: the fixed rate saved in Leads → Potential rules, not a live rate or the rate on each payment date. The amounts and subtotals above are as paid.
+      </small>
+    </div>
+  );
+}
 
 function driveSummary(r) {
   if (!r.results.length) return r.more ? 'No new bills yet; more of the folder to look through: check again.' : r.checked ? 'No new bills in the Drive folder.' : 'The Drive folder is empty.';

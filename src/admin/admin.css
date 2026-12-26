@@ -574,6 +574,10 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-exp-toolbar select.adm-btn{width:auto;max-width:200px;padding:0 30px 0 12px}
 .adm-exp-sum{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:12px 20px;border-top:1px solid var(--line);font-size:.9rem;color:var(--ink3)}
 .adm-exp-sum b{color:var(--ink);font-weight:600}
+.adm-exp-est{padding:0 20px 12px;font-size:.85rem;color:var(--ink3);margin:0}
+.adm-exp-est-line{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.adm-exp-est-line b{color:var(--ink);font-weight:600}
+.adm-exp-est small{display:block;margin-top:4px;line-height:1.45}
 .adm-nowrap{white-space:nowrap}
 .adm-exp-table td{white-space:normal}
 .adm-exp-table .adm-sub-line{white-space:normal;overflow-wrap:anywhere}
