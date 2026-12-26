@@ -708,7 +708,7 @@ function AutoUpload({ ex, onClose, onReview }) {
         <button type="button" className="adm-drop" disabled={busy} onClick={() => fileRef.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add([...e.dataTransfer.files]); }}>
           {busy ? <><span className="adm-spin" /><b>Reading bills…</b><small>This takes a few seconds per bill</small></> : <><Icon n="upload" size={22} /><b>Choose slips and bills</b><small>Photos or PDFs · up to 40 at a time</small></>}
         </button>
-        <p className="adm-help adm-auto-note"><Icon n="info" size={14} /> Bills are read by Google Gemini on its free tier, where Google may use the content to improve its products.</p>
+        <p className="adm-help adm-auto-note"><Icon n="info" size={14} /> Bills are read by our AI service on a free plan, where the provider may use the content to improve its products.</p>
         {results.length > 0 && (
           <ul className="adm-up-list">
             {results.map((r, n) => (

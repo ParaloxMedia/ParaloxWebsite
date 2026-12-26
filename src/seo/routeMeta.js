@@ -317,11 +317,11 @@ export const ROUTE_META = {
     ],
   })])),
   '/business-check': page('/business-check', {
-    title: 'Free Business Check | Brand, Website & AI Score | Paralox Media',
-    ogTitle: 'Free Business Check · Paralox Media',
-    description: 'Answer ten quick yes-or-no questions and get a free score for your brand, website, content, marketing and automation, with the gaps to fix first.',
+    title: 'Free AI Business Check & Consultation | Paralox Media',
+    ogTitle: 'Free AI Business Check · Paralox Media',
+    description: 'Answer 12 quick questions and PAX, our AI business consultant, scores your brand, website, content, marketing and automation, with your top fixes, a four-week plan and a free consultation.',
     ...card('contact'), type: 'website',
-  }, { type: 'WebPage', trail: [{ name: 'Business Check', path: '/business-check' }] }),
+  }, { type: 'WebPage', trail: [{ name: 'AI Business Check', path: '/business-check' }] }),
   '/start-project': page('/start-project', {
     title: 'Start a Project | AI, Websites, Video & Marketing | Paralox Media',
     ogTitle: 'Start a project · Paralox Media',

@@ -1,5 +1,6 @@
 // POST /api/business-check/report (JSON) ← the Business Check results page.
-// Body: { business, team, answers, about, aiConsent }. No contact details are accepted.
+// Body: { business, team, answers, about }. No contact details are accepted. AI is used whenever
+// it is available; the page tells visitors their answers are processed by an AI service.
 // Always answers 200 with { report, source: 'ai' | 'rules', reason? }: if Gemini is not set
 // up, over its free quota or fails, the report is the non-AI one, so the page never breaks.
 import { bad, json } from '../../_lib/util.js';
@@ -36,7 +37,7 @@ export function cleanInput(b) {
   const raw = b.answers && typeof b.answers === 'object' ? b.answers : {};
   for (const q of questions) if (raw[q.id] in CHECK_ANSWERS) answers[q.id] = raw[q.id];
   if (Object.keys(answers).length < Math.ceil(questions.length / 2)) return { error: 'Answer the questions first' };
-  return { input: { business: b.business, team, answers, questions, about: cleanAbout(b.about), aiConsent: b.aiConsent === true } };
+  return { input: { business: b.business, team, answers, questions, about: cleanAbout(b.about) } };
 }
 
 export async function onRequestPost({ request, env }, deps = {}) {
@@ -54,7 +55,6 @@ export async function onRequestPost({ request, env }, deps = {}) {
   const ctx = { result, type: input.business, team: input.team, about: input.about, questions: input.questions, answers: input.answers };
   const fallback = (reason) => json({ report: fallbackReport(ctx), source: 'rules', reason });
 
-  if (!input.aiConsent) return fallback('no_consent');
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
   if (!allow(ip)) return fallback('rate_limited');
 

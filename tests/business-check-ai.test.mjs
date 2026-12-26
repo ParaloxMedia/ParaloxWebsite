@@ -44,10 +44,9 @@ test('AI report: validated, contact details removed, key only in header', async 
   assert.ok(!/tools|cachedContent|googleSearch/.test(sent)); // no paid or extra features
 });
 
-test('fallbacks: no key, no consent, quota, auth, server error, timeout, bad output, blocked', async () => {
+test('fallbacks: no key, quota, auth, server error, timeout, bad output, blocked', async () => {
   const cases = [
     [{}, undefined, {}, 'not_configured'],
-    [env, undefined, { aiConsent: false }, 'no_consent'],
     [env, async () => new Response('{}', { status: 429 }), {}, 'quota'],
     [env, async () => new Response('{}', { status: 403 }), {}, 'auth'],
     [env, async () => new Response('{}', { status: 500 }), {}, 'error'],
@@ -126,4 +125,15 @@ test('a mock API base is only accepted on localhost', async () => {
   const { apiBase } = await import('../functions/_lib/geminiReport.js');
   assert.equal(apiBase({ GEMINI_API_BASE: 'http://127.0.0.1:8790' }), 'http://127.0.0.1:8790/v1beta/models');
   for (const bad of ['https://evil.test', 'http://localhost.evil.test', 'http://10.0.0.1:80', '']) assert.equal(apiBase({ GEMINI_API_BASE: bad }), 'https://generativelanguage.googleapis.com/v1beta/models');
+});
+
+test('AI take and 4-week plan are used only when complete', () => {
+  const base = { headline: 'h', summary: 's', solutions: [{ title: 'a', detail: 'b', service: 'seo' }, { title: 'c', detail: 'd', service: 'branding' }], services: [{ key: 'seo', why: 'w' }] };
+  const weeks = [1, 2, 3, 4].map((n) => ({ title: `Week ${n}`, detail: 'Do it' }));
+  const full = checkAiReport({ ...base, take: 'Strong Instagram, weak Google.', weeks });
+  assert.equal(full.take, 'Strong Instagram, weak Google.');
+  assert.equal(full.weeks.length, 4);
+  const partial = checkAiReport({ ...base, take: '', weeks: weeks.slice(0, 2) });
+  assert.equal(partial.take, null);
+  assert.equal(partial.weeks, null);
 });

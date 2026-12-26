@@ -151,7 +151,7 @@ export default function Contact() {
           <h1 className="c2-title" id="c2Title">Let's build it<span className="dot">.</span></h1>
           <p className="c2-lede">Tell us what your business needs next, and we will show you how AI, engineering, media and growth can get it there.</p>
           <div className="c2-paths">
-            <a className="c2-path" href="/business-check"><b>Free business check</b><span>Not sure what you need? Get a score in 2 minutes.</span></a>
+            <a className="c2-path" href="/business-check"><b>Free AI business check</b><span>Not sure what you need? Get a score and a plan in 2 minutes.</span></a>
             <a className="c2-path" href="/start-project"><b>Start a project</b><span>Pick services and budget in a few taps.</span></a>
           </div>
           <ul className="c2-channels">

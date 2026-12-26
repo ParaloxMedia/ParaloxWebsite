@@ -321,10 +321,10 @@ function Accordion({ items, first = 0, render }) {
 
 const FAQS = [
   { key: 'cover', title: 'What does the check cover?', a: 'Twelve questions across your brand, website and search, content, marketing, and AI and automation, worded for your kind of business.' },
-  { key: 'pax', title: 'Who is PAX?', a: 'PAX is the Paralox mascot. In this check PAX follows rules our team wrote to turn your answers into a score, three fixes and a plan.' },
+  { key: 'pax', title: 'Who is PAX?', a: 'PAX is the Paralox AI business consultant. PAX scores your answers with rules our team wrote, then an AI agent studies your answers and what you tell us about your business to write your take, your plan and the steps for your business. When the AI is busy, PAX uses the advice our team wrote for your kind of business.' },
   { key: 'score', title: 'How is my score calculated?', a: 'Each answer scores 0, 40, 70 or 100. Each area is the average of its questions, with the gaps that cost a business most counting more. Your score is the average of the five areas.' },
   { key: 'free', title: 'Can I see my results for free?', a: 'Yes. Your score, top three fixes and four-week plan appear straight away. No sign-up and no email.' },
-  { key: 'data', title: 'What happens to my answers?', a: 'They stay in this browser tab. We only receive them if you choose to send them to us with a project enquiry.' },
+  { key: 'data', title: 'What happens to my answers?', a: 'To write your report, your answers and description are sent to our server and processed by a third-party AI service, with phone numbers, emails and links removed. That service may use them to improve its products. We don’t store them unless you send them to us with a consultation request.' },
 ];
 
 const HOW = [
@@ -335,11 +335,11 @@ const HOW = [
 
 /** The "For your business" tab: written by AI when the visitor agreed, otherwise from the answers. */
 function Tailored({ t }) {
-  if (t.loading) return <div className="bc-tl-loading"><span className="bc-dots" aria-hidden="true"><i /><i /><i /></span> PAX is writing your plan…</div>;
+  if (t.loading) return <div className="bc-tl-loading"><span className="bc-dots" aria-hidden="true"><i /><i /><i /></span> PAX, our AI agent, is studying your answers and writing your plan…</div>;
   const r = t.report;
   return (
     <div className="bc-tl">
-      <span className={`bc-tl-src ${r.source}`}>{r.source === 'ai' ? <><Ico n="spark" size={14} /> Written with AI (Google Gemini) from your answers. Check it before acting on it.</> : <><Ico n="doc" size={14} /> Prepared from your answers</>}</span>
+      <span className={`bc-tl-src ${r.source}`}>{r.source === 'ai' ? <><Ico n="spark" size={14} /> Written by PAX, our agentic AI consultant, from your answers. Check it before acting on it.</> : <><Ico n="doc" size={14} /> Prepared by PAX from your answers</>}</span>
       <h3 className="bc-tl-h">{r.headline}</h3>
       <p className="bc-tl-sum">{r.summary}</p>
       <ol className="bc-tl-list">
@@ -366,10 +366,11 @@ function Results({ result, sample, biz, team, answers, tailored, onStart, onHome
   const top = result.fixes.slice(0, 3);
   const best = [...result.areas].sort((a, b) => b.score - a.score)[0];
   const worst = [...result.areas].sort((a, b) => a.score - b.score)[0];
-  const take = top.length
+  const ai = !tailored?.loading && tailored?.report?.source === 'ai' ? tailored.report : null;
+  const take = ai?.take ? ai.take : top.length
     ? `${AREA_STYLE[best.key].label} scored highest. Start with ${AREA_STYLE[worst.key].label}, your lowest-scoring area: ${top[0].why.charAt(0).toLowerCase()}${top[0].why.slice(1)}`
     : 'Every answer is a top score. Re-check one area a month so it stays that way, and put your effort into growth.';
-  const plan = [
+  const plan = ai?.weeks ? ai.weeks.map((w, n) => ({ key: `ai${n}`, title: w.title, text: w.detail, area: [...top.map((q) => q.area), best.key][n] || best.key })) : [
     ...top.map((q) => ({ key: q.id, title: q.task || q.label, text: q.tip, area: q.area })),
     { key: 'review', title: 'Review the results', text: 'Compare your numbers with week one. Take the check again and choose the next task for your team.', area: best.key },
   ];
@@ -383,7 +384,7 @@ function Results({ result, sample, biz, team, answers, tailored, onStart, onHome
         </div>
       </div>
       <div className="bc-res-right">
-        <span className="bc-kicker"><Ico n="pulse" size={22} /> {sample ? 'Sample report' : `Business check · ${biz.label}`}</span>
+        <span className="bc-kicker"><Ico n="pulse" size={22} /> {sample ? 'Sample report' : `AI business check · ${biz.label}`}</span>
         <h1 className="bc-h1 sm">{sample ? 'Sample' : 'Your'} <span className="grad">results.</span></h1>
         <div className="bc-tabs" role="tablist">
           {tailored && <button type="button" role="tab" aria-selected={tab === 'tailored'} className={tab === 'tailored' ? 'on' : ''} onClick={() => setTab('tailored')}>For your {biz.noun}</button>}
@@ -479,7 +480,7 @@ function Results({ result, sample, biz, team, answers, tailored, onStart, onHome
         <>
           <div className="bc-print-head" aria-hidden="true">
             <img src={logoPurple} alt="" width="160" />
-            <div><b>Business Check report</b><span>{biz.label}{team ? ` · ${team}` : ''} · {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+            <div><b>AI Business Check report</b><span>{biz.label}{team ? ` · ${team}` : ''} · {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
           </div>
           <div className="bc-print-foot" aria-hidden="true">
             <h2>Your free consultation</h2>
@@ -498,7 +499,7 @@ export function BusinessCheck() {
   const [dir, setDir] = useState('fwd');
   const [modal, setModal] = useState(null); // how | faq | score
   const [i, setI] = useState(0);
-  const [profile, setProfile] = useState({ business: null, team: null, about: '', aiConsent: false, aboutDone: false });
+  const [profile, setProfile] = useState({ business: null, team: null, about: '', aboutDone: false });
   const [tailored, setTailored] = useState(null); // { key, loading, report }
   const [answers, setAnswers] = useState({});
   const [picked, setPicked] = useState(null); // the answer being confirmed (260 ms)
@@ -579,25 +580,24 @@ export function BusinessCheck() {
     setView('about');
   });
   const aboutNext = (skip) => {
-    setProfile((p) => ({ ...p, about: skip ? '' : cleanAbout(p.about), aiConsent: skip ? false : p.aiConsent, aboutDone: true }));
+    setProfile((p) => ({ ...p, about: skip ? '' : cleanAbout(p.about), aboutDone: true }));
     const next = QS.findIndex((q) => !answers[q.id]);
     setI(next === -1 ? 0 : next); setView('q');
   };
 
-  // The tailored report: shown at once from the answers, then replaced by the AI version
-  // when the visitor agreed to AI. Fetched once per set of answers.
-  const reportKey = view === 'result' ? JSON.stringify([profile.business, profile.team, profile.about, profile.aiConsent, answers]) : null;
+  // The tailored report: PAX's AI agent writes it when the AI is available; otherwise (not set up,
+  // limit reached, error) the report made from the answers stays. Fetched once per set of answers.
+  const reportKey = view === 'result' ? JSON.stringify([profile.business, profile.team, profile.about, answers]) : null;
   useEffect(() => {
     if (!reportKey || tailored?.key === reportKey) return undefined;
     const local = fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about });
-    if (!profile.aiConsent) { setTailored({ key: reportKey, report: local }); return undefined; }
     setTailored({ key: reportKey, loading: true, report: local });
     const ctrl = new AbortController();
     const stop = setTimeout(() => ctrl.abort(), 20000);
     const done = (report) => setTailored((t) => (t?.key === reportKey ? { key: reportKey, report } : t));
     fetch('/api/business-check/report', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-      body: JSON.stringify({ business: profile.business, team: profile.team, answers, about: profile.about, aiConsent: true }),
+      body: JSON.stringify({ business: profile.business, team: profile.team, answers, about: profile.about }),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => done(d?.report?.solutions ? d.report : local))
@@ -631,9 +631,9 @@ export function BusinessCheck() {
     body = (
       <div className="bc-wrap bc-hero">
         <div className="bc-intro">
-          <span className="bc-kicker"><Ico n="pulse" size={24} /> Business check</span>
+          <span className="bc-kicker"><Ico n="pulse" size={24} /> Free AI business check</span>
           <h1 className="bc-h1">How healthy is <span className="grad">your business?</span></h1>
-          <p className="bc-lede">Answer 12 quick questions. PAX will give you a score, your top three fixes and a four-week action plan, made for your kind of business.</p>
+          <p className="bc-lede">Answer 12 quick questions. PAX, our AI business consultant, studies your answers and gives you a score, your top fixes and a four-week action plan, made for your business. Then talk it through with our team in a free consultation.</p>
           <div className="bc-actions">
             <button type="button" className="bc-cta" onClick={start}><Ico n="spark" size={22} /> {resume ? `Continue my check (${done}/${total})` : 'Start my free check'}</button>
             <button type="button" className="bc-link" onClick={() => setView('sample')}><Ico n="doc" size={20} /> View sample report</button>
@@ -649,7 +649,7 @@ export function BusinessCheck() {
   } else if (view === 'result') {
     const top = result.fixes.slice(0, 3);
     const share = `Hi Paralox, I'd like a free consultation. My Business Check (${biz.label}): ${result.score}/100. Top fixes: ${top.map((q) => q.task || q.label).join(', ') || 'none'}.`;
-    body = <Results result={result} biz={biz} team={TEAM_SIZES[profile.team]} answers={answers} tailored={tailored?.key === reportKey ? tailored : { loading: profile.aiConsent, report: fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about }) }} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
+    body = <Results result={result} biz={biz} team={TEAM_SIZES[profile.team]} answers={answers} tailored={tailored?.key === reportKey ? tailored : { loading: true, report: fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about }) }} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
   } else if (view === 'business') {
     body = (
       <div className="bc-wrap bc-quiz wide">
@@ -698,16 +698,13 @@ export function BusinessCheck() {
         <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>3</b> of 3 · optional</span></div>
         <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="done" /><i className="now" /></div>
         <h2 className="bc-q">What does your {biz.noun} do?</h2>
-        <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>One or two lines help me tailor your plan. For example: “Seafood restaurant in Negombo, busy weekends, quiet weekdays.”</p></div>
+        <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>Tell me what you do and I’ll study it with your answers to build your plan. For example: “Seafood restaurant in Negombo, busy weekends, quiet weekdays.”</p></div>
         <label className="bc-about">
           <textarea rows={3} maxLength={ABOUT_MAX} value={profile.about} aria-label="Describe your business (optional)" placeholder="What you sell, where, and what you want more of" onChange={(e) => setProfile((p) => ({ ...p, about: e.target.value.slice(0, ABOUT_MAX) }))} />
           <span className={`bc-about-count${left < 30 ? ' low' : ''}`}>{left} characters left</span>
         </label>
         <p className="bc-about-note"><Ico n="shield" size={15} /> Please don’t include names, phone numbers, emails or anything private.</p>
-        <label className="bc-consent">
-          <input type="checkbox" checked={profile.aiConsent} onChange={(e) => setProfile((p) => ({ ...p, aiConsent: e.target.checked }))} />
-          <span><b>Use AI to tailor my report (optional).</b> Your business type, team size, answers and this description (with any contact details removed) are sent to Google Gemini on its free tier. Google may use content sent on the free tier to improve its products, and people may review it. Leave this off to get a report made from your answers without AI.</span>
-        </label>
+        <p className="bc-about-note ai"><Ico n="spark" size={15} /> PAX’s AI agent uses your answers and this description to write your report. They’re processed by a third-party AI service, which may use them to improve its products. Phone numbers, emails and links are removed first.</p>
         <div className="bc-actions">
           <button type="button" className="bc-cta" onClick={() => aboutNext(false)}><Ico n="spark" size={20} /> Continue to the questions</button>
           <button type="button" className="bc-link" onClick={() => aboutNext(true)}>Skip this step</button>
@@ -739,7 +736,7 @@ export function BusinessCheck() {
   }
 
   return (
-    <section className="bc" aria-label="Business Check">
+    <section className="bc" aria-label="AI Business Check">
       <div className="bc-bg" aria-hidden="true">
         <div className="bc-glow" />
         <svg className="bc-waves" viewBox="0 0 1440 400" preserveAspectRatio="none">

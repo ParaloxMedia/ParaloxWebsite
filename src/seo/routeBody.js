@@ -104,7 +104,7 @@ export const ROUTE_BODY = {
     ],
   },
   '/business-check': {
-    h1: 'Free Business Check',
+    h1: 'Free AI Business Check',
     intro: ROUTE_META['/business-check'].description,
     sections: [{ h2: 'What the check covers', items: Object.values(CHECK_AREAS).map((name) => ({ name })) }],
   },

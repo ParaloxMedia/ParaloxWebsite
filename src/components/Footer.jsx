@@ -17,7 +17,7 @@ const COMPANY_LINKS = [
   { href: '/works', label: 'Work' },
   { href: '/careers', label: 'Careers' },
   { href: '/pulse', label: 'Pulse', hide: true },
-  { href: '/business-check', label: 'Free business check' },
+  { href: '/business-check', label: 'Free AI business check' },
   { href: '/start-project', label: 'Start a project' },
   { href: '/contact', label: 'Contact', hide: true },
 ];
