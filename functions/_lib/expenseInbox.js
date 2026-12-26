@@ -42,6 +42,17 @@ function insertExpense(env, id, by, fields, row) {
   return env.DB.prepare(`INSERT INTO expenses (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).bind(...names.map((k) => cols[k]));
 }
 
+/** The Hub's own copy of the bill (replacing a half-written one). */
+async function storeBill(env, id, bytes, by, type) {
+  const key = `expense/inbox/${id}`;
+  await env.DB.batch([
+    pdfDeleteOp(env, key),
+    ...pdfPutOps(env, key, bytes, by, type),
+    env.DB.prepare('UPDATE expense_inbox SET file_key = ? WHERE id = ?').bind(key, id),
+  ]);
+  return key;
+}
+
 const isUnique = (e) => /UNIQUE|constraint/i.test(String(e?.message || e));
 
 /**
@@ -75,15 +86,24 @@ export async function ingestBill(env, { bytes, name = 'bill', source, sourceRef 
   const claim = await env.DB.prepare(`UPDATE expense_inbox SET status = 'processing', attempts = attempts + 1, updated_at = ?
     WHERE id = ? AND attempts < ? AND (status = 'pending' OR (status = 'processing' AND updated_at < ?))`)
     .bind(now(), row.id, MAX_ATTEMPTS, new Date(Date.now() - STALE_MS).toISOString()).run();
-  if (!claim.meta?.changes) return { outcome: 'duplicate', item: shapeInbox(row), expenseId: row.expense_id || undefined };
+  if (!claim.meta?.changes) {
+    // Every try was cut off half way: keep the bill and hand it to a person, never leave it stuck.
+    const stale = new Date(Date.now() - STALE_MS).toISOString();
+    if (row.attempts >= MAX_ATTEMPTS && (row.status === 'pending' || (row.status === 'processing' && row.updated_at < stale))) {
+      const give = await env.DB.prepare(`UPDATE expense_inbox SET status = 'processing', updated_at = ? WHERE id = ? AND attempts >= ?
+        AND (status = 'pending' OR (status = 'processing' AND updated_at < ?))`).bind(now(), row.id, MAX_ATTEMPTS, stale).run();
+      if (give.meta?.changes) {
+        await storeBill(env, row.id, bytes, by, type);
+        const issues = JSON.stringify(['reader_failed']);
+        await env.DB.prepare("UPDATE expense_inbox SET status = 'review', issues = ?, updated_at = ? WHERE id = ?").bind(issues, now(), row.id).run();
+        return { outcome: 'review', item: shapeInbox({ ...row, file_key: `expense/inbox/${row.id}`, status: 'review', issues }) };
+      }
+    }
+    return { outcome: 'duplicate', item: shapeInbox(row), expenseId: row.expense_id || undefined };
+  }
 
   // Store the bill (again, if an earlier attempt was cut off half way).
-  const key = `expense/inbox/${row.id}`;
-  await env.DB.batch([
-    pdfDeleteOp(env, key),
-    ...pdfPutOps(env, key, bytes, by, type),
-    env.DB.prepare('UPDATE expense_inbox SET file_key = ? WHERE id = ?').bind(key, row.id),
-  ]);
+  const key = await storeBill(env, row.id, bytes, by, type);
   row = { ...row, file_key: key };
 
   // Read it.

@@ -133,7 +133,7 @@ the details in.
 **Free alternative (Gemini)**: bills can instead be read by Google Gemini on its free tier,
 saved automatically when every detail is clear and otherwise kept in *Bills to review*, from
 uploads or a Google Drive folder (with month subfolders). See [EXPENSES_AI_SETUP.md](EXPENSES_AI_SETUP.md) (uses
-migration `0008_expense_inbox.sql`, already applied).
+migration `0008_expense_inbox.sql`, already applied, and `0009_expense_drive.sql` for the read-only Drive folder, not yet applied).
 
 ## Builds
 

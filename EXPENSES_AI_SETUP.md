@@ -64,27 +64,40 @@ After this, the Business Check tailored report goes live for visitors who tick t
 
 The Hub reads one Drive folder, and one level of subfolders inside it (usually one per month), through a small Apps Script that can only see that folder.
 
+**Drive is read-only.** The script can only list and download bills. It never moves, renames, deletes, edits or creates anything in Drive, including folders. The Hub keeps its own copy of each bill in its database, and that copy is the one shown in Expenses. The script's manifest asks Google only for **read-only Drive access** (`drive.readonly`), so Google itself blocks any change, even one added to the script by mistake.
+
 ```
 Bills/                     ← FOLDER_ID
-  bill.pdf                 read; then moved to Bills/Processed/
+  bill.pdf                 read (left where it is)
   2026-12 December/
-    slip.jpg               read; then moved to Bills/2026-12 December/Processed/
+    slip.jpg               read (left where it is)
     Processed/             skipped
     Receipts/…             skipped (only one level deep)
   Processed/               skipped
 ```
 
+`Processed` folders were made by the earlier version of the script, which moved bills after reading them. Those bills are already in the Hub. The new script never creates these folders and skips any that exist.
+
 1. Create a Drive folder for bills, for example *Paralox bills*, or use the existing Bills folder with its month subfolders. Note its ID: the last part of the folder's URL.
 2. At script.google.com, create a **new** project. Paste in `google-apps-script/ExpenseBills.gs`.
-3. Go to Project Settings → Script properties and add:
+   - If you already deployed the earlier version, replace its code instead, then do steps 3 to 5 again. The earlier version had full Drive access.
+3. Limit the script to read-only access:
+   - Go to Project Settings and tick **Show "appsscript.json" manifest file in editor**.
+   - Open `appsscript.json` and replace its contents with `google-apps-script/ExpenseBills.appsscript.json`. You can keep your own `timeZone`.
+   - The manifest grants only `https://www.googleapis.com/auth/drive.readonly`.
+4. Go to Project Settings → Script properties and add:
    - `FOLDER_ID`: the folder ID.
    - `KEY`: a long random string, at least 24 characters. Generate it yourself, and don't reuse the careers key.
-4. Deploy → New deployment → Web app.
+5. Deploy → New deployment → Web app. If you are updating the earlier version, use Manage deployments → Edit → New version instead, so the URL stays the same.
    - Execute as **Me**.
    - Who has access: **Anyone**. The key protects it.
-   - Approve the Drive permission.
+   - Approve the permission. Google should ask only to **"See and download all your Google Drive files"**. If it asks to edit, create or delete files, stop: the manifest from step 3 isn't saved.
    - Copy the web app URL (`https://script.google.com/macros/s/…/exec`).
-5. Add these Cloudflare Pages secrets, then redeploy:
+   - To remove the earlier full-access grant, open myaccount.google.com → Security → Third-party connections, remove the old project, then approve the new one.
+6. Database change: apply `migrations/0009_expense_drive.sql` **before** deploying this version, with `npx wrangler d1 migrations apply paralox-cms --remote`. Until it is applied, the Drive check answers with a message asking for it. Nothing else is affected.
+   - It adds `expense_drive_files`: the Drive files the Hub has handled, and failed ones waiting for a retry.
+   - The scan position is kept in `settings` as `expense_drive_cursor`.
+7. Add these Cloudflare Pages secrets, then redeploy:
    - `EXPENSE_DRIVE_URL`: the web app URL.
    - `EXPENSE_DRIVE_KEY`: the same key.
    - *(optional)* `EXPENSE_DRIVE_PAID_WITH`: `company` (default) or `personal`. This sets how bills from Drive are marked as paid.
@@ -98,10 +111,23 @@ Using the folder:
   - Folders named **Processed** (any capitals), folders in the trash and anything deeper are skipped.
   - The month folder's name is kept with the bill, e.g. *2026-12 December / slip.jpg*. It shows in Bills to review and in the expense's notes.
   - The folder name is **not** used as the payment date. The date still has to be clear on the bill.
-- **After a bill is handled** (saved, sent to review or recognised as already added), it moves to a **Processed** folder inside the folder it came from. Months stay apart. The Processed folder is created if it's missing.
-- **No duplicates:** files already seen are skipped by their Drive ID, which doesn't change when a file moves, and by their fingerprint. A copy of the same bill in two month folders is added only once.
-- **Ignored and too-large files:** files that aren't PDFs or images are ignored. Files over 10 MB are reported as too large each time, without using up any of the 5 places in a check. They stay where they are, for adding by hand.
-- **Listing limit:** at most 100 files are listed per check, across the top folder and the month folders.
+- **Bills stay in Drive.** After a bill is handled (saved, sent to review or recognised as already added), the Hub remembers its Drive file ID. It isn't downloaded or read again.
+- **Large folders:**
+  - The script lists bills in a fixed order (date created, then ID), 100 per page.
+  - Each check looks through up to 10 pages (1,000 bills) and starts where the last check stopped. At the end of the folder it goes back to the start.
+  - So every bill is reached, however many are already handled. Below about 1,000 bills, every check looks at the whole folder.
+  - The answer says when there's more of the folder still to look through.
+- **No duplicates:**
+  - Files already handled are skipped by their Drive ID.
+  - Every bill also has a fingerprint, so a copy of the same bill in two month folders, or one already added by upload, is added only once.
+  - Two checks at the same time still read each bill once.
+- **Failures are retried:**
+  - If a bill can't be downloaded or read (Drive or the Hub had a problem, or the check was cut off), the next checks try it again first. It doesn't hold up the other bills.
+  - After **3** failed checks it is reported as *"add it by hand"*. It's reported again each time a check passes it, so it can't go missing quietly.
+  - A bill whose reading was cut off part way is picked up again a few minutes later. If that keeps failing, it goes to **Bills to review** with its copy attached.
+  - An expense is created at most once per bill.
+- **Ignored and too-large files:** files that aren't PDFs or images are ignored. Files over 10 MB are reported as too large each time a check passes them, without using up any of the 5 places in a check. They stay where they are, for adding by hand.
+- **Folder limit:** the script handles up to **5,000 bills** in the folder and its month folders. Past that it reports an error instead of skipping any. Then point `FOLDER_ID` at a folder with fewer bills.
 
 ## Local testing (no real keys, no network)
 
@@ -121,20 +147,30 @@ What the tests use:
   - two uploads of the same bill at once;
   - review, approve and dismiss, and who may see each bill;
   - reader off, quota and errors;
-  - Drive: finance only, nothing processed twice, the 5-per-check limit.
-- **Drive script tests** (`tests/expense-drive-script.test.mjs`) run `ExpenseBills.gs` in a sandbox against a synthetic in-memory Drive, with no Google APIs. They cover:
-  - listing the top folder plus one level of month folders;
+  - Drive: finance only, only list and get asked of Drive, nothing processed twice, the 5-per-check limit.
+- **Drive script tests** (`tests/expense-drive-script.test.mjs`) run `ExpenseBills.gs` in a sandbox against a synthetic in-memory Drive, with no Google APIs. In that fake Drive every write method throws, and each test checks the folder is unchanged afterwards. They cover:
+  - the manifest granting only `drive.readonly`, and no write calls in the script;
+  - listing the top folder plus one level of month folders, in a fixed order;
   - skipping Processed, trashed and deeper folders and files that aren't bills;
-  - moving each bill to Processed in its own month;
-  - refusing files outside the folder, files already processed, oversized files and bad IDs;
-  - the key check and the 100-file limit;
-  - a full Hub check over the fake folder: month labels, a copy in two months caught by its fingerprint, and oversized files not using up places.
+  - refusing every action except list and get, and refusing files outside the folder, oversized files and bad IDs;
+  - the key check, pages of 100 with a cursor, and the 5,000-bill limit;
+  - full Hub checks over the fake folder:
+    - month labels, and a copy in two months caught by its fingerprint;
+    - oversized files not using up places;
+    - working through 230 files five at a time, and past 1,000 handled files;
+    - late and back-dated files being found;
+    - failed downloads retried without blocking others, then reported after 3 tries;
+    - checks cut off part way, and two checks at once: nothing lost, nothing twice;
+    - rows from the earlier version not read again;
+    - a bill whose reading was cut off every time going to review.
 
 To click through the Hub locally against a **mock** Gemini instead of Google, set `GEMINI_API_BASE=http://127.0.0.1:<port>`. Only `localhost` and `127.0.0.1` addresses are accepted. Use a dummy `GEMINI_API_KEY` with it.
 
 ## Known limits
 
 - **Rate limit:** the Business Check limit per visitor (5 reports per 10 minutes) is kept per worker instance, so it is best effort. Gemini's own free quota is the hard stop.
-- **Edited Drive files:** a Drive file edited after it was picked up is not read again. Its first version is kept.
+- **Edited Drive files:** a Drive file edited after it was picked up is not read again. The Hub keeps the copy it made first.
+- **Deleted or moved Drive files:** once a bill is copied into the Hub, deleting or moving it in Drive doesn't change the expense. A file that fails and is then removed from the folder uses up its tries and is reported once more as "add it by hand".
+- **Very large folders:** above about 1,000 bills, a new bill can take a few checks to be reached. Each check lists the whole folder in the script, so checks get slower as the folder grows. The hard limit is 5,000 bills.
 - **Deleted expenses:** if an expense created from a bill is deleted, the bill's fingerprint stays. Uploading the same file again shows "Already added"; add it by hand if needed.
 - **Big phone photos:** photos over 5 MB are made smaller before upload. The same photo sent by upload and through Drive then has different fingerprints. The amount, currency and date check still sends the second one to review.

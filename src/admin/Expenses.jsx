@@ -586,9 +586,9 @@ const issueText = (c) => ISSUES[c] || (c.startsWith('unclear_') ? `The ${FIELD_N
 const OUTCOME = { created: ['green', 'Saved automatically'], review: ['amber', 'Needs review'], duplicate: ['grey', 'Already added'], rejected: ['grey', 'Not a bill file'], error: ['grey', 'Failed'] };
 
 function driveSummary(r) {
-  if (!r.results.length) return r.checked ? 'No new bills in the Drive folder.' : 'The Drive folder is empty.';
+  if (!r.results.length) return r.more ? 'No new bills yet; more of the folder to look through: check again.' : r.checked ? 'No new bills in the Drive folder.' : 'The Drive folder is empty.';
   const n = (o) => r.results.filter((x) => x.outcome === o).length;
-  return [`${n('created')} saved automatically`, `${n('review')} need review`, n('duplicate') && `${n('duplicate')} already added`, (n('rejected') + n('error')) && `${n('rejected') + n('error')} couldn’t be read`, r.remaining && `${r.remaining} more waiting: check again`].filter(Boolean).join(' · ');
+  return [`${n('created')} saved automatically`, `${n('review')} need review`, n('duplicate') && `${n('duplicate')} already added`, (n('rejected') + n('error')) && `${n('rejected') + n('error')} couldn’t be read`, r.remaining ? `${r.remaining} more waiting: check again` : r.more && 'more of the folder to look through: check again'].filter(Boolean).join(' · ');
 }
 
 function ReviewQueue({ items, all, onOpen }) {

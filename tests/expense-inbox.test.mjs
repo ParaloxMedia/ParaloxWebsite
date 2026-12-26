@@ -53,9 +53,14 @@ function makeFetch({ status = 200, driveFiles = [], delay = 5 } = {}) {
     if (String(url).startsWith('https://script.google.com/')) {
       calls.drive.push(body);
       if (body.key !== DRIVE_KEY) return Response.json({ ok: false, error: 'Not allowed' });
-      if (body.action === 'list') return Response.json({ ok: true, files: driveFiles });
+      if (body.action === 'list') {
+        // Same contract as ExpenseBills.gs: fixed order (created, id), pages after a cursor.
+        const all = driveFiles.map((f) => ({ created: '2026-12-01T00:00:00.000Z', ...f })).map((f) => ({ ...f, key: `${f.created}|${f.id}` }))
+          .sort((a, b) => (a.key < b.key ? -1 : 1)).filter((f) => !body.after || f.key > body.after);
+        return Response.json({ ok: true, files: all.slice(0, 100), more: all.length > 100 });
+      }
       if (body.action === 'get') { const f = driveFiles.find((x) => x.id === body.id); return Response.json({ ok: true, data: Buffer.from(bill(f.tag)).toString('base64') }); }
-      if (body.action === 'done') return Response.json({ ok: true });
+      return Response.json({ ok: false, error: 'Unknown action' }); // the read-only script has no other actions
     }
     calls.gemini.push({ url, init, body });
     if (status !== 200) return new Response('{}', { status });
@@ -191,7 +196,7 @@ test('two uploads of the same bill at once create one expense', async () => {
   assert.equal(f.calls.gemini.length, 1);
 });
 
-test('Drive: finance only, new files once, source kept, files moved to Processed', async () => {
+test('Drive: finance only, new files once, source kept, nothing asked of Drive but list and get', async () => {
   const driveFiles = [
     { id: 'DRIVEFILE0001', name: 'paper.pdf', mimeType: 'application/pdf', size: 100, tag: 'clear' },
     { id: 'DRIVEFILE0002', name: 'cafe.pdf', mimeType: 'application/pdf', size: 100, tag: 'vague' },
@@ -205,7 +210,8 @@ test('Drive: finance only, new files once, source kept, files moved to Processed
   const ex = env.DB.db.prepare('SELECT * FROM expenses').get();
   assert.equal(ex.source, 'drive'); assert.equal(ex.created_by, finance.email);
   assert.equal(env.DB.db.prepare("SELECT source_ref FROM expense_inbox WHERE status = 'created'").get().source_ref, 'DRIVEFILE0001');
-  assert.equal(f.calls.drive.filter((c) => c.action === 'done').length, 2);
+  assert.deepEqual([...new Set(f.calls.drive.map((c) => c.action))].sort(), ['get', 'list']);
+  assert.deepEqual(env.DB.db.prepare('SELECT file_id, status FROM expense_drive_files ORDER BY file_id').all().map((r) => [r.file_id, r.status]), [['DRIVEFILE0001', 'done'], ['DRIVEFILE0002', 'done']]);
   // Run again: nothing new, nothing read again.
   const before = f.calls.gemini.length;
   const again = await (await driveSync({ env, data: { admin: finance } }, { fetchImpl: f })).json();
@@ -222,6 +228,11 @@ test('Drive: only a few files per run; the rest are reported as waiting', async 
   const out = await (await driveSync({ env, data: { admin: finance } }, { fetchImpl: f })).json();
   assert.equal(out.results.length, 5);
   assert.equal(out.remaining, 2);
+  assert.equal(out.more, true);
+  const next = await (await driveSync({ env, data: { admin: finance } }, { fetchImpl: f })).json();
+  assert.equal(next.results.length, 2);
+  assert.equal(next.remaining, 0);
+  assert.equal(next.more, false);
 });
 
 test('the reader output is cleaned: bad dates, amounts, currencies and categories are dropped', () => {
