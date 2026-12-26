@@ -86,8 +86,31 @@ export function cleanExpense(body, { partial = false } = {}) {
 /** The bill's type from its first bytes: PDF, PNG, JPEG or WebP (no SVG or HTML). */
 export function billType(bytes) {
   if (new TextDecoder().decode(new Uint8Array(bytes.slice(0, 5))) === '%PDF-') return 'application/pdf';
-  return logoType(bytes);
+  return logoType(bytes) || heifType(bytes);
 }
+
+/** What people may upload, for messages. */
+export const BILL_TYPES_TEXT = 'PDF, JPG, PNG, WebP or HEIC (iPhone photo)';
+
+// iPhone photos are HEIC/HEIF: an ISO-BMFF file starting with an 'ftyp' box. AVIF uses the same
+// container ('avif'/'avis', or 'mif1' with an AVIF brand) and is not accepted as a bill.
+const HEIC_BRANDS = ['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'hevm', 'hevs'];
+const HEIF_BRANDS = ['mif1', 'msf1'];
+/** 'image/heic', 'image/heif' or null, from the file's first bytes. */
+export function heifType(bytes) {
+  const b = new Uint8Array(bytes instanceof ArrayBuffer ? bytes : bytes.buffer ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) : bytes).subarray(0, 64);
+  if (b.length < 16) return null;
+  const txt = (i) => String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]);
+  if (txt(4) !== 'ftyp') return null;
+  const size = Math.min(((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0, b.length);
+  const brands = [txt(8)];
+  for (let i = 16; i + 4 <= size; i += 4) brands.push(txt(i));
+  if (brands.some((x) => x === 'avif' || x === 'avis')) return null;
+  if (brands.some((x) => HEIC_BRANDS.includes(x))) return 'image/heic';
+  if (brands.some((x) => HEIF_BRANDS.includes(x))) return 'image/heif';
+  return null;
+}
+export const isHeif = (type) => type === 'image/heic' || type === 'image/heif';
 
 export const billKey = (id) => `expense/${id}/${crypto.randomUUID()}`;
 

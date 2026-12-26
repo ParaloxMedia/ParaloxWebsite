@@ -126,6 +126,7 @@ Using the folder:
   - After **3** failed checks it is reported as *"add it by hand"*. It's reported again each time a check passes it, so it can't go missing quietly.
   - A bill whose reading was cut off part way is picked up again a few minutes later. If that keeps failing, it goes to **Bills to review** with its copy attached.
   - An expense is created at most once per bill.
+- **iPhone photos (HEIC/HEIF)** are read like other photos. After updating `ExpenseBills.gs`, redeploy it (Manage deployments → Edit → New version) so the folder check includes them.
 - **Ignored and too-large files:** files that aren't PDFs or images are ignored. Files over 10 MB are reported as too large each time a check passes them, without using up any of the 5 places in a check. They stay where they are, for adding by hand.
 - **Folder limit:** the script handles up to **5,000 bills** in the folder and its month folders. Past that it reports an error instead of skipping any. Then point `FOLDER_ID` at a folder with fewer bills.
 

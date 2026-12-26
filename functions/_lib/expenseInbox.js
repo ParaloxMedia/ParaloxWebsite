@@ -2,7 +2,7 @@
 // ingestBill() stores the bill once (by its SHA-256), reads it with Gemini, and either creates
 // the expense (every required detail clear) or leaves it in Review for a person to finish.
 // Never invents values: anything missing or unclear becomes a review issue.
-import { BILL_MAX, billType, cleanExpense, seesAll } from './expenses.js';
+import { BILL_MAX, BILL_TYPES_TEXT, billType, cleanExpense, seesAll } from './expenses.js';
 import { pdfDeleteOp, pdfPutOps } from './billing.js';
 import { BillReadError, assessRead, billReaderOn, readBill } from './geminiBill.js';
 import { newId, now, safeName } from './util.js';
@@ -63,7 +63,7 @@ export async function ingestBill(env, { bytes, name = 'bill', source, sourceRef 
   if (!bytes?.byteLength) return { outcome: 'rejected', error: 'The file is empty.' };
   if (bytes.byteLength > BILL_MAX) return { outcome: 'rejected', error: 'That file is too large (max 10 MB).' };
   const type = billType(bytes);
-  if (!type) return { outcome: 'rejected', error: 'Upload the bill as a PDF, JPG, PNG or WebP.' };
+  if (!type) return { outcome: 'rejected', error: `Upload the bill as a ${BILL_TYPES_TEXT}.` };
   const hash = await sha256Hex(bytes);
   by = String(by || '').toLowerCase();
 

@@ -41,7 +41,7 @@ export async function driveCall(env, body, { fetchImpl = fetch, timeoutMs = 2500
 
 const ID_RE = /^[\w-]{10,200}$/;
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
-const TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+const TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']; // HEIC/HEIF: iPhone photos
 
 /**
  * One page of bills in the folder and its month subfolders (one level; Processed folders are
