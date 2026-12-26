@@ -2,7 +2,7 @@
 // POST multipart { date, amount, currency, category, vendor, title, paidWith, notes, file? } → adds one.
 import { bad, json, needBindings, newId, now, safeName } from '../../../_lib/util.js';
 import { pdfPutOps } from '../../../_lib/billing.js';
-import { BILL_MAX, EXPENSE_CATEGORIES, billKey, billType, cleanExpense, readRegulars, seesAll, shapeExpense } from '../../../_lib/expenses.js';
+import { BILL_MAX, EXPENSE_CATEGORIES, billKey, billType, cleanExpense, readRegulars, readUsdToLkr, seesAll, shapeExpense } from '../../../_lib/expenses.js';
 import { readerOn } from '../../../_lib/readSlip.js';
 import { billReaderOn } from '../../../_lib/geminiBill.js';
 import { expenseDriveOn } from '../../../_lib/expenseDrive.js';
@@ -19,8 +19,9 @@ export async function onRequestGet({ env, data }) {
     ? env.DB.prepare('SELECT * FROM expenses ORDER BY spent_on DESC, created_at DESC LIMIT 5000')
     : env.DB.prepare('SELECT * FROM expenses WHERE created_by = ? ORDER BY spent_on DESC, created_at DESC LIMIT 2000').bind(me(data));
   try {
-    const [{ results }, regulars] = await Promise.all([q.all(), all ? readRegulars(env) : []]);
-    return json({ expenses: results.map(shapeExpense), all, categories: EXPENSE_CATEGORIES, regulars, ...flags(env, all) });
+    const [{ results }, regulars, usdToLkr] = await Promise.all([q.all(), all ? readRegulars(env) : [], readUsdToLkr(env)]);
+    // usdToLkr: the saved Leads rate for the estimated combined LKR total (null = none saved).
+    return json({ expenses: results.map(shapeExpense), all, categories: EXPENSE_CATEGORIES, regulars, usdToLkr, ...flags(env, all) });
   } catch (e) {
     if (/no such table/i.test(String(e?.message))) return json({ expenses: [], all, categories: EXPENSE_CATEGORIES, regulars: [], ...flags(env, all), setup: true });
     throw e;
