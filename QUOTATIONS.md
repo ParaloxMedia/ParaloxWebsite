@@ -1,4 +1,4 @@
-# Quotations (Paralox Hub → Quotations)
+# Quotations and Create invoice (Paralox Hub)
 
 Prepare a quotation from what a client asked for, check it against the private rate card, print it or share its link yourself. Only main admins and people with billing access see it (same rule as Invoices).
 
@@ -12,11 +12,41 @@ Prepare a quotation from what a client asked for, check it against the private r
    - It's stored in the Hub's database (`settings`, key `rate_card`), visible to billing access only. It is never added to the website code.
    - When the rate card changes, upload it again. Saved quotations keep their prices.
    - Without it, quotations work with typed prices only.
-3. Deploy.
+3. **AI wording** (optional, free): set two Cloudflare Pages secrets, then redeploy:
+   - `GEMINI_API_KEY`: a key from a Google AI Studio project **with billing not enabled**, so it stays on the free tier and nothing can be charged. (The same key as the expenses bill reader works.)
+   - `BILLING_AI_FREE_TIER_OK=yes`: the owner's OK. On the free tier, Google may use what is sent to improve its products.
+   - **Sent to Google:** what you type, the names of billing clients and contacts, and the rate card's item names and terms.
+   - **Never sent:** rate-card prices, invoice amounts, emails, phone numbers or private notes.
+   - Without these secrets, or when the free limit is reached, the Hub's built-in reader is used instead, and the draft says so.
+4. Deploy.
+
+## What the AI does, and doesn't do
+
+- **It does:** read a sentence such as "For WPP Media, a professional quotation for a 60 second corporate video for the Sunsilk launch, LKR 350,000", and write a professional subject, line names and descriptions. It also picks the matching rate-card item.
+- **It never sets a price.** Each price it returns is checked on the server:
+  - a price must be a number you actually typed;
+  - or it comes from a rate-card item with one fixed amount, which the Hub fills in itself;
+  - or, for invoices, it comes from that client's own previous invoice.
+- Anything else is dropped, and the draft tells you how many were dropped.
+- Every draft is checked by you before saving. Nothing is ever sent.
+
+## Create invoice (Hub → Invoices → Create invoice)
+
+1. Type who it's for and the month, for example `For Elite Holdings, this month's invoice`.
+2. **Prepare invoice.**
+   - With no lines typed, the client's **last invoice is repeated** at the same prices. The month in its subtitle and lines is moved on: "November 2026" becomes "December 2026".
+   - Its terms, due days and client note are kept too.
+   - If a brand is named ("WPP Media, Sunsilk, this month"), only that brand's last invoice is repeated.
+   - For new work, add lines with prices: `- 10 static posts at 9,000 each`.
+3. **Check it** before adding it. The client can be changed there.
+   - Warnings show if the client already has an invoice for that month, if no client was clearly named, or if a line has no price.
+4. **Add invoice.** It appears on the client's payment link, as before. Nothing is sent.
+5. **Month words:** "this month", "next month", "last month", or a month name (the nearest such month).
+6. **Client names:** without AI, write the client's name as it is saved in the Hub, such as "Elite Holdings". With AI, "Elite" is enough when only one client fits.
 
 ## Making a quotation
 
-1. **New quotation**, then type the request, for example:
+1. **Create quotation**, then type the request: a sentence (with AI on), or one item per line, for example:
    ```
    Quotation for Acme Holdings (Ravi Perera), ravi@acme.example
    - Company website
@@ -24,7 +54,8 @@ Prepare a quotation from what a client asked for, check it against the private r
    - Logo design LKR 40,000
    valid 14 days
    ```
-2. **Read it.** The Hub reads this itself (no outside AI) and shows a draft to check. It doesn't save anything yet.
+2. **Prepare quotation.** A draft opens for you to check; nothing is saved yet. It's marked **AI draft** or **Built-in reader**, and every price follows the same rules either way.
+   - With no subject typed, one is written: by the AI, or from the item names.
    - **Company, contact, email, phone:** from the text. An existing billing client is recognised by name and can be chosen from a list.
    - **Quantities:** "3 x …", "… x 3", "qty 3" or a leading "3 …".
    - **Prices you typed are always kept.** "@ 8,000" or "8,000 each" is per item. A plain "LKR 30,000" on "3 posts" is the price for the whole line.
@@ -63,17 +94,20 @@ Prepare a quotation from what a client asked for, check it against the private r
 
 ## Limits (first version)
 
-- Reading is rule-based. Unusual wording may need fixing in the review step, which is why every draft is reviewed before saving.
+- **Without AI**, reading is rule-based, so unusual wording may need fixing in the review step. With AI, check the wording too: it may describe the work differently from what was agreed.
+- **Free tier limits:** a few requests per minute and a daily cap. When the cap is reached, the built-in reader takes over.
 - No tax or discount lines, and no "convert to invoice" yet.
 - Clients can't accept online yet: set **Accepted** by hand.
 - PDFs come from the browser's print, so they can look slightly different between browsers.
 
 ## Tests
 
-`node --test tests/quotations.test.mjs` uses a **synthetic** rate card (`tests/fixtures/rate-card.fixture.json`, made-up prices, not the real card). It covers:
+`node --test tests/quotations.test.mjs tests/billing-ai.test.mjs` uses a **synthetic** rate card (`tests/fixtures/rate-card.fixture.json`, made-up prices, not the real card). It covers:
 - reading instructions, prices and quantities;
 - the "never an invented price" rules;
 - USD handling, and recognising existing clients;
 - billing-only access, saving, editing and status rules;
 - the client's link not showing drafts or private fields, and link replacement;
-- the printed sheet.
+- the printed sheet;
+- AI drafts against a fake Gemini (no real calls): prices only as typed, from one fixed card price or from the previous invoice; no card prices, amounts or contact details sent; falling back when the AI fails;
+- Create invoice: month words, client names, repeating the last invoice, brands, and duplicate warnings.

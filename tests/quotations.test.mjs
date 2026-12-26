@@ -286,12 +286,20 @@ test('Hub: drafts can be deleted; bad ids and missing tables answer clearly', as
   assert.equal((await publicGet({ env: bare, params: { token: 'A'.repeat(32) } })).status, 404);
 });
 
-test('nothing in the quotation code sends messages or calls an outside AI', () => {
-  for (const f of ['../functions/_lib/quotations.js', '../functions/_lib/rateCard.js', '../functions/api/admin/billing/quotations/index.js', '../functions/api/admin/billing/quotations/[id].js', '../functions/api/admin/billing/quotations/draft.js', '../functions/api/admin/billing/rate-card.js', '../functions/api/quote/[token].js', '../src/admin/Quotations.jsx']) {
+test('nothing in quotations or invoice drafts sends messages; AI only through the opt-in Gemini module', () => {
+  const files = ['../functions/_lib/quotations.js', '../functions/_lib/rateCard.js', '../functions/_lib/quoteAi.js', '../functions/_lib/invoiceDraft.js', '../functions/_lib/billingAi.js',
+    '../functions/api/admin/billing/quotations/index.js', '../functions/api/admin/billing/quotations/[id].js', '../functions/api/admin/billing/quotations/draft.js',
+    '../functions/api/admin/billing/invoices/draft.js', '../functions/api/admin/billing/rate-card.js', '../functions/api/quote/[token].js', '../src/admin/Quotations.jsx'];
+  for (const f of files) {
     const code = readFileSync(new URL(f, import.meta.url), 'utf8');
-    for (const bad of ['GEMINI', 'ANTHROPIC', 'generativelanguage', 'api.anthropic', 'openai', 'sendEmail', 'MailApp', 'resend', 'mailchannels']) assert.ok(!code.toLowerCase().includes(bad.toLowerCase()), `${f}: ${bad}`);
+    for (const bad of ['ANTHROPIC', 'api.anthropic', 'openai', 'sendEmail', 'MailApp', 'resend', 'mailchannels']) assert.ok(!code.toLowerCase().includes(bad.toLowerCase()), `${f}: ${bad}`);
     assert.ok(!/fetch\(\s*['"`]https?:/.test(code), `${f}: outside fetch`);
+    // Only billingAi.js calls out (to Gemini, and only when switched on).
+    if (!f.endsWith('billingAi.js')) assert.ok(!/fetch(Impl)?\(/.test(code), `${f}: fetch`);
   }
+  const ai = readFileSync(new URL('../functions/_lib/billingAi.js', import.meta.url), 'utf8');
+  assert.match(ai, /BILLING_AI_FREE_TIER_OK/);
+  assert.match(ai, /if \(!billingAiOn\(env\)\) throw new BillingAiError\('off'\)/);
 });
 
 /* ---------- The printed sheet ---------- */

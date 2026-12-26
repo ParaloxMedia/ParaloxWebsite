@@ -124,7 +124,8 @@ export function Billing({ billing, offline }) {
           <span className="grow" />
           {tab !== 'clients' && <button type="button" className="adm-btn" onClick={() => exportInvoices(list, clients)} disabled={!list.length}><Icon n="download" /> Export CSV</button>}
           <button type="button" className="adm-btn" onClick={() => setUploading(true)} disabled={offline}><Icon n="upload" /> Upload invoices</button>
-          <button type="button" className="adm-btn primary" onClick={() => go('/admin/invoices/new')} disabled={offline}><Icon n="plus" /> Add client</button>
+          <button type="button" className="adm-btn" onClick={() => go('/admin/invoices/new')} disabled={offline}><Icon n="plus" /> Add client</button>
+          <button type="button" className="adm-btn primary" onClick={() => go('/admin/invoices/create')} disabled={offline}><Icon n="pen" /> Create invoice</button>
         </div>
         {tab === 'clients' ? (
           cq.length > 0 && (
@@ -174,6 +175,80 @@ export function Billing({ billing, offline }) {
       </section>
       {uploading && <UploadInvoices billing={billing} onClose={() => setUploading(false)} />}
     </>
+  );
+}
+
+/* ---------- Create invoice from a sentence ---------- */
+
+const INVOICE_EXAMPLE = 'For Elite, this month’s invoice\n\nor, with new work:\nWPP Media, Sunsilk, January\n- 10 static posts at 9,000 each\n- 2 reels at 27,500 each';
+
+/** How a draft was read: AI wording (Gemini free tier) or the built-in reader. */
+export function DraftVia({ via }) {
+  return via === 'ai' ? <Pill tone="blue">AI draft</Pill> : <Pill tone="grey">Built-in reader</Pill>;
+}
+
+const SOURCE_TEXT = { typed: 'as typed', previous: 'from the previous invoice', rate_card: 'rate card' };
+
+export function InvoiceCreate({ billing, offline }) {
+  const { d, actions } = billing;
+  const [text, setText] = useState('');
+  const [reading, setReading] = useState(false);
+  const [draft, setDraft] = useState(null);
+  const [clientId, setClientId] = useState('');
+  const [err, setErr] = useState('');
+  const [n, setN] = useState(0);
+  if (offline) return <Empty icon="info" title="Creating invoices needs the live Hub" />;
+  if (!d) return <div className="adm-loading"><span /><span /><span /></div>;
+  const read = async () => {
+    setReading(true); setErr('');
+    try { const r = await api('billing/invoices/draft', { method: 'POST', body: { text } }); setDraft(r.draft); setClientId(r.draft.clientId || ''); setN((x) => x + 1); } catch (e) { setErr(e.message); }
+    setReading(false);
+  };
+  const clients = [...d.clients].sort((a, b) => (a.company || a.name).localeCompare(b.company || b.name));
+  if (draft) {
+    const brands = [...new Set(d.invoices.filter((i) => i.clientId === clientId).map((i) => i.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const initial = { title: draft.title, brand: draft.brand, po: draft.po, currency: draft.currency, issueDate: draft.issueDate, dueDate: draft.dueDate, notes: '', doc: draft.doc };
+    const priced = draft.lines.filter((l) => l.title && (l.note || l.source));
+    return (
+      <div className="adm-stack">
+        <section className="adm-card adm-q-review">
+          <h2>Check the invoice before adding it</h2>
+          <p className="adm-help"><DraftVia via={draft.via} /> {draft.basedOn ? `Lines repeated from ${draft.basedOn.number}${draft.basedOn.period ? ` (${draft.basedOn.period})` : ''} and moved to ${draft.doc.period}, with the same prices.` : 'Made from what you typed.'} Nothing is saved or sent until you add it.</p>
+          {draft.aiNote && <p className="adm-help">{draft.aiNote}</p>}
+          {draft.warnings?.length > 0 && <ul className="adm-q-warn">{draft.warnings.map((w) => <li key={w}><Icon n="info" size={14} /> {w}</li>)}</ul>}
+          {priced.length > 0 && <ul className="adm-q-lines">{priced.map((l, i) => <li key={i}><b>{l.title}</b>{l.source && <Pill tone={l.source === 'rate_card' ? 'amber' : 'green'}>{SOURCE_TEXT[l.source]}</Pill>}{l.note && <small>{l.note}</small>}</li>)}</ul>}
+          <div className="adm-form" style={{ marginTop: 14 }}>
+            <Input label={<>Client<i> *</i></>} help={draft.clientId && clientId !== draft.clientId ? 'The lines were made for the client first found: check them.' : ''}>
+              <select value={clientId} onChange={(e) => setClientId(e.target.value)}>
+                <option value="">Choose the client…</option>
+                {clients.map((c) => <option key={c.id} value={c.id}>{c.company || c.name}{c.company ? ` (${c.name})` : ''}</option>)}
+              </select>
+            </Input>
+          </div>
+        </section>
+        <section className="adm-card">
+          <InvoiceForm key={n} initial={initial} brands={brands} suggest={nextNumber(d.invoices)} defaultNote={d.settings?.note} submitLabel="Add invoice" onCancel={() => setDraft(null)}
+            onSubmit={async (body) => {
+              if (!clientId) { billing.say?.('Choose the client first.', true); return false; }
+              const r = await actions.createInvoice({ ...body, clientId });
+              if (r) go(`/admin/invoices/${clientId}`);
+              return !!r;
+            }} />
+        </section>
+      </div>
+    );
+  }
+  return (
+    <section className="adm-card">
+      <h2>Create invoice</h2>
+      <p className="adm-help">Say who it’s for and which month. With no lines typed, the client’s last invoice is repeated for that month at the same prices. Add lines with prices for new work. Nothing is priced from a guess, and nothing is saved or sent until you check it.{d.ai ? ' AI (Gemini free tier) helps read it and word the subject.' : ''}</p>
+      {err && <div className="adm-alert"><Icon n="info" /> <span>{err}</span></div>}
+      <textarea className="adm-q-text" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={INVOICE_EXAMPLE} aria-label="Who the invoice is for" />
+      <div className="adm-row end">
+        <A to="/admin/invoices" className="adm-btn ghost">Cancel</A>
+        <button type="button" className="adm-btn primary" disabled={!text.trim() || reading} onClick={read}>{reading ? 'Preparing…' : 'Prepare invoice'}</button>
+      </div>
+    </section>
   );
 }
 

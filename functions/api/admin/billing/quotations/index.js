@@ -4,6 +4,7 @@
 import { bad, json, needBindings, now, readJson } from '../../../../_lib/util.js';
 import { newToken } from '../../../../_lib/billing.js';
 import { cardSummary, readCard } from '../../../../_lib/rateCard.js';
+import { billingAiOn } from '../../../../_lib/billingAi.js';
 import { checkWhole, cleanQuote, newQuoteId, nextQuoteNumber, shapeQuote } from '../../../../_lib/quotations.js';
 
 const setupMsg = 'Quotations need database migration 0010_quotations.sql (see QUOTATIONS.md).';
@@ -13,9 +14,9 @@ export async function onRequestGet({ env }) {
   const miss = needBindings(env, 'DB'); if (miss) return miss;
   try {
     const [{ results }, card] = await Promise.all([env.DB.prepare('SELECT * FROM quotations ORDER BY created_at DESC LIMIT 2000').all(), readCard(env)]);
-    return json({ quotations: results.map(shapeQuote), nextNumber: nextQuoteNumber(results.map((r) => r.number)), rateCard: cardSummary(card) });
+    return json({ quotations: results.map(shapeQuote), nextNumber: nextQuoteNumber(results.map((r) => r.number)), rateCard: cardSummary(card), ai: billingAiOn(env) });
   } catch (e) {
-    if (noTable(e)) return json({ quotations: [], nextNumber: nextQuoteNumber([]), rateCard: cardSummary(await readCard(env)), setup: setupMsg });
+    if (noTable(e)) return json({ quotations: [], nextNumber: nextQuoteNumber([]), rateCard: cardSummary(await readCard(env)), ai: billingAiOn(env), setup: setupMsg });
     throw e;
   }
 }

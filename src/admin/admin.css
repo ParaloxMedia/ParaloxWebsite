@@ -731,3 +731,8 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-q-share{max-width:560px;padding:20px}
 .adm-q-share p{margin:10px 0}
 .adm-q-link{margin:10px 0}
+
+/* Create invoice / quotation: how each line was priced */
+.adm-q-lines{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:.88rem}
+.adm-q-lines li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.adm-q-lines small{flex-basis:100%;color:var(--ink3)}

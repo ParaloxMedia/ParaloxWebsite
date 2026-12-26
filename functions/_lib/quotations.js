@@ -174,6 +174,48 @@ export function matchClient(company, clients = []) {
 const suggestionOf = (it) => ({ ref: it.ref, name: it.name, context: it.context, text: it.text, kind: it.kind, lkr: it.lkr ?? null, to: it.to ?? null, unit: it.unit || '' });
 
 /**
+ * One draft line, priced only from what was typed or from one fixed rate-card amount.
+ *   it:    { title, qty, price: { amount, currency|null } | null, details? }
+ *   found: rate-card matches, best first ({ item, score })
+ */
+export function priceLine(it, found, card, currency) {
+  const line = { title: it.title, details: it.details || '', qty: it.qty, rate: null, unit: '', source: null, ref: null, note: '', suggestions: found.map((f) => suggestionOf(f.item)) };
+  if (it.price) {
+    if (it.price.currency && it.price.currency !== currency) {
+      line.note = `Typed as ${it.price.currency} ${it.price.amount.toLocaleString('en-US')}, but this quotation is in ${currency}. Enter the ${currency} price: nothing is converted.`;
+    } else {
+      line.rate = it.price.amount; line.source = 'typed';
+      if (found[0]) line.note = `Rate card: ${found[0].item.name}, ${found[0].item.text}.`;
+    }
+    return line;
+  }
+  const best = found[0]?.item;
+  if (!card) { line.note = 'No price typed, and no rate card is loaded. Enter a price.'; return line; }
+  if (!best) { line.note = 'No price typed, and nothing on the rate card matches. Enter a price.'; return line; }
+  line.ref = best.ref;
+  if (currency !== 'LKR') { line.note = `Rate card: ${best.name}, ${best.text}. The card is in LKR and this is in ${currency}: enter the price.`; return line; }
+  const tie = found[1] && found[1].score === found[0].score && found[1].item.text !== best.text;
+  if (tie) { line.ref = null; line.note = `Several rate-card options match (${found.filter((x) => x.score === found[0].score).map((x) => `${x.item.name}, ${x.item.text}`).join('; ')}). Choose one or enter a price.`; return line; }
+  if (best.kind === 'fixed') {
+    line.rate = best.lkr; line.source = 'rate_card'; line.unit = best.unit || '';
+    line.note = `From the rate card: ${best.name}, ${best.text}. Check it fits.`;
+  } else if (best.kind === 'range') line.note = `Rate card: ${best.name}, ${best.text}. Choose a price in the range.`;
+  else if (best.kind === 'from') line.note = `Rate card: ${best.name}, from ${best.text}. Choose the price.`;
+  else if (best.kind === 'quote') line.note = `Rate card: ${best.name}, priced on request. Enter a price.`;
+  else line.note = `Rate card: ${best.name}, ${best.text}. Enter a price.`;
+  return line;
+}
+
+/** A plain subject when none was typed: "Logo Design" or "Logo Design and Related Services". */
+export function suggestSubject(items) {
+  const t = items.map((it) => it.title).filter(Boolean);
+  if (!t.length) return '';
+  const bare = t[0].replace(/^\d+\s*(?:x|×)?\s*/i, '').slice(0, 120);
+  const first = bare.charAt(0).toUpperCase() + bare.slice(1);
+  return t.length === 1 ? first : t.length === 2 ? `${first} and ${t[1].slice(0, 80)}` : `${first} and Related Services`;
+}
+
+/**
  * A reviewable draft. Each line: { title, details, qty, rate, unit, source, ref, note, suggestions }.
  *   source: 'typed' (price as typed) | 'rate_card' (one fixed card price) | null (no price yet)
  *   note:   why the price is empty or what to check
@@ -182,35 +224,7 @@ export function buildDraft(text, { items: cardItems = null, clients = [], today 
   const p = parseInstruction(text);
   const client = matchClient(p.company, clients);
   const card = Array.isArray(cardItems) && cardItems.length ? cardItems : null;
-  const lines = p.items.map((it) => {
-    const line = { title: it.title, details: '', qty: it.qty, rate: null, unit: '', source: null, ref: null, note: '', suggestions: [] };
-    const found = card ? matchItems(it.title, card) : [];
-    line.suggestions = found.map((f) => suggestionOf(f.item));
-    if (it.price) {
-      if (it.price.currency && it.price.currency !== p.currency) {
-        line.note = `Typed as ${it.price.currency} ${it.price.amount.toLocaleString('en-US')}, but this quotation is in ${p.currency}. Enter the ${p.currency} price: nothing is converted.`;
-      } else {
-        line.rate = it.price.amount; line.source = 'typed';
-        if (found[0]) line.note = `Rate card: ${found[0].item.name}, ${found[0].item.text}.`;
-      }
-      return line;
-    }
-    const best = found[0]?.item;
-    if (!card) { line.note = 'No price typed, and no rate card is loaded. Enter a price.'; return line; }
-    if (!best) { line.note = 'No price typed, and nothing on the rate card matches. Enter a price.'; return line; }
-    line.ref = best.ref;
-    if (p.currency !== 'LKR') { line.note = `Rate card: ${best.name}, ${best.text}. The card is in LKR and this quotation is in ${p.currency}: enter the price.`; return line; }
-    const tie = found[1] && found[1].score === found[0].score && found[1].item.text !== best.text;
-    if (tie) { line.ref = null; line.note = `Several rate-card options match (${found.filter((x) => x.score === found[0].score).map((x) => `${x.item.name}, ${x.item.text}`).join('; ')}). Choose one or enter a price.`; return line; }
-    if (best.kind === 'fixed') {
-      line.rate = best.lkr; line.source = 'rate_card'; line.unit = best.unit || '';
-      line.note = `From the rate card: ${best.name}, ${best.text}. Check it fits.`;
-    } else if (best.kind === 'range') line.note = `Rate card: ${best.name}, ${best.text}. Choose a price in the range.`;
-    else if (best.kind === 'from') line.note = `Rate card: ${best.name}, from ${best.text}. Choose the price.`;
-    else if (best.kind === 'quote') line.note = `Rate card: ${best.name}, priced on request. Enter a price.`;
-    else line.note = `Rate card: ${best.name}, ${best.text}. Enter a price.`;
-    return line;
-  });
+  const lines = p.items.map((it) => priceLine(it, card ? matchItems(it.title, card) : [], card, p.currency));
   const issueDate = today;
   let validUntil = p.validUntil && p.validUntil >= issueDate ? p.validUntil : addDays(issueDate, p.validDays && p.validDays <= 365 ? p.validDays : DEFAULT_VALID_DAYS);
   if (!isDate(validUntil)) validUntil = addDays(issueDate, DEFAULT_VALID_DAYS);
@@ -224,7 +238,7 @@ export function buildDraft(text, { items: cardItems = null, clients = [], today 
     company: p.company || client?.company || client?.name || '',
     contact: p.contact || (client && client.company ? client.name : ''),
     email: p.email || client?.email || '', phone: p.phone || client?.phone || '',
-    title: p.title, currency: p.currency, issueDate, validUntil,
+    title: p.title || suggestSubject(lines), currency: p.currency, issueDate, validUntil,
     items: lines, note: p.notes.join('\n').slice(0, 2000), terms: '',
     rateCard: !!card, warnings,
   };

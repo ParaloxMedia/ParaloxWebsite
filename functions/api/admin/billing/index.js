@@ -2,6 +2,7 @@
 // companies have PAYable credentials set (never the credentials themselves).
 import { json, needBindings } from '../../../_lib/util.js';
 import { ENTITIES, gateway, logoTimes, readSettings, shapeClient, shapeInvoice } from '../../../_lib/billing.js';
+import { billingAiOn } from '../../../_lib/billingAi.js';
 
 export async function onRequestGet({ env }) {
   const miss = needBindings(env, 'DB'); if (miss) return miss;
@@ -17,6 +18,6 @@ export async function onRequestGet({ env }) {
     clients: clients.results.map((c) => shapeClient({ ...c, logo_at: logos[c.id] || null })),
     invoices: invoices.results.map(shapeInvoice),
     payments: payments.results.map((p) => ({ id: p.id, createdAt: p.created_at, invoiceId: p.invoice_id, statusCode: p.status_code, amount: p.amount, currency: p.currency, scheme: p.scheme, card: p.card, verified: !!p.verified })),
-    settings, gateways,
+    settings, gateways, ai: billingAiOn(env),
   });
 }

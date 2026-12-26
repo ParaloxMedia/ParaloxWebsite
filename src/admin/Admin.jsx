@@ -7,7 +7,7 @@ import { Field, OtherFields, getPath, setPath } from './fields';
 import { A, Empty, Pill, csvCell, downloadCsv, fmtDate, fmtTime, go, initials } from './ui';
 import { LeadDetail, LeadNew, LeadRules, Leads, LEAD_STAGES } from './Leads';
 import { SERVICES as LEAD_SERVICES } from '../data/leadgen';
-import { Billing, BillingSettings, ClientDetail, ClientNew, useBilling } from './Billing';
+import { Billing, BillingSettings, ClientDetail, ClientNew, InvoiceCreate, useBilling } from './Billing';
 import Access from './Access';
 import { Expenses, ProfitLoss, useExpenses } from './Expenses';
 import { QuoteDetail, QuoteNew, QuotePrint, Quotations, useQuotations } from './Quotations';
@@ -804,7 +804,8 @@ export default function Admin() {
     : lead ? lead.name
     : view === 'leads' && route.id === 'new' ? 'New lead'
     : view === 'invoices' && route.id === 'new' ? 'New client'
-    : view === 'quotations' && route.id === 'new' ? 'New quotation'
+    : view === 'invoices' && route.id === 'create' ? 'Create invoice'
+    : view === 'quotations' && route.id === 'new' ? 'Create quotation'
     : view === 'quotations' && route.id ? (quotesData.d?.quotations.find((x) => x.id === route.id)?.number || 'Quotation')
     : view === 'invoices' && route.id ? (() => { const c = billingData.d?.clients.find((x) => x.id === route.id); return c ? c.company || c.name : 'Client'; })()
     : route.id && COLLECTIONS[view] ? (route.id === 'new' ? `New ${COLLECTIONS[view].singular}` : (() => { const i = itemsOf(view, rows).find((x) => x.id === route.id); return i ? COLLECTIONS[view].title(i.status === 'new' && COLLECTIONS[view].full ? COLLECTIONS[view].full(i.id, i.value) : i.value, i.id) : route.id; })())
@@ -826,6 +827,7 @@ export default function Admin() {
   else if (view === 'profit-loss') page = <ProfitLoss expenses={expensesData} billing={billingData} />;
   else if (view === 'access') page = <Access me={me} say={say} offline={readOnly} />;
   else if (view === 'invoices') page = route.id === 'new' ? <ClientNew billing={billing} offline={readOnly} />
+    : route.id === 'create' ? <InvoiceCreate billing={billing} offline={readOnly} />
     : route.id ? <ClientDetail billing={billing} id={route.id} offline={readOnly} />
     : <Billing billing={billing} offline={readOnly} />;
   else if (view === 'quotations') page = route.id === 'new' ? <QuoteNew quotes={quotesData} billing={billing} offline={readOnly} />

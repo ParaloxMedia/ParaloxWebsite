@@ -1,5 +1,5 @@
 // Quotations: /admin/quotations (billing access only).
-// Type what the client asked for → the Hub reads it (no outside AI) and checks each line against
+// Type what the client asked for → the Hub reads it (with Gemini free-tier AI only when switched on) and checks each line against
 // the private rate card → review and edit → save. Print it, or share its private link yourself
 // by copy, WhatsApp or email: the Hub never sends anything on its own.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,6 +7,7 @@ import { api } from './api';
 import { Icon } from './icons';
 import { A, Empty, Pill, fmtDate, go } from './ui';
 import QuoteDoc from '../components/QuoteDoc';
+import { DraftVia } from './Billing';
 import { useFit } from '../pages/QuoteView';
 
 export const QUOTE_STATUS = {
@@ -70,7 +71,7 @@ export function Quotations({ quotes, offline }) {
         <div className="adm-toolbar">
           <label className="adm-input-ic"><Icon n="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search quotation, company" aria-label="Search quotations" /></label>
           <span className="grow" />
-          <A to="/admin/quotations/new" className="adm-btn primary"><Icon n="plus" /> New quotation</A>
+          <A to="/admin/quotations/new" className="adm-btn primary"><Icon n="pen" /> Create quotation</A>
         </div>
         {list.length ? (
           <div className="adm-table-wrap">
@@ -123,7 +124,7 @@ function RateCardPanel({ quotes }) {
 
 /* ---------- New: type → read → review → save ---------- */
 
-const EXAMPLE = 'Quotation for Acme Holdings (Ravi Perera), ravi@acme.example\n- Company website\n- 3 x social media post design @ LKR 8,000\n- Logo design LKR 40,000\nvalid 14 days';
+const EXAMPLE = 'For WPP Media, a 60 second corporate video for the Sunsilk launch, LKR 350,000\n\nor, one item per line:\nQuotation for Acme Holdings (Ravi Perera)\n- 10 static social media posts\n- Logo design\n- Company website LKR 450,000\nvalid 14 days';
 
 export function QuoteNew({ quotes, billing, offline }) {
   const { d, actions } = quotes;
@@ -143,7 +144,8 @@ export function QuoteNew({ quotes, billing, offline }) {
       <div className="adm-stack">
         <section className="adm-card adm-q-review">
           <h2>Check the quotation before saving</h2>
-          <p className="adm-help">Read from what you typed{draft.rateCard ? ' and checked against the rate card' : ' (no rate card loaded)'}. Nothing is saved or sent until you save it.</p>
+          <p className="adm-help"><DraftVia via={draft.via} /> {draft.via === 'ai' ? 'Worded by AI from what you typed' : 'Read from what you typed'}{draft.rateCard ? ' and checked against the rate card' : ' (no rate card loaded)'}. Prices are only ones you typed or a fixed rate-card price. Nothing is saved or sent until you save it.</p>
+          {draft.aiNote && <p className="adm-help">{draft.aiNote}</p>}
           {draft.warnings?.length > 0 && <ul className="adm-q-warn">{draft.warnings.map((w) => <li key={w}><Icon n="info" size={14} /> {w}</li>)}</ul>}
         </section>
         <QuoteForm quotes={quotes} billing={billing} initial={draft} submitLabel="Save quotation" onCancel={() => setDraft(null)} cancelLabel="Back to the text"
@@ -153,13 +155,13 @@ export function QuoteNew({ quotes, billing, offline }) {
   }
   return (
     <section className="adm-card">
-      <h2>New quotation</h2>
-      <p className="adm-help">Type the company, what they asked for and any prices you already know, one item per line. Lines without a price are checked against the rate card; nothing is priced from a guess.</p>
+      <h2>Create quotation</h2>
+      <p className="adm-help">Type who it’s for, what they asked for and any price you already know: a sentence or one item per line. Lines without a price are checked against the rate card; nothing is priced from a guess.{d.ai ? ' AI (Gemini free tier) writes a professional subject and line wording.' : ''}</p>
       <textarea className="adm-q-text" rows={9} value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} aria-label="What the client asked for" />
       <div className="adm-row end">
         <A to="/admin/quotations" className="adm-btn ghost">Cancel</A>
         <button type="button" className="adm-btn ghost" onClick={() => setDraft({ number: d.nextNumber, status: 'draft', company: '', contact: '', email: '', phone: '', title: '', currency: 'LKR', issueDate: new Date().toISOString().slice(0, 10), validUntil: '', items: [{ title: '', details: '', qty: 1, rate: null, unit: '' }], note: '', terms: '', instruction: text, notes: '', rateCard: d.rateCard?.loaded, warnings: [] })}>Start blank</button>
-        <button type="button" className="adm-btn primary" disabled={!text.trim() || reading} onClick={read}>{reading ? 'Reading…' : 'Read it'}</button>
+        <button type="button" className="adm-btn primary" disabled={!text.trim() || reading} onClick={read}>{reading ? 'Preparing…' : 'Prepare quotation'}</button>
       </div>
     </section>
   );
