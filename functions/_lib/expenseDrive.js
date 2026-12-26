@@ -33,15 +33,20 @@ export async function driveCall(env, body, { fetchImpl = fetch, timeoutMs = 2500
 }
 
 const ID_RE = /^[\w-]{10,200}$/;
+const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 
-/** Files waiting in the folder: [{ id, name, mimeType, size }]. Anything odd is dropped. */
+/**
+ * Files waiting in the folder and its month subfolders (one level; Processed folders are skipped
+ * by the script): [{ id, name, mimeType, size, folder }]. folder is the month subfolder's name,
+ * '' for the top folder. Anything odd is dropped.
+ */
 export async function listDriveBills(env, deps) {
   const out = await driveCall(env, { action: 'list' }, deps);
   return (Array.isArray(out.files) ? out.files : [])
     .filter((f) => ID_RE.test(String(f?.id || '')) && TYPES.includes(f.mimeType))
     .slice(0, MAX_LIST)
-    .map((f) => ({ id: f.id, name: String(f.name || 'bill').slice(0, 200), mimeType: f.mimeType, size: Number(f.size) || 0 }));
+    .map((f) => ({ id: f.id, name: clean(f.name, 200) || 'bill', mimeType: f.mimeType, size: Number(f.size) || 0, folder: clean(f.folder, 80) }));
 }
 
 /** The file's bytes. */

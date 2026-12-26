@@ -37,15 +37,10 @@ After this, the Business Check tailored report goes live for visitors who tick t
 
 1. Read the free-tier note above.
 2. Add the Pages variable `EXPENSE_AI_FREE_TIER_OK` = `yes`.
-3. Apply the database change, once. **Ask before running this against the live database:**
-   ```
-   npx wrangler d1 migrations apply paralox-cms --remote
-   ```
-   This adds `migrations/0008_expense_inbox.sql`:
+3. Database change: `migrations/0008_expense_inbox.sql` is **already applied** to the live database. Don't run it again. It adds:
    - a review queue;
    - where each expense came from (`source`, `source_ref`);
    - a fingerprint of each bill (`file_hash`).
-   The rest of Expenses keeps working until it is applied.
 4. Redeploy.
 
 **What happens to an uploaded bill** (Expenses → Upload slips):
@@ -67,9 +62,19 @@ After this, the Business Check tailored report goes live for visitors who tick t
 
 ## 3. Expenses: a Google Drive folder (owner)
 
-The Hub reads one Drive folder through a small Apps Script that can only see that folder.
+The Hub reads one Drive folder, and one level of subfolders inside it (usually one per month), through a small Apps Script that can only see that folder.
 
-1. Create a Drive folder for bills, for example *Paralox bills*. Note its ID: the last part of the folder's URL.
+```
+Bills/                     ← FOLDER_ID
+  bill.pdf                 read; then moved to Bills/Processed/
+  2026-12 December/
+    slip.jpg               read; then moved to Bills/2026-12 December/Processed/
+    Processed/             skipped
+    Receipts/…             skipped (only one level deep)
+  Processed/               skipped
+```
+
+1. Create a Drive folder for bills, for example *Paralox bills*, or use the existing Bills folder with its month subfolders. Note its ID: the last part of the folder's URL.
 2. At script.google.com, create a **new** project. Paste in `google-apps-script/ExpenseBills.gs`.
 3. Go to Project Settings → Script properties and add:
    - `FOLDER_ID`: the folder ID.
@@ -88,8 +93,15 @@ Using the folder:
 
 - Finance sees a **Check Drive folder** button in Expenses.
 - Each check reads up to **5 new files**, to stay inside the free limits. It says how many more are waiting.
-- Files that were handled are moved to a **Processed** subfolder. Files already seen are skipped by their Drive ID and by their fingerprint, so a copy of a bill is never added twice.
-- Files that aren't PDFs or images are ignored. Files over 10 MB are listed as too large and stay in the folder.
+- **Month subfolders:**
+  - Bills are read from the top folder and from each subfolder directly inside it.
+  - Folders named **Processed** (any capitals), folders in the trash and anything deeper are skipped.
+  - The month folder's name is kept with the bill, e.g. *2026-12 December / slip.jpg*. It shows in Bills to review and in the expense's notes.
+  - The folder name is **not** used as the payment date. The date still has to be clear on the bill.
+- **After a bill is handled** (saved, sent to review or recognised as already added), it moves to a **Processed** folder inside the folder it came from. Months stay apart. The Processed folder is created if it's missing.
+- **No duplicates:** files already seen are skipped by their Drive ID, which doesn't change when a file moves, and by their fingerprint. A copy of the same bill in two month folders is added only once.
+- **Ignored and too-large files:** files that aren't PDFs or images are ignored. Files over 10 MB are reported as too large each time, without using up any of the 5 places in a check. They stay where they are, for adding by hand.
+- **Listing limit:** at most 100 files are listed per check, across the top folder and the month folders.
 
 ## Local testing (no real keys, no network)
 
@@ -110,6 +122,13 @@ What the tests use:
   - review, approve and dismiss, and who may see each bill;
   - reader off, quota and errors;
   - Drive: finance only, nothing processed twice, the 5-per-check limit.
+- **Drive script tests** (`tests/expense-drive-script.test.mjs`) run `ExpenseBills.gs` in a sandbox against a synthetic in-memory Drive, with no Google APIs. They cover:
+  - listing the top folder plus one level of month folders;
+  - skipping Processed, trashed and deeper folders and files that aren't bills;
+  - moving each bill to Processed in its own month;
+  - refusing files outside the folder, files already processed, oversized files and bad IDs;
+  - the key check and the 100-file limit;
+  - a full Hub check over the fake folder: month labels, a copy in two months caught by its fingerprint, and oversized files not using up places.
 
 To click through the Hub locally against a **mock** Gemini instead of Google, set `GEMINI_API_BASE=http://127.0.0.1:<port>`. Only `localhost` and `127.0.0.1` addresses are accepted. Use a dummy `GEMINI_API_KEY` with it.
 

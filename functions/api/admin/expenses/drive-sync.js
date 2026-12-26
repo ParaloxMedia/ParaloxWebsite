@@ -1,4 +1,4 @@
-// POST → checks the connected Google Drive folder for new bills (finance only). Each new file is
+// POST → checks the connected Google Drive folder (and its month subfolders) for new bills (finance only). Each new file is
 // stored once, read with Gemini and saved or sent to Review, then moved to "Processed" in Drive.
 // A few files per call, to stay inside the free AI limits; the answer says if more are waiting.
 import { bad, json, needBindings } from '../../../_lib/util.js';
@@ -25,18 +25,22 @@ export async function onRequestPost({ env, data }, deps = {}) {
   const regulars = (await readRegulars(env)).filter((r) => r.active !== false);
   const by = String(data.admin?.email || '').toLowerCase();
   const paidWith = env.EXPENSE_DRIVE_PAID_WITH === 'personal' ? 'personal' : 'company';
-  const results = [];
-  for (const f of fresh.slice(0, PER_RUN)) {
-    if (f.size > BILL_MAX) { results.push({ name: f.name, outcome: 'rejected', error: 'Too large (max 10 MB).' }); continue; }
+  // Keep the month folder in the name, e.g. "2026-12 December / slip.jpg".
+  const label = (f) => (f.folder ? `${f.folder} / ${f.name}` : f.name);
+  // Too-large files stay in Drive and are reported each time, without using up a slot.
+  const results = fresh.filter((f) => f.size > BILL_MAX).map((f) => ({ name: label(f), outcome: 'rejected', error: 'Too large (max 10 MB): add it by hand.' }));
+  const todo = fresh.filter((f) => f.size <= BILL_MAX);
+  for (const f of todo.slice(0, PER_RUN)) {
+    const name = label(f);
     try {
       const bytes = await getDriveBill(env, f.id, deps);
-      const r = await ingestBill(env, { bytes, name: f.name, source: 'drive', sourceRef: f.id, by, paidWith, regulars }, deps);
+      const r = await ingestBill(env, { bytes, name, source: 'drive', sourceRef: f.id, by, paidWith, regulars }, deps);
       if (r.outcome !== 'rejected') await markDriveBill(env, f.id, deps);
-      results.push({ name: f.name, ...r });
+      results.push({ name, ...r });
     } catch (e) {
-      results.push({ name: f.name, outcome: 'error', error: 'Couldn’t fetch this file from Drive. It will be tried again next time.' });
+      results.push({ name, outcome: 'error', error: 'Couldn’t fetch this file from Drive. It will be tried again next time.' });
       console.warn('drive bill', e?.message || e);
     }
   }
-  return json({ checked: files.length, results, remaining: Math.max(0, fresh.length - PER_RUN) });
+  return json({ checked: files.length, results, remaining: Math.max(0, todo.length - PER_RUN) });
 }
