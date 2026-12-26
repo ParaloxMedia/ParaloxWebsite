@@ -289,6 +289,22 @@ export const CHECK_QUESTIONS = [
     paralox: 'Automatic loyalty, reminders and offers on WhatsApp and email, so customers come back on their own.',
   },
   {
+    id: 'fresh', area: 'growth', impact: 2, fix: 'social', label: 'Something new to come back for',
+    q: 'We launch something new regularly, like a new product, offer or service, and tell our customers about it.',
+    by: {
+      restaurant: { q: 'We add new dishes, specials or seasonal items at least once a month, so regulars have something new to try.', label: 'A menu that keeps changing', why: 'When the menu stays the same for months, regulars stop coming back as often. Something new gives them a reason to return and something to post about.', tip: 'Pick one dish to run as a “special of the month”. Post it on Instagram and WhatsApp on day one, and put it on a table card.' },
+      retail: { q: 'We bring in new arrivals or collections often, and tell customers when they land.', label: 'New arrivals that bring people back', tip: 'Choose a fixed day for new arrivals, like every second Friday, and post a short “just in” video that morning.' },
+      ecommerce: { q: 'We release new products, bundles or limited drops regularly, and email or message customers about them.', label: 'Regular new drops', tip: 'Plan one limited bundle for next month, with an end date, and send it to past customers first.' },
+      health: { q: 'We introduce new treatments, packages or seasonal offers, and let our clients know.', label: 'New treatments and packages', tip: 'Create one seasonal package, like a festive glow or post-holiday detox, and message it to clients who haven’t visited in 60 days.' },
+      education: { q: 'We add new courses, workshops or intakes during the year, and announce them to past students and parents.', label: 'New courses and workshops', tip: 'Run one short weekend workshop on a trending topic, and offer past students a returning-student price.' },
+      services: { q: 'We add new packages or services as clients’ needs change, and tell existing clients about them.', label: 'New offers for existing clients' },
+      b2b: { q: 'We launch new products or ranges and tell our trade customers and distributors about them.', label: 'New ranges, announced' },
+    },
+    why: 'Customers come back for something new. A business that never changes its offer slowly loses its regulars to newer places.',
+    tip: 'Plan one new thing for next month, give it a launch date, and tell your customers on the day.',
+    paralox: 'Launch content for every new product or dish: photos, short videos and posts, planned around your calendar.',
+  },
+  {
     id: 'abandoned', area: 'ai', impact: 2, fix: 'automation', label: 'Abandoned carts followed up',
     q: 'People who leave items in their cart get a reminder by email, SMS or WhatsApp.',
     why: 'Most online carts are left behind. A simple reminder brings a share of those sales back at almost no cost.',
@@ -299,13 +315,13 @@ export const CHECK_QUESTIONS = [
 
 // 12 questions per business type, covering all five areas.
 export const CHECK_SETS = {
-  restaurant: ['identity', 'different', 'google', 'menu', 'buy', 'visuals', 'video', 'posting', 'track', 'reviews', 'reply', 'regulars'],
-  retail: ['identity', 'different', 'google', 'catalog', 'buy', 'visuals', 'video', 'posting', 'track', 'ads', 'reply', 'regulars'],
-  ecommerce: ['identity', 'different', 'google', 'mobile', 'buy', 'visuals', 'video', 'track', 'ads', 'reply', 'abandoned', 'regulars'],
+  restaurant: ['identity', 'different', 'google', 'menu', 'buy', 'visuals', 'posting', 'fresh', 'track', 'reviews', 'reply', 'regulars'],
+  retail: ['identity', 'different', 'google', 'catalog', 'buy', 'visuals', 'posting', 'fresh', 'track', 'ads', 'reply', 'regulars'],
+  ecommerce: ['identity', 'different', 'google', 'mobile', 'buy', 'visuals', 'video', 'fresh', 'ads', 'reply', 'abandoned', 'regulars'],
   services: ['identity', 'different', 'google', 'mobile', 'buy', 'proof', 'posting', 'video', 'track', 'referrals', 'reply', 'crm'],
   realestate: ['identity', 'different', 'google', 'listings', 'buy', 'visuals', 'video', 'posting', 'track', 'ads', 'reply', 'crm'],
-  education: ['identity', 'different', 'google', 'courses', 'buy', 'proof', 'posting', 'video', 'track', 'ads', 'reply', 'crm'],
-  health: ['identity', 'different', 'google', 'menu', 'buy', 'visuals', 'posting', 'video', 'reviews', 'track', 'reply', 'regulars'],
+  education: ['identity', 'different', 'google', 'courses', 'buy', 'proof', 'posting', 'fresh', 'track', 'ads', 'reply', 'crm'],
+  health: ['identity', 'different', 'google', 'menu', 'buy', 'visuals', 'posting', 'fresh', 'reviews', 'track', 'reply', 'regulars'],
   b2b: ['identity', 'different', 'google', 'catalog', 'buy', 'proof', 'visuals', 'posting', 'track', 'ads', 'reply', 'crm'],
   other: ['identity', 'different', 'google', 'mobile', 'buy', 'posting', 'visuals', 'video', 'track', 'ads', 'reply', 'crm'],
 };
@@ -338,6 +354,33 @@ const FIX_COPY = {
   crm: ['Track every lead in one place', 'Each morning, count leads with no next step. Get that number to zero.'],
   regulars: ['Invite customers back', 'Count how many people reply to or use the offer from each broadcast.'],
   abandoned: ['Follow up abandoned carts', 'Check your store report after two weeks: how many carts came back and paid.'],
+  fresh: ['Launch something new every month', 'Compare visits or orders in the launch week with an ordinary week.'],
+};
+
+// A real idea to try, per question; a business type can have its own.
+const IDEAS = {
+  identity: { _: 'Make a one-page brand sheet (logo, two colours, one font, photo style) and pin it where your team makes posts and print.', restaurant: 'Redesign one thing customers hold, like the menu, takeaway bag or bill folder, in your brand colours. It shows up in their photos.' },
+  different: { _: 'Turn your reason into a short line under your logo, like “Same-day delivery in Colombo” or “Family recipes since 1998”, and use it everywhere.', restaurant: 'Give your best-known dish a name and story, like “Amma’s crab curry”, and make it the hero of your menu and signboard.', services: 'Publish a simple guarantee, like “Reply in one hour” or “Fixed price, no surprises”. Cheaper competitors rarely match it.' },
+  google: { _: 'Post a weekly update and new photos on your Google Business Profile. Active profiles tend to show higher on Maps.', restaurant: 'Add your menu, opening hours for poya and holidays, and a photo of every main dish to Google Maps.' },
+  mobile: { _: 'Put your three most-asked answers (price, location, how to order) at the top of your homepage, with a big WhatsApp button.' },
+  menu: { _: 'Put your price list on Google and Instagram, so people can decide before they message you.', restaurant: 'Make a QR menu with photos and prices that also opens your WhatsApp order chat.', health: 'List every treatment with duration and price, and a “most popular” tag on your top three.' },
+  catalog: { _: 'Use WhatsApp Business catalogue and Instagram shopping, so people can browse products and prices without asking.', b2b: 'Make a downloadable price list or catalogue PDF behind a short form, so every download becomes a lead.' },
+  listings: { _: 'Film a 60-second walkthrough of each project and pin it at the top of your Instagram and website.' },
+  courses: { _: 'Add a free trial class or info session for every course. It is the easiest first step for a parent or student.' },
+  buy: { _: 'Add pre-filled WhatsApp links like “Hi, I’d like to book a table” or “Price for…”, so starting a chat takes one tap.', restaurant: 'Take table bookings and takeaway orders on WhatsApp with one link in your bio, Google profile and Uber Eats or PickMe listing.' },
+  posting: { _: 'Batch a month of posts in one afternoon: four product posts, four behind-the-scenes, four customer stories.', restaurant: 'Film the kitchen at lunch rush, plating close-ups, and staff favourites. Behind-the-scenes food content gets the most shares.' },
+  visuals: { _: 'Shoot your top 10 products or services in daylight, on one clean background, and reuse them for posts, ads and your website.', restaurant: 'Shoot every dish from above in natural light, on the same table, so your menu and feed look like one brand.' },
+  video: { _: 'Answer one customer question per week in a 20-second vertical video. Post it to Reels, TikTok and WhatsApp Status.' },
+  proof: { _: 'Turn every finished job into a before-and-after post with a one-line client quote.', education: 'Share student results and short testimonial videos from parents after every exam season.' },
+  track: { _: 'Add “How did you hear about us?” to your booking form or first WhatsApp reply, and tally it every Friday.' },
+  ads: { _: 'Run one small Meta ad to people within 5 km, with a WhatsApp button, and compare cost per chat each week.', retail: 'Run a carousel ad of your new arrivals to people near your shop, with directions as the button.' },
+  reviews: { _: 'Ask for a review at the happiest moment, right after a compliment, with a QR code or link ready.', restaurant: 'Put a small QR card on each table: “Enjoyed it? Tell Google.” Thank every reviewer by name in your replies.' },
+  referrals: { _: 'Offer a simple thank-you for referrals, like a discount on the next job or a gift voucher, and tell clients about it.' },
+  reply: { _: 'Set a WhatsApp away message with your hours, prices or menu link, so night-time messages still get an answer.', restaurant: 'Auto-reply with your menu, delivery areas and booking link. Most messages ask the same three things.' },
+  crm: { _: 'Use labels in WhatsApp Business (new, quoted, won, lost) and review them every Monday.' },
+  regulars: { _: 'Send a birthday or “we miss you” offer to customers who haven’t come back in 60 days.', restaurant: 'Start a digital stamp card: the 6th coffee or meal free. Collect numbers when people join.' },
+  abandoned: { _: 'Add a small discount or free delivery to the second reminder for carts left over 24 hours.' },
+  fresh: { _: 'Run a monthly launch: one new item, a short video, and a message to your regulars on day one.', restaurant: 'Try a “chef’s special” every Friday, or a seasonal menu for Avurudu, Ramadan and Christmas. Announce it to your WhatsApp list first.', retail: 'Do a “new in” day every two weeks and tell your VIP customers a day before everyone else.' },
 };
 for (const q of CHECK_QUESTIONS) { const c = FIX_COPY[q.id]; if (c) { q.task = c[0]; q.check = c[1]; } }
 
@@ -347,7 +390,8 @@ const BANK = Object.fromEntries(CHECK_QUESTIONS.map((q) => [q.id, q]));
 function resolve(q, type) {
   const o = q.by?.[type];
   const { by, ...base } = q;
-  return typeof o === 'string' ? { ...base, q: o } : { ...base, ...(o || {}) };
+  const idea = IDEAS[q.id]?.[type] || IDEAS[q.id]?._;
+  return typeof o === 'string' ? { ...base, idea, q: o } : { ...base, idea, ...(o || {}) };
 }
 
 /** The 12 questions for a business type, in order, in its own words. */

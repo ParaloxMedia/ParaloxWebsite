@@ -10,6 +10,7 @@ import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_CHOICES, SERV
 import { navigate, prefersReducedMotion } from '../hooks/useHashRoute';
 import { track } from '../lib/oaiPixel';
 import paxPeek from '../assets/img/pax-peek.webp';
+import logoPurple from '../assets/img/logo-purple.png';
 import '../styles/leadgen.css';
 import '../styles/bcheck.css';
 
@@ -79,6 +80,7 @@ const AREA_STYLE = {
   ai: { c: '#B290FF', icon: 'bot', label: 'AI & automation' },
 };
 const LETTERS = ['a', 'b', 'c', 'd'];
+const areaWord = (n) => (n >= 75 ? 'Strong' : n >= 45 ? 'Room to grow' : 'Needs attention');
 const SWIPE_SAID = { yes: 'True', no: 'Not true', unsure: 'Not sure' };
 const PROGRESS_KEY = 'plx-check-progress'; // answers kept in this tab while the check is open
 const buzz = () => { try { navigator.vibrate?.(12); } catch { /* not supported */ } };
@@ -328,7 +330,7 @@ const HOW = [
   ['See your score and plan', 'Each area gets a score out of 100, with your top three fixes and a four-week plan.'],
 ];
 
-function Results({ result, sample, biz, answers, onStart, onHome, onPlan, onRetake, onInfo, shareText }) {
+function Results({ result, sample, biz, team, answers, onStart, onHome, onPlan, onRetake, onInfo, shareText }) {
   const [tab, setTab] = useState('fixes');
   const top = result.fixes.slice(0, 3);
   const best = [...result.areas].sort((a, b) => b.score - a.score)[0];
@@ -355,14 +357,17 @@ function Results({ result, sample, biz, answers, onStart, onHome, onPlan, onReta
         <div className="bc-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'fixes'} className={tab === 'fixes' ? 'on' : ''} onClick={() => setTab('fixes')}>Top {top.length || 3} fixes</button>
           <button type="button" role="tab" aria-selected={tab === 'plan'} className={tab === 'plan' ? 'on' : ''} onClick={() => setTab('plan')}>4-week plan</button>
+          <button type="button" role="tab" aria-selected={tab === 'full'} className={tab === 'full' ? 'on' : ''} onClick={() => setTab('full')}>Full report</button>
         </div>
         <div className={`bc-tab${tab === 'fixes' ? ' on' : ''}`} role="tabpanel">
+          <h3 className="bc-ptitle">Your top fixes</h3>
           {top.length ? (
             <Accordion items={top.map((q) => ({ key: q.id, title: q.task || q.label, icon: AREA_STYLE[q.area].icon, c: AREA_STYLE[q.area].c, q }))} render={({ q }) => (
               <>
                 <p>{q.why}</p>
                 <p><b>First step</b>{q.tip}</p>
                 <p><b>Check progress</b>{q.check}</p>
+                {q.idea && <p className="bc-idea"><b>Idea for your {biz.noun}</b>{q.idea}</p>}
                 {!sample && answers && <p className="bc-you">You answered: {SWIPE_SAID[answers[q.id]] || CHECK_CHOICES[answers[q.id]] || answers[q.id]}</p>}
                 <p className="bc-pro"><b>How Paralox can do it</b>{q.paralox} <span className="bc-svc"><Ico n={SERVICES[q.fix].icon} size={14} />{SERVICES[q.fix].label}</span></p>
               </>
@@ -370,6 +375,7 @@ function Results({ result, sample, biz, answers, onStart, onHome, onPlan, onReta
           ) : <p className="bc-empty">No gaps to fix. Every answer was a top score.</p>}
         </div>
         <div className={`bc-tab${tab === 'plan' ? ' on' : ''}`} role="tabpanel">
+          <h3 className="bc-ptitle">Your 4-week plan</h3>
           <ol className="bc-plan">
             {plan.map((w, n) => (
               <li key={w.key} style={{ '--c': AREA_STYLE[w.area].c, '--n': n }}>
@@ -378,6 +384,30 @@ function Results({ result, sample, biz, answers, onStart, onHome, onPlan, onReta
               </li>
             ))}
           </ol>
+        </div>
+        <div className={`bc-tab${tab === 'full' ? ' on' : ''}`} role="tabpanel">
+          <h3 className="bc-ptitle">Full report, area by area</h3>
+          <div className="bc-full">
+            {result.areas.map((a) => {
+              const st = AREA_STYLE[a.key];
+              const good = result.strengths.filter((q) => q.area === a.key);
+              const todo = result.gaps.filter((q) => q.area === a.key);
+              return (
+                <section key={a.key} className="bc-full-area" style={{ '--c': st.c }}>
+                  <h3><Ico n={st.icon} size={20} /> {st.label} <b>{a.score}</b><em>{areaWord(a.score)}</em></h3>
+                  {good.length > 0 && <p className="bc-full-good"><Ico n="check" size={15} /> Working well: {good.map((q) => q.label).join(', ')}</p>}
+                  {todo.map((q) => (
+                    <div key={q.id} className="bc-full-item">
+                      <b>{q.task || q.label}</b>
+                      <p>{q.tip}</p>
+                      {q.idea && <p className="bc-full-idea">Idea: {q.idea}</p>}
+                    </div>
+                  ))}
+                  {!todo.length && <p className="bc-full-good">Nothing to fix here. Keep it up.</p>}
+                </section>
+              );
+            })}
+          </div>
         </div>
         <div className="bc-actions">
           {sample ? (
@@ -388,7 +418,7 @@ function Results({ result, sample, biz, answers, onStart, onHome, onPlan, onReta
           ) : (
             <>
               <button type="button" className="bc-cta" onClick={onPlan}><Ico n="chat" size={20} /> Talk to Paralox</button>
-              <button type="button" className="bc-link" onClick={() => window.print()}><Ico n="print" size={18} /> Print report</button>
+              <button type="button" className="bc-link" onClick={() => window.print()} title="Opens print, where you can save it as a PDF"><Ico n="print" size={18} /> Download report</button>
               <button type="button" className="bc-link" onClick={onRetake}>Retake</button>
             </>
           )}
@@ -397,15 +427,29 @@ function Results({ result, sample, biz, answers, onStart, onHome, onPlan, onReta
       {!sample && (
         <div className="bc-next">
           <div>
-            <span className="bc-kicker"><Ico n="spark" size={18} /> Next step</span>
-            <h2>Want us to fix these for you?</h2>
-            <p>Tell us your goals and budget in a few taps. We’ll come back within one working day with a plan and prices for your {biz.noun}, starting with these fixes.</p>
+            <span className="bc-kicker"><Ico n="spark" size={18} /> Free consultation</span>
+            <h2>Talk your report through with Paralox.</h2>
+            <p>A free consultation with our team: we go through your score, show you what businesses like yours are doing, and agree the first steps for your {biz.noun}. On a call, on WhatsApp or at our Colombo office.</p>
           </div>
           <div className="bc-next-btns">
-            <button type="button" className="bc-cta" onClick={onPlan}>Start my project <span aria-hidden="true">→</span></button>
-            <a className="bc-link" href={`${CONTACT.whatsapp}?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener">Discuss my results on WhatsApp ↗</a>
+            <button type="button" className="bc-cta" onClick={onPlan}>Book my free consultation <span aria-hidden="true">→</span></button>
+            <a className="bc-link" href={`${CONTACT.whatsapp}?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener">Or message us on WhatsApp ↗</a>
           </div>
         </div>
+      )}
+      {!sample && (
+        <>
+          <div className="bc-print-head" aria-hidden="true">
+            <img src={logoPurple} alt="" width="160" />
+            <div><b>Business Check report</b><span>{biz.label}{team ? ` · ${team}` : ''} · {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+          </div>
+          <div className="bc-print-foot" aria-hidden="true">
+            <h2>Your free consultation</h2>
+            <p>Paralox Media will go through this report with you, free: what businesses like yours are doing, and the first steps for your {biz.noun}.</p>
+            <p><b>WhatsApp or call</b> {CONTACT.phone} · <b>Email</b> {CONTACT.email} · <b>Visit</b> {CONTACT.address}</p>
+            <p className="bc-print-url">paraloxmedia.com/business-check</p>
+          </div>
+        </>
       )}
     </div>
   );
@@ -538,8 +582,8 @@ export function BusinessCheck() {
     body = <Results result={SAMPLE.result} sample biz={BUSINESS_TYPES[SAMPLE_TYPE]} onStart={start} onHome={() => setView('home')} />;
   } else if (view === 'result') {
     const top = result.fixes.slice(0, 3);
-    const share = `My Paralox Business Check: ${result.score}/100. Top fixes: ${top.map((q) => q.task || q.label).join(', ') || 'none'}. I'd like to talk about it.`;
-    body = <Results result={result} biz={biz} answers={answers} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
+    const share = `Hi Paralox, I'd like a free consultation. My Business Check (${biz.label}): ${result.score}/100. Top fixes: ${top.map((q) => q.task || q.label).join(', ') || 'none'}.`;
+    body = <Results result={result} biz={biz} team={TEAM_SIZES[profile.team]} answers={answers} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
   } else if (view === 'business') {
     body = (
       <div className="bc-wrap bc-quiz wide">
