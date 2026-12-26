@@ -15,12 +15,12 @@ const TIMEOUT_MS = 12000;
 export const pickModel = (env) => (FREE_TEXT_MODELS.includes(String(env?.GEMINI_MODEL || '').trim()) ? env.GEMINI_MODEL.trim() : DEFAULT_MODEL);
 
 /**
- * { report } on success, or { report: null, reason } where reason is
- * not_configured | quota | auth | timeout | blocked | bad_output | error.
+ * Sends one prompt to Gemini and returns { data } (checked by `check`), or { data: null, reason }
+ * where reason is not_configured | quota | auth | timeout | blocked | bad_output | error.
  */
-export async function askGemini(env, prompt, { fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
+export async function callGemini(env, { system, prompt, schema, check, temperature = 0.6, maxOutputTokens = 2048 }, { fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
   const key = String(env?.GEMINI_API_KEY || '').trim();
-  if (!key) return { report: null, reason: 'not_configured' };
+  if (!key) return { data: null, reason: 'not_configured' };
   const model = pickModel(env);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -30,28 +30,34 @@ export async function askGemini(env, prompt, { fetchImpl = fetch, timeoutMs = TI
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.6, maxOutputTokens: 2048, responseMimeType: 'application/json', responseSchema: REPORT_SCHEMA },
+        generationConfig: { temperature, maxOutputTokens, responseMimeType: 'application/json', responseSchema: schema },
       }),
       signal: ctrl.signal,
     });
   } catch (e) {
-    return { report: null, reason: e?.name === 'AbortError' ? 'timeout' : 'error' };
+    return { data: null, reason: e?.name === 'AbortError' ? 'timeout' : 'error' };
   } finally {
     clearTimeout(timer);
   }
-  if (res.status === 429) return { report: null, reason: 'quota' };
-  if (res.status === 401 || res.status === 403) return { report: null, reason: 'auth' };
-  if (!res.ok) return { report: null, reason: 'error', status: res.status };
-  let data;
-  try { data = await res.json(); } catch { return { report: null, reason: 'bad_output' }; }
-  if (data?.promptFeedback?.blockReason) return { report: null, reason: 'blocked' };
-  const cand = data?.candidates?.[0];
-  if (!cand || ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION'].includes(cand.finishReason)) return { report: null, reason: 'blocked' };
+  if (res.status === 429) return { data: null, reason: 'quota' };
+  if (res.status === 401 || res.status === 403) return { data: null, reason: 'auth' };
+  if (!res.ok) return { data: null, reason: 'error', status: res.status };
+  let body;
+  try { body = await res.json(); } catch { return { data: null, reason: 'bad_output' }; }
+  if (body?.promptFeedback?.blockReason) return { data: null, reason: 'blocked' };
+  const cand = body?.candidates?.[0];
+  if (!cand || ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION'].includes(cand.finishReason)) return { data: null, reason: 'blocked' };
   const text = (cand.content?.parts || []).map((p) => (p.thought ? '' : p.text || '')).join('').trim();
   let parsed;
-  try { parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { return { report: null, reason: 'bad_output' }; }
-  const report = checkAiReport(parsed);
-  return report ? { report: { ...report, model } } : { report: null, reason: 'bad_output' };
+  try { parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { return { data: null, reason: 'bad_output' }; }
+  const data = check(parsed);
+  return data ? { data, model } : { data: null, reason: 'bad_output' };
+}
+
+/** The tailored report: { report } on success, or { report: null, reason }. */
+export async function askGemini(env, prompt, opts = {}) {
+  const { data, model, reason, status } = await callGemini(env, { system: SYSTEM_PROMPT, prompt, schema: REPORT_SCHEMA, check: checkAiReport }, opts);
+  return data ? { report: { ...data, model } } : { report: null, reason, ...(status ? { status } : {}) };
 }

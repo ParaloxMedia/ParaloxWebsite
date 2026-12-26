@@ -320,7 +320,7 @@ export const ROUTE_META = {
     title: 'Free AI Business Check & Consultation | Paralox Media',
     ogTitle: 'Free AI Business Check · Paralox Media',
     description: 'Answer 12 quick questions and PAX, our AI business consultant, scores your brand, website, content, marketing and automation, with your top fixes, a four-week plan and a free consultation.',
-    ...card('contact'), type: 'website',
+    ...card('business-check'), type: 'website',
   }, { type: 'WebPage', trail: [{ name: 'AI Business Check', path: '/business-check' }] }),
   '/start-project': page('/start-project', {
     title: 'Start a Project | AI, Websites, Video & Marketing | Paralox Media',

@@ -25,11 +25,26 @@ const CARDS = [
   { key: 'growth',      kicker: 'P/GROWTH',      title: ['Make growth', 'measurable.'],                     image: 'src/assets/img/present.webp' },
   { key: 'contact',     kicker: 'P/CONTACT',     title: ['Let’s build', 'it.'],                             image: 'src/assets/img/junior.webp' },
   { key: 'invoice',     kicker: 'P/INVOICE',     title: ['Your invoice from', 'Paralox Media.'],             image: 'src/assets/img/present.webp', small: true, foot: 'VIEW · DOWNLOAD · PAY ONLINE' },
+  { key: 'business-check', kicker: 'FREE · AI BUSINESS CHECK', title: ['How healthy is', 'your business?'], small: true, foot: '12 QUESTIONS · SCORE · 4-WEEK PLAN', art: 'score' },
   { key: 'pulse',       kicker: 'P/PULSE',       title: ['News, events', 'and insights.'],                  image: 'src/assets/pulse/anniversary-1.jpg', fit: 'photo' },
 ];
 
 const fonts = [400, 500, 700, 900].map((w) =>
   `@font-face{font-family:Satoshi;src:url('${file(`src/assets/fonts/satoshi-${w}.woff2`)}');font-weight:${w}}`).join('');
+
+// The Business Check card: PAX holding a sample score card, and a "free" call to action.
+const scoreArt = () => {
+  const r = 58, c = 2 * Math.PI * r;
+  const bars = [['Brand', 82, '#FA89C9'], ['Website & SEO', 64, '#74AFFF'], ['Content & media', 71, '#FFC66D'], ['Marketing', 48, '#52E2BA'], ['AI & automation', 35, '#B290FF']];
+  return `<div class="score"><img class="pax" src="${file('src/assets/img/pax-peek.webp')}"><h3>Business health score</h3><div class="row">
+<svg viewBox="0 0 150 150"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9D8FF"/><stop offset=".6" stop-color="#A26BFF"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs>
+<circle cx="75" cy="75" r="${r}" fill="none" stroke="rgba(233,220,255,.14)" stroke-width="14"/>
+<circle cx="75" cy="75" r="${r}" fill="none" stroke="url(#g)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * 0.4}" transform="rotate(-90 75 75)"/>
+<text x="75" y="84" text-anchor="middle" fill="#fff" font-family="Satoshi" font-weight="900" font-size="44">60</text>
+<text x="75" y="106" text-anchor="middle" fill="rgba(233,220,255,.7)" font-family="Satoshi" font-size="12">out of 100</text></svg>
+<ul>${bars.map(([l, v, col]) => `<li style="--w:${v}%;--c:${col}">${l}<b>${v}</b><i></i></li>`).join('')}</ul></div></div>
+<div class="cta">Get your free report →</div>`;
+};
 
 const card = (c) => `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}
 *{box-sizing:border-box;margin:0}
@@ -48,11 +63,23 @@ h1 .dot{color:#7C3AED}
 .art.hands img{width:100%;max-height:none;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 30%);mask-image:linear-gradient(90deg,transparent 0%,#000 30%)}
 .art.narrow{width:470px;right:20px}
 h1.small{font-size:52px}
+.score{position:absolute;right:64px;top:150px;width:470px;padding:30px 32px;border-radius:30px;z-index:1;
+  background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(233,220,255,.3);box-shadow:0 40px 80px -30px rgba(15,8,34,.8)}
+.score .pax{position:absolute;left:50%;top:-118px;width:250px;transform:translateX(-50%)}
+.score h3{font-size:24px;font-weight:700;margin-bottom:22px}
+.score .row{display:flex;align-items:center;gap:26px}
+.score svg{flex:none;width:150px;height:150px}
+.score ul{flex:1;list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
+.score li{font-size:16px;font-weight:500;display:grid;grid-template-columns:1fr auto;row-gap:6px}
+.score li b{font-weight:700}
+.score li i{grid-column:1/-1;height:6px;border-radius:9px;background:rgba(241,238,255,.12);overflow:hidden}
+.score li i::before{content:'';display:block;height:100%;width:var(--w);background:var(--c);border-radius:inherit}
+.cta{position:absolute;right:64px;bottom:44px;z-index:2;padding:14px 26px;border-radius:999px;background:#7C3AED;font-weight:700;font-size:20px;box-shadow:0 14px 34px -10px rgba(124,58,237,.9)}
 .art.photo{right:0;top:0;width:600px;bottom:0}
 .art.photo img{width:100%;height:100%;object-fit:cover;filter:none}
 .art.photo::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#1B0E3C 0%,rgba(27,14,60,.55) 22%,transparent 50%)}
 </style></head><body><div class="grid"></div>
-<div class="art ${c.fit || ''}"><img src="${file(c.image)}"></div>
+${c.art === 'score' ? scoreArt() : `<div class="art ${c.fit || ''}"><img src="${file(c.image)}"></div>`}
 <div class="copy">
   <img class="logo" src="${file('src/assets/img/logo-white.png')}">
   <div><div class="kicker">${c.kicker}</div>

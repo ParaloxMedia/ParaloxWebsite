@@ -5,13 +5,15 @@
 //                   kind, budget, timeline, then contact details.
 // Both save to /api/lead, which rates the lead against the rate card on the server.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CONTACT } from '../data/content';
 import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_CHOICES, SERVICES, TEAM_SIZES, TIMELINES, questionsFor, scoreCheck } from '../data/leadgen';
 import { ABOUT_MAX, PARALOX_SERVICES, cleanAbout, fallbackReport } from '../data/bcReport';
+import { ABOUT_MIN, visitQuestions } from '../data/bcQuestions';
 import { navigate, prefersReducedMotion } from '../hooks/useHashRoute';
 import { track } from '../lib/oaiPixel';
 import paxPeek from '../assets/img/pax-peek.webp';
-import logoPurple from '../assets/img/logo-purple.png';
+import BcBrochure from './BcBrochure';
 import '../styles/leadgen.css';
 import '../styles/bcheck.css';
 
@@ -84,6 +86,7 @@ const LETTERS = ['a', 'b', 'c', 'd'];
 const areaWord = (n) => (n >= 75 ? 'Strong' : n >= 45 ? 'Room to grow' : 'Needs attention');
 const SWIPE_SAID = { yes: 'True', no: 'Not true', unsure: 'Not sure' };
 const PROGRESS_KEY = 'plx-check-progress'; // answers kept in this tab while the check is open
+const newSeed = () => 1 + Math.floor(Math.random() * 2 ** 31);
 const buzz = () => { try { navigator.vibrate?.(12); } catch { /* not supported */ } };
 
 // The example on the landing page and behind "View sample report": a real result, worked out
@@ -361,8 +364,32 @@ function Tailored({ t }) {
   );
 }
 
-function Results({ result, sample, biz, team, answers, tailored, onStart, onHome, onPlan, onRetake, onInfo, shareText }) {
+/** Fixed overlays go straight on <body>: the page's slide animation would trap them otherwise. */
+const toBody = (node) => (typeof document === 'undefined' ? null : createPortal(node, document.body));
+
+function Results({ result, sample, biz, bizKey, about, team, answers, tailored, onStart, onHome, onPlan, onRetake, onInfo, shareText }) {
   const [tab, setTab] = useState(tailored ? 'tailored' : 'fixes');
+  const [saved, setSaved] = useState(false);     // "report downloaded, now book" prompt
+  const [bar, setBar] = useState(false);         // sticky consultation bar
+  const [barOff, setBarOff] = useState(false);
+  const nextRef = useRef(null);
+  const download = () => {
+    const after = () => { window.removeEventListener('afterprint', after); setTimeout(() => setSaved(true), 300); };
+    window.addEventListener('afterprint', after);
+    window.print();
+  };
+  // The consultation bar shows a few seconds after the report, and hides while the
+  // consultation panel itself is on screen.
+  useEffect(() => {
+    if (sample) return undefined;
+    let shown = false, panel = false;
+    const t = setTimeout(() => { shown = true; setBar(!panel); }, 4000);
+    const io = typeof IntersectionObserver !== 'undefined' && nextRef.current
+      ? new IntersectionObserver(([e]) => { panel = e.isIntersecting; if (shown) setBar(!panel); }, { threshold: 0.25 })
+      : null;
+    if (io) io.observe(nextRef.current);
+    return () => { clearTimeout(t); io?.disconnect(); };
+  }, [sample]);
   const top = result.fixes.slice(0, 3);
   const best = [...result.areas].sort((a, b) => b.score - a.score)[0];
   const worst = [...result.areas].sort((a, b) => a.score - b.score)[0];
@@ -456,38 +483,58 @@ function Results({ result, sample, biz, team, answers, tailored, onStart, onHome
             </>
           ) : (
             <>
-              <button type="button" className="bc-cta" onClick={onPlan}><Ico n="chat" size={20} /> Talk to Paralox</button>
-              <button type="button" className="bc-link" onClick={() => window.print()} title="Opens print, where you can save it as a PDF"><Ico n="print" size={18} /> Download report</button>
+              <button type="button" className="bc-cta bc-cta-glow" onClick={onPlan}><Ico n="chat" size={20} /> Book my free consultation</button>
+              <button type="button" className="bc-link" onClick={download} title="Opens print, where you can save it as a PDF"><Ico n="print" size={18} /> Download report</button>
               <button type="button" className="bc-link" onClick={onRetake}>Retake</button>
             </>
           )}
         </div>
       </div>
       {!sample && (
-        <div className="bc-next">
+        <div className="bc-next" id="consultation" ref={nextRef}>
+          <img className="bc-next-pax" src={paxPeek} alt="" aria-hidden="true" width="180" />
           <div>
-            <span className="bc-kicker"><Ico n="spark" size={18} /> Free consultation</span>
-            <h2>Talk your report through with Paralox.</h2>
-            <p>A free consultation with our team: we go through your score, show you what businesses like yours are doing, and agree the first steps for your {biz.noun}. On a call, on WhatsApp or at our Colombo office.</p>
+            <span className="bc-kicker"><Ico n="spark" size={18} /> Your next step · free</span>
+            <h2>Turn this report into results, with a free consultation.</h2>
+            <p>Our team goes through your score with you, shows what businesses like yours are doing, and agrees the first steps for your {biz.noun}. On a call, on WhatsApp or at our Colombo office.</p>
+            <ul className="bc-next-perks">
+              <li><Ico n="check" size={15} /> 100% free, no obligation</li>
+              <li><Ico n="chat" size={15} /> On a call, on WhatsApp or in person</li>
+              <li><Ico n="doc" size={15} /> Your report, explained step by step</li>
+            </ul>
           </div>
           <div className="bc-next-btns">
-            <button type="button" className="bc-cta" onClick={onPlan}>Book my free consultation <span aria-hidden="true">→</span></button>
+            <button type="button" className="bc-cta bc-cta-glow" onClick={onPlan}>Book my free consultation <span aria-hidden="true">→</span></button>
             <a className="bc-link" href={`${CONTACT.whatsapp}?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener">Or message us on WhatsApp ↗</a>
           </div>
         </div>
       )}
+      {!sample && bar && !barOff && !saved && toBody(
+        <div className="bc bc-sbar-host"><div className="bc-sbar" role="complementary" aria-label="Free consultation">
+          <img src="/brand/pax-button.webp" alt="" width="40" height="40" />
+          <p><b>Want help with these fixes?</b><span>Book a free consultation with our team.</span></p>
+          <button type="button" className="bc-cta sm" onClick={onPlan}>Book free consultation</button>
+          <button type="button" className="bc-sbar-x" aria-label="Hide" onClick={() => setBarOff(true)}><Ico n="x" size={16} /></button>
+        </div></div>,
+      )}
+      {saved && toBody(
+        <div className="bc bc-sbar-host"><Modal title="Your report is ready" onClose={() => setSaved(false)}>
+          <div className="bc-saved">
+            <img src={paxPeek} alt="" aria-hidden="true" width="200" />
+            <h3>Your report is saved. What’s next?</h3>
+            <p>A report is the start. In a free consultation our team walks you through it and agrees the first three steps for your {biz.noun}, so the fixes actually get done.</p>
+            <div className="bc-actions">
+              <button type="button" className="bc-cta bc-cta-glow" onClick={() => { setSaved(false); onPlan(); }}><Ico n="chat" size={20} /> Book my free consultation</button>
+              <a className="bc-link" href={`${CONTACT.whatsapp}?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener">WhatsApp us ↗</a>
+            </div>
+            <button type="button" className="bc-saved-later" onClick={() => setSaved(false)}>Maybe later</button>
+          </div>
+        </Modal></div>,
+      )}
       {!sample && (
         <>
-          <div className="bc-print-head" aria-hidden="true">
-            <img src={logoPurple} alt="" width="160" />
-            <div><b>AI Business Check report</b><span>{biz.label}{team ? ` · ${team}` : ''} · {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
-          </div>
-          <div className="bc-print-foot" aria-hidden="true">
-            <h2>Your free consultation</h2>
-            <p>Paralox Media will go through this report with you, free: what businesses like yours are doing, and the first steps for your {biz.noun}.</p>
-            <p><b>WhatsApp or call</b> {CONTACT.phone} · <b>Email</b> {CONTACT.email} · <b>Visit</b> {CONTACT.address}</p>
-            <p className="bc-print-url">paraloxmedia.com/business-check</p>
-          </div>
+          {toBody(<BcBrochure result={result} biz={biz} bizKey={bizKey} team={team} about={about} report={tailored?.report} take={take} plan={plan} answers={answers}
+            style={AREA_STYLE} Ico={Ico} said={Object.fromEntries(Object.entries(answers || {}).map(([k, v]) => [k, SWIPE_SAID[v] || CHECK_CHOICES[v] || v]))} />)}
         </>
       )}
     </div>
@@ -499,12 +546,15 @@ export function BusinessCheck() {
   const [dir, setDir] = useState('fwd');
   const [modal, setModal] = useState(null); // how | faq | score
   const [i, setI] = useState(0);
-  const [profile, setProfile] = useState({ business: null, team: null, about: '', aboutDone: false });
+  // wording: the AI's version of each question for this business (wordingFor: the description it
+  // was made from); seed: this visit's question order.
+  const [profile, setProfile] = useState({ business: null, team: null, about: '', aboutDone: false, wording: null, wordingFor: '', seed: null });
+  const [tailoring, setTailoring] = useState(false);
   const [tailored, setTailored] = useState(null); // { key, loading, report }
   const [answers, setAnswers] = useState({});
   const [picked, setPicked] = useState(null); // the answer being confirmed (260 ms)
   const timer = useRef(null);
-  const QS = useMemo(() => questionsFor(profile.business), [profile.business]);
+  const QS = useMemo(() => visitQuestions(questionsFor(profile.business), { wording: profile.wording, seed: profile.seed }), [profile.business, profile.wording, profile.seed]);
   const total = QS.length;
   const done = QS.filter((q) => answers[q.id]).length;
   const result = useMemo(() => (view === 'result' ? scoreCheck(answers, profile.business) : null), [view, answers, profile.business]);
@@ -551,7 +601,7 @@ export function BusinessCheck() {
   const prev = () => {
     if (i > 0) { setDir('back'); setI(i - 1); } else setView('about');
   };
-  const retake = () => { setAnswers({}); setTailored(null); setI(0); setView('q'); };
+  const retake = () => { setAnswers({}); setTailored(null); setProfile((p) => ({ ...p, seed: newSeed() })); setI(0); setView('q'); };
   const toPlan = () => {
     try { sessionStorage.setItem(CHECK_KEY, JSON.stringify({ answers, services: result?.services || [], business: profile.business, team: profile.team, about: cleanAbout(profile.about) })); } catch { /* private mode */ }
     navigate('/start-project');
@@ -572,17 +622,43 @@ export function BusinessCheck() {
 
   const pickBiz = (k) => choose(k, () => {
     if (profile.business !== k) setAnswers({});
-    setProfile((p) => ({ ...p, business: k }));
+    setProfile((p) => (p.business === k && p.seed ? p : { ...p, business: k, wording: null, wordingFor: '', seed: newSeed() }));
     setView('team');
   });
   const pickTeam = (k) => choose(k, () => {
     setProfile((p) => ({ ...p, team: k }));
     setView('about');
   });
-  const aboutNext = (skip) => {
-    setProfile((p) => ({ ...p, about: skip ? '' : cleanAbout(p.about), aboutDone: true }));
+  const toQuestions = () => {
     const next = QS.findIndex((q) => !answers[q.id]);
     setI(next === -1 ? 0 : next); setView('q');
+  };
+  // With a description, PAX's AI rewords the questions for this business first (up to ~9 s);
+  // without one, or if the AI is unavailable, the questions keep their own wording.
+  const aboutNext = (skip) => {
+    if (tailoring) return;
+    const about = skip ? '' : cleanAbout(profile.about);
+    const useful = about.replace(/[^\p{L}\p{N}]/gu, '').length >= ABOUT_MIN;
+    if (!useful || about === profile.wordingFor) {
+      setProfile((p) => ({ ...p, about, aboutDone: true, ...(useful ? {} : { wording: null, wordingFor: '' }) }));
+      return toQuestions();
+    }
+    setTailoring(true);
+    const ctrl = new AbortController();
+    const stop = setTimeout(() => ctrl.abort(), 9000);
+    fetch('/api/business-check/questions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
+      body: JSON.stringify({ business: profile.business, team: profile.team, about }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((d) => {
+        clearTimeout(stop);
+        const wording = d?.wording && typeof d.wording === 'object' ? d.wording : null;
+        setProfile((p) => ({ ...p, about, aboutDone: true, wording, wordingFor: wording ? about : '' }));
+        setTailoring(false);
+        toQuestions();
+      });
   };
 
   // The tailored report: PAX's AI agent writes it when the AI is available; otherwise (not set up,
@@ -649,7 +725,7 @@ export function BusinessCheck() {
   } else if (view === 'result') {
     const top = result.fixes.slice(0, 3);
     const share = `Hi Paralox, I'd like a free consultation. My Business Check (${biz.label}): ${result.score}/100. Top fixes: ${top.map((q) => q.task || q.label).join(', ') || 'none'}.`;
-    body = <Results result={result} biz={biz} team={TEAM_SIZES[profile.team]} answers={answers} tailored={tailored?.key === reportKey ? tailored : { loading: true, report: fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about }) }} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
+    body = <Results result={result} biz={biz} bizKey={profile.business || 'other'} about={cleanAbout(profile.about)} team={TEAM_SIZES[profile.team]} answers={answers} tailored={tailored?.key === reportKey ? tailored : { loading: true, report: fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about }) }} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
   } else if (view === 'business') {
     body = (
       <div className="bc-wrap bc-quiz wide">
@@ -704,10 +780,12 @@ export function BusinessCheck() {
           <span className={`bc-about-count${left < 30 ? ' low' : ''}`}>{left} characters left</span>
         </label>
         <p className="bc-about-note"><Ico n="shield" size={15} /> Please don’t include names, phone numbers, emails or anything private.</p>
-        <p className="bc-about-note ai"><Ico n="spark" size={15} /> PAX’s AI agent uses your answers and this description to write your report. They’re processed by a third-party AI service, which may use them to improve its products. Phone numbers, emails and links are removed first.</p>
+        <p className="bc-about-note ai"><Ico n="spark" size={15} /> PAX’s AI agent uses this description to word your questions, and your answers to write your report. They’re processed by a third-party AI service, which may use them to improve its products. Phone numbers, emails and links are removed first.</p>
         <div className="bc-actions">
-          <button type="button" className="bc-cta" onClick={() => aboutNext(false)}><Ico n="spark" size={20} /> Continue to the questions</button>
-          <button type="button" className="bc-link" onClick={() => aboutNext(true)}>Skip this step</button>
+          <button type="button" className="bc-cta" onClick={() => aboutNext(false)} disabled={tailoring} aria-busy={tailoring}>
+            {tailoring ? <><span className="bc-dots" aria-hidden="true"><i /><i /><i /></span> PAX is writing your questions…</> : <><Ico n="spark" size={20} /> Continue to the questions</>}
+          </button>
+          {!tailoring && <button type="button" className="bc-link" onClick={() => aboutNext(true)}>Skip this step</button>}
         </div>
         <div className="bc-q-nav"><button type="button" onClick={() => setView('team')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
       </div>
@@ -720,6 +798,7 @@ export function BusinessCheck() {
         <div className="bc-q-top"><span className="bc-area" style={{ '--c': st.c }}><Ico n={st.icon} size={20} /> {st.label}</span><span className="bc-count">Question <b>{i + 1}</b> of {total}</span></div>
         <div className="bc-segs" aria-hidden="true">{QS.map((x, n) => <i key={x.id} className={n === i ? 'now' : answers[x.id] ? 'done' : ''} />)}</div>
         <h2 className="bc-q sm">Is this true for your {biz.noun}?</h2>
+        {profile.wording && <p className="bc-worded"><Ico n="spark" size={14} /> Worded for your {biz.noun} by PAX</p>}
         <div className="lg-deck">
           {peek && <div className="lg-card peek" aria-hidden="true" style={{ '--c': AREA_STYLE[peek.area].c }}><span className="lg-card-area"><i style={{ background: AREA_STYLE[peek.area].c }} />{AREA_STYLE[peek.area].label}</span><p className="lg-card-q">{peek.q}</p></div>}
           <SwipeCard key={q.id} q={q} text={q.q} n={i + 1} total={total} onAnswer={answer} />
