@@ -310,7 +310,36 @@ export const CHECK_SETS = {
   other: ['identity', 'different', 'google', 'mobile', 'buy', 'posting', 'visuals', 'video', 'track', 'ads', 'reply', 'crm'],
 };
 
-export const CHECK_ANSWERS = { yes: 1, unsure: 0.5, no: 0 };
+// Answers: A-D on the scale below (a 0, b 40, c 70, d 100). yes / unsure / no are from the
+// older swipe version and still score, so saved enquiries keep working.
+export const CHECK_ANSWERS = { a: 0, b: 0.4, c: 0.7, d: 1, yes: 1, unsure: 0.5, no: 0 };
+export const CHECK_CHOICES = { a: 'Not yet', b: 'Partly, now and then', c: 'Mostly', d: 'Yes, completely' };
+
+// For the report: each gap as a task (title), and how to check it worked (check).
+const FIX_COPY = {
+  identity: ['Use one look everywhere', 'Line up your last 10 posts side by side. Count how many use the same logo, colours and font.'],
+  different: ['Say why people choose you', 'Ask three people who don’t know you to read your bio. Can they repeat your reason in one sentence?'],
+  google: ['Show up on Google Maps', 'Search your business type plus your area on Google Maps. Note your position now and again in four weeks.'],
+  mobile: ['Make your site fast on phones', 'Run your homepage through PageSpeed Insights on mobile. Aim for under 3 seconds to load.'],
+  menu: ['Put your menu and prices online', 'Ask a friend to find your menu and a price from Google in under a minute.'],
+  catalog: ['Put your products online', 'Count how many enquiries ask “price?” this week, then again after the catalogue is live.'],
+  listings: ['Give every project its own page', 'Count enquiries that name a specific project, before and after.'],
+  courses: ['List every course clearly', 'Count how many enquiries ask for basic details like fees or dates. That number should drop.'],
+  buy: ['Make it one tap to contact you', 'Test your WhatsApp link on two phones, and count the chats it starts in seven days.'],
+  posting: ['Plan your next week of posts', 'Count how many planned posts went live on time this week.'],
+  visuals: ['Shoot better photos this week', 'Post the new photos and compare saves and shares with your last five posts.'],
+  video: ['Post one short video a week', 'Compare reach and replies on your video with your last three photo posts.'],
+  proof: ['Show the results you deliver', 'Share the case study with your next three leads and note which ones reply.'],
+  track: ['Track where enquiries come from', 'After 30 days, see which channel brought the most enquiries and the most sales.'],
+  ads: ['Run ads you can measure', 'Divide what you spent by the chats it started. That is your cost per enquiry: track it every week.'],
+  reviews: ['Ask every happy customer for a review', 'Count your Google reviews today and again in four weeks.'],
+  referrals: ['Ask for referrals on purpose', 'Count how many new leads this month came from a name a client gave you.'],
+  reply: ['Automate your first reply', 'Send a test message during and after business hours. Check the timing and wording of both replies.'],
+  crm: ['Track every lead in one place', 'Each morning, count leads with no next step. Get that number to zero.'],
+  regulars: ['Invite customers back', 'Count how many people reply to or use the offer from each broadcast.'],
+  abandoned: ['Follow up abandoned carts', 'Check your store report after two weeks: how many carts came back and paid.'],
+};
+for (const q of CHECK_QUESTIONS) { const c = FIX_COPY[q.id]; if (c) { q.task = c[0]; q.check = c[1]; } }
 
 const BANK = Object.fromEntries(CHECK_QUESTIONS.map((q) => [q.id, q]));
 
@@ -340,14 +369,22 @@ export function scoreCheck(answers, type) {
   if (!type || !qs.some((q) => q.id in answers)) qs = CHECK_QUESTIONS.filter((q) => q.id in answers).map((q) => resolve(q, type));
   if (!qs.length) qs = questionsFor('other');
   const pts = (q) => CHECK_ANSWERS[answers[q.id]] ?? 0;
-  const weighted = (list) => (list.length ? Math.round((list.reduce((t, q) => t + pts(q) * q.impact, 0) / list.reduce((t, q) => t + q.impact, 0)) * 100) : 0);
-  const score = weighted(qs);
-  const areas = Object.entries(CHECK_AREAS).map(([key, label]) => ({ key, label, score: weighted(qs.filter((q) => q.area === key)) }));
-  const strengths = qs.filter((q) => answers[q.id] === 'yes');
-  const gaps = qs.filter((q) => answers[q.id] !== 'yes');
-  // A "no" costs more than "not sure"; bigger-impact gaps come first.
-  const cost = (q) => q.impact * (answers[q.id] === 'no' ? 2 : 1);
-  const fixes = [...gaps].sort((a, b) => cost(b) - cost(a));
+  const weighted = (list) => (list.length ? (list.reduce((t, q) => t + pts(q) * q.impact, 0) / list.reduce((t, q) => t + q.impact, 0)) * 100 : 0);
+  // Each area is scored on its own questions; the total is the plain average of the five areas.
+  const areas = Object.entries(CHECK_AREAS).map(([key, label]) => ({ key, label, raw: weighted(qs.filter((q) => q.area === key)) }));
+  const score = Math.round(areas.reduce((t, x) => t + x.raw, 0) / areas.length);
+  for (const x of areas) { x.score = Math.round(x.raw); delete x.raw; }
+  const strengths = qs.filter((q) => pts(q) >= 1);
+  const gaps = qs.filter((q) => pts(q) < 1);
+  // Top fixes: the weakest answer in each of the lowest-scoring areas (ties: first in order),
+  // then the remaining gaps, the costliest first.
+  const cost = (q) => q.impact * (1 - pts(q));
+  const lead = [];
+  for (const x of [...areas].sort((p, q) => p.score - q.score)) {
+    const worst = gaps.filter((q) => q.area === x.key).sort((p, q) => cost(q) - cost(p))[0];
+    if (worst) lead.push(worst);
+  }
+  const fixes = [...lead.slice(0, 3), ...[...gaps].filter((q) => !lead.slice(0, 3).includes(q)).sort((p, q) => cost(q) - cost(p))];
   const services = [...new Set(fixes.map((q) => q.fix))].slice(0, 3);
   return { score, status: checkStatus(score), areas, strengths, gaps, fixes, services };
 }

@@ -6,11 +6,12 @@
 // Both save to /api/lead, which rates the lead against the rate card on the server.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONTACT } from '../data/content';
-import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_AREAS, SERVICES, TEAM_SIZES, TIMELINES, questionsFor, scoreCheck } from '../data/leadgen';
+import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_CHOICES, SERVICES, TEAM_SIZES, TIMELINES, questionsFor, scoreCheck } from '../data/leadgen';
 import { navigate, prefersReducedMotion } from '../hooks/useHashRoute';
 import { track } from '../lib/oaiPixel';
-import paxWave from '../assets/img/junior.webp';
+import paxPeek from '../assets/img/pax-peek.webp';
 import '../styles/leadgen.css';
+import '../styles/bcheck.css';
 
 const CHECK_KEY = 'plx-business-check';
 
@@ -36,6 +37,17 @@ const ICONS = {
   heart: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   factory: 'M3 20V10l6 4v-4l6 4V5h4v15zM3 20h18',
   dots: 'M6 12h.01M12 12h.01M18 12h.01',
+  box: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
+  media: 'M3.5 5h17v14h-17zM10 9.2v5.6l4.6-2.8z',
+  trend: 'M3 17l6-6 4 4 7.5-7.5M15 7.5h5.5V13',
+  bot: 'M5 9h14v10H5zM12 9V5M10.5 4.5h3M9 13.5v1.5M15 13.5v1.5M3 13v3M21 13v3',
+  pulse: 'M2 12h4.5l2.5-6 4 13 3-9 1.5 2H22',
+  doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 17v-3M13 17v-5M16 17v-2',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  shield: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6zM9 12l2 2 4-4',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01',
+  print: 'M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z',
 };
 const Ico = ({ n, size = 22 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[n]} /></svg>
@@ -60,25 +72,30 @@ function Shell({ kicker, title, lede, children }) {
 /* ---------- Business Check ---------- */
 
 const AREA_STYLE = {
-  brand: { c: '#F472B6', icon: 'brand' },
-  website: { c: '#60A5FA', icon: 'code' },
-  content: { c: '#FBBF24', icon: 'play' },
-  growth: { c: '#34D399', icon: 'growth' },
-  ai: { c: '#A78BFA', icon: 'chat' },
+  brand: { c: '#FA89C9', icon: 'box', label: 'Brand' },
+  website: { c: '#74AFFF', icon: 'globe', label: 'Website & SEO' },
+  content: { c: '#FFC66D', icon: 'media', label: 'Content & media' },
+  growth: { c: '#52E2BA', icon: 'trend', label: 'Marketing' },
+  ai: { c: '#B290FF', icon: 'bot', label: 'AI & automation' },
 };
-// Tint of each business card. A type with img in BUSINESS_TYPES shows that photo instead of the icon.
+const LETTERS = ['a', 'b', 'c', 'd'];
+const PROGRESS_KEY = 'plx-check-progress'; // answers kept in this tab while the check is open
+const buzz = () => { try { navigator.vibrate?.(12); } catch { /* not supported */ } };
+
+// The example on the landing page and behind "View sample report": a real result, worked out
+// from a fixed set of answers for a services business.
+const SAMPLE_TYPE = 'services';
+const SAMPLE = (() => {
+  const pick = ['d', 'c', 'd', 'c', 'c', 'c', 'c', 'c', 'd', 'd', 'c', 'b'];
+  const answers = Object.fromEntries(questionsFor(SAMPLE_TYPE).map((q, n) => [q.id, pick[n]]));
+  return { answers, result: scoreCheck(answers, SAMPLE_TYPE) };
+})();
+
+// Tint of each business card. A type with img in BUSINESS_TYPES shows that photo instead.
 const BIZ_TINT = {
   restaurant: '#FB923C', retail: '#F472B6', ecommerce: '#60A5FA', services: '#A78BFA', realestate: '#FBBF24',
   education: '#34D399', health: '#F87171', b2b: '#38BDF8', other: '#B69CFF',
 };
-const BIZ_ART = { other: paxWave };
-
-/** PAX, small, with a line of advice in a speech bubble. */
-const Guide = ({ children }) => (
-  <div className="lg-guide"><img src="/brand/pax-button.webp" alt="" width="44" height="44" /><p>{children}</p></div>
-);
-
-const buzz = () => { try { navigator.vibrate?.(12); } catch { /* not supported */ } };
 
 /** Counts from 0 to `to` once `run` is true (instantly with reduced motion). */
 function useTween(to, run, ms = 1400) {
@@ -87,302 +104,461 @@ function useTween(to, run, ms = 1400) {
     if (!run) return undefined;
     if (prefersReducedMotion()) { setV(to); return undefined; }
     let raf, t0;
-    const tick = (t) => { t0 ??= t; const k = Math.min(1, (t - t0) / ms); setV(to * (1 - Math.pow(1 - k, 3))); if (k < 1) raf = requestAnimationFrame(tick); };
+    const from = 0;
+    const tick = (t) => { t0 ??= t; const k = Math.min(1, (t - t0) / ms); setV(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [to, run, ms]);
   return v;
 }
 
-function SwipeCard({ q, text, n, total, onAnswer }) {
-  const ref = useRef(null);
-  const drag = useRef(null);
-  const [dx, setDx] = useState(0);
-  const [leaving, setLeaving] = useState(null);
-  const st = AREA_STYLE[q.area];
-  const answer = (a) => {
-    if (leaving) return;
-    buzz();
-    if (prefersReducedMotion()) { onAnswer(a); return; }
-    setLeaving(a);
-    setTimeout(() => onAnswer(a), 230);
-  };
-  useEffect(() => {
-    const key = (e) => {
-      if (e.key === 'ArrowRight') answer('yes');
-      else if (e.key === 'ArrowLeft') answer('no');
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') answer('unsure');
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  });
-  useEffect(() => {
-    const el = ref.current;
-    const yes = () => answer('yes'), no = () => answer('no'), unsure = () => answer('unsure');
-    el.addEventListener('lg:yes', yes); el.addEventListener('lg:no', no); el.addEventListener('lg:unsure', unsure);
-    return () => { el.removeEventListener('lg:yes', yes); el.removeEventListener('lg:no', no); el.removeEventListener('lg:unsure', unsure); };
-  });
-  const down = (e) => { if (leaving) return; drag.current = { x: e.clientX }; ref.current.setPointerCapture(e.pointerId); };
-  const move = (e) => { if (drag.current) setDx(e.clientX - drag.current.x); };
-  const up = () => {
-    if (!drag.current) return;
-    drag.current = null;
-    if (dx > 90) answer('yes'); else if (dx < -90) answer('no');
-    setDx(0);
-  };
-  const x = leaving === 'yes' ? 600 : leaving === 'no' ? -600 : dx;
-  const y = leaving === 'unsure' ? 420 : 0;
-  const lean = Math.max(-1, Math.min(1, x / 110));
-  const style = {
-    '--c': st.c, '--yes': Math.max(0, lean), '--no': Math.max(0, -lean),
-    transform: `translate(${x}px, ${y}px) rotate(${x / 18}deg)`, transition: drag.current ? 'none' : undefined, opacity: leaving ? 0 : 1,
-  };
-  return (
-    <div className="lg-card swipe" id="lg-active-card" ref={ref} style={style} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-      role="group" aria-label={`Question ${n} of ${total}`}>
-      <span className="lg-card-art" aria-hidden="true"><Ico n={st.icon} size={150} /></span>
-      <span className="lg-stamp yes" style={{ opacity: Math.max(0, lean) }}>Yes</span>
-      <span className="lg-stamp no" style={{ opacity: Math.max(0, -lean) }}>No</span>
-      <span className="lg-card-area"><i style={{ background: st.c }} />{CHECK_AREAS[q.area]}<em>{n}/{total}</em></span>
-      <p className="lg-card-q">{text}</p>
-      <span className="lg-card-hint">Swipe right if true, left if not</span>
-    </div>
-  );
-}
-
-function ScoreRing({ score, shown }) {
-  const r = 52, c = 2 * Math.PI * r;
-  return (
-    <div className="lg-score-ring">
-      <svg className="lg-ring" viewBox="0 0 120 120" aria-hidden="true">
-        <defs><linearGradient id="lgRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#B69CFF" /><stop offset="1" stopColor="#7C3AED" /></linearGradient></defs>
-        <circle cx="60" cy="60" r={r} className="track" />
-        <circle cx="60" cy="60" r={r} className="bar" strokeDasharray={c} strokeDashoffset={c * (1 - shown / 100)} />
-      </svg>
-      <b>{Math.round(shown)}<small>/100</small></b>
-      <span className="sr">Score {score} out of 100</span>
-    </div>
-  );
-}
-
-/** Five-sided chart of the area scores, drawn outwards from the centre. */
-function Radar({ areas, run }) {
-  const k = useTween(1, run, 1200);
-  const R = 92, cx = 130, cy = 120;
-  const pt = (i, v) => { const a = (-90 + i * 72) * (Math.PI / 180); return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; };
-  const poly = (fn) => areas.map((_, i) => fn(i).join(',')).join(' ');
-  return (
-    <svg className="lg-radar" viewBox="-30 -14 320 270" role="img" aria-label={areas.map((a) => `${a.label} ${a.score}`).join(', ')}>
-      <defs><radialGradient id="lgRad"><stop offset="0" stopColor="#B69CFF" stopOpacity=".55" /><stop offset="1" stopColor="#7C3AED" stopOpacity=".25" /></radialGradient></defs>
-      {[0.25, 0.5, 0.75, 1].map((v) => <polygon key={v} points={poly((i) => pt(i, v))} className="ring" />)}
-      {areas.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} className="axis" />; })}
-      <polygon points={poly((i) => pt(i, Math.max(0.04, (areas[i].score / 100) * k)))} className="shape" />
-      {areas.map((a, i) => { const [x, y] = pt(i, Math.max(0.04, (a.score / 100) * k)); return <circle key={a.key} cx={x} cy={y} r="4" fill={AREA_STYLE[a.key].c} />; })}
-      {areas.map((a, i) => {
-        const [x, y] = pt(i, 1.18);
-        const anchor = x < cx - 10 ? 'end' : x > cx + 10 ? 'start' : 'middle';
-        const top = i === 0 ? y - 16 : y - 6;
-        return <text key={a.key} x={x} y={top} textAnchor={anchor}><tspan className="lbl" x={x}>{a.label.split(' ')[0]}</tspan><tspan className="val" x={x} dy="15">{a.score}</tspan></text>;
-      })}
-    </svg>
-  );
-}
-
 /** PAX's words, typed out once. */
 function Typed({ text }) {
   const [n, setN] = useState(() => (prefersReducedMotion() ? text.length : 0));
+  useEffect(() => { setN(prefersReducedMotion() ? text.length : 0); }, [text]);
   useEffect(() => {
     if (n >= text.length) return undefined;
     const t = setTimeout(() => setN((v) => Math.min(text.length, v + 2)), 18);
     return () => clearTimeout(t);
   }, [n, text]);
-  return <>{text.slice(0, n)}<span className="lg-caret" aria-hidden="true" style={{ opacity: n < text.length ? 1 : 0 }} /></>;
+  return <>{text.slice(0, n)}<span className="bc-caret" aria-hidden="true" style={{ opacity: n < text.length ? 1 : 0 }} /></>;
 }
 
-export function BusinessCheck() {
-  const [step, setStepRaw] = useState('intro'); // intro | business | team | swipe | result
-  const [dir, setDir] = useState('fwd'); // which way the next step slides in
-  const ORDER = ['intro', 'business', 'team', 'swipe', 'result'];
-  const setStep = (to) => { setDir(ORDER.indexOf(to) < ORDER.indexOf(step) ? 'back' : 'fwd'); setStepRaw(to); };
-  // A new step slides in at the top of the panel, not wherever the last one was scrolled to.
+/** PAX peeking over the card: floats, blinks, and leans towards the pointer. */
+function Pax() {
+  const ref = useRef(null);
   useEffect(() => {
-    if (step === 'intro' || step === 'result') return;
-    const el = document.querySelector('.lg-head');
-    const top = el ? el.getBoundingClientRect().top : 0;
-    if (top < 0) window.scrollTo({ top: window.scrollY + top - 110, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [step]);
-  const [i, setI] = useState(0);
-  const [profile, setProfile] = useState({ business: null, team: null });
-  const [answers, setAnswers] = useState({});
-  const QS = useMemo(() => questionsFor(profile.business), [profile.business]);
-  const result = useMemo(() => (step === 'result' ? scoreCheck(answers, profile.business) : null), [step, answers, profile.business]);
-  const shown = useTween(result?.score || 0, !!result);
-  const biz = BUSINESS_TYPES[profile.business] || BUSINESS_TYPES.other;
-  const total = QS.length;
-  const answer = (a) => {
-    setAnswers((v) => ({ ...v, [QS[i].id]: a }));
-    if (i + 1 >= total) { setStep('result'); window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); } else setI(i + 1);
-  };
-  const press = (a) => document.getElementById('lg-active-card')?.dispatchEvent(new Event(`lg:${a}`));
-  const toPlan = () => {
-    try { sessionStorage.setItem(CHECK_KEY, JSON.stringify({ answers, services: result.services, ...profile })); } catch { /* private mode */ }
-    navigate('/start-project');
-  };
-
-  if (step === 'intro') {
-    return (
-      <Shell kicker="Free · 2 minutes" title="Business Check" lede="A quick health check of your brand, website, content, marketing and automation. You get a score, a diagnosis from PAX, your top three fixes and a simple 4-week plan.">
-        <div className="lg-panel lg-intro">
-          <div className="lg-hello">
-            <p className="lg-bubble"><b>Hi, I’m PAX.</b> Answer 12 quick swipes about your business and I’ll show you what’s holding it back, and how to fix it.</p>
-            <img className="lg-hello-pax" src={paxWave} alt="PAX, the Paralox mascot, waving hello" width="572" height="1051" />
-          </div>
-          <ul className="lg-areas">{Object.entries(CHECK_AREAS).map(([k, a]) => <li key={k}><i style={{ background: AREA_STYLE[k].c }} />{a}</li>)}</ul>
-          <button type="button" className="btn btn-primary" onClick={() => setStep('business')}>Start the check <span className="arr">→</span></button>
-          <small className="lg-note">12 quick taps. No sign-up needed to see your results.</small>
-        </div>
-      </Shell>
-    );
-  }
-
-  if (step === 'business' || step === 'team') {
-    const isBiz = step === 'business';
-    return (
-      <Shell kicker="Business Check · about you" title={isBiz ? 'What kind of business?' : 'How big is the team?'}>
-        <div className="lg-panel lg-wizard">
-          <div className="lg-progress" aria-hidden="true"><span style={{ width: isBiz ? '3%' : '8%' }} /></div>
-          <div key={step} className={`lg-step slide ${dir}`}>
-            {isBiz ? (
-              <>
-                <Guide>Pick the one closest to you. I’ll word the questions for your kind of business.</Guide>
-                <div className="lg-biz">
-                  {Object.entries(BUSINESS_TYPES).map(([k, b], n) => {
-                    const art = b.img || BIZ_ART[k];
-                    return (
-                      <button key={k} type="button" className={`lg-biz-card${profile.business === k ? ' on' : ''}${art ? ' has-img' : ''}`} style={{ '--c': BIZ_TINT[k], '--n': n }} aria-pressed={profile.business === k}
-                        onClick={() => { buzz(); if (profile.business !== k) setAnswers({}); setProfile((p) => ({ ...p, business: k })); setStep('team'); }}>
-                        <span className="lg-biz-art" aria-hidden="true">
-                          {art ? <img src={art} alt="" loading="lazy" className={art === paxWave ? 'pax' : undefined} /> : <span className="lg-biz-ic"><Ico n={b.icon} size={34} /></span>}
-                        </span>
-                        <span className="lg-biz-name">{b.label}</span>
-                        <span className="lg-biz-tick" aria-hidden="true"><Ico n="check" size={14} /></span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            ) : (
-              <>
-                <Guide>Got it. Last one: this helps me size the plan to your team.</Guide>
-                <div className="lg-choices two">
-                  {Object.entries(TEAM_SIZES).map(([k, l]) => <Choice key={k} on={profile.team === k} onClick={() => { buzz(); setProfile((p) => ({ ...p, team: k })); setI(0); setStep('swipe'); }}>{l}</Choice>)}
-                </div>
-              </>
-            )}
-            <div className="lg-nav"><button type="button" className="lg-text-btn" onClick={() => setStep(isBiz ? 'intro' : 'business')}><Ico n="back" size={16} /> Back</button></div>
-          </div>
-        </div>
-      </Shell>
-    );
-  }
-
-  if (step === 'swipe') {
-    const q = QS[i], peek = QS[i + 1];
-    return (
-      <Shell kicker={`Business Check · your ${biz.noun}`} title="Is this true for you?">
-        <div className="lg-deck-wrap">
-          <div className="lg-dots" aria-hidden="true">{QS.map((x, n) => <i key={x.id} className={n < i ? `done ${answers[x.id]}` : n === i ? 'now' : ''} style={{ '--c': AREA_STYLE[x.area].c }} />)}</div>
-          <div className="lg-deck">
-            {peek && <div className="lg-card peek" aria-hidden="true" style={{ '--c': AREA_STYLE[peek.area].c }}><span className="lg-card-area"><i style={{ background: AREA_STYLE[peek.area].c }} />{CHECK_AREAS[peek.area]}</span><p className="lg-card-q">{peek.q}</p></div>}
-            <SwipeCard key={q.id} q={q} text={q.q} n={i + 1} total={total} onAnswer={answer} />
-          </div>
-          <div className="lg-swipe-btns">
-            <button type="button" className="lg-round no" onClick={() => press('no')} aria-label="Not true"><Ico n="x" size={26} /></button>
-            <button type="button" className="lg-round unsure" onClick={() => press('unsure')} aria-label="Not sure"><Ico n="q" size={22} /></button>
-            <button type="button" className="lg-round yes" onClick={() => press('yes')} aria-label="True"><Ico n="check" size={26} /></button>
-          </div>
-          <div className="lg-swipe-labels" aria-hidden="true"><span>Not true</span><span>Not sure</span><span>True</span></div>
-          <button type="button" className="lg-text-btn" onClick={() => (i > 0 ? setI(i - 1) : setStep('team'))}><Ico n="back" size={16} /> Previous</button>
-        </div>
-      </Shell>
-    );
-  }
-
-  const strong = [...result.areas].sort((a, b) => b.score - a.score)[0];
-  const top = result.fixes.slice(0, 3);
-  const plan = [...top.map((q) => ({ title: q.label, text: q.tip, area: q.area })),
-    result.fixes[3] ? { title: result.fixes[3].label, text: result.fixes[3].tip, area: result.fixes[3].area } : { title: 'Check your progress', text: 'Take this check again and compare your new score.', area: strong.key }].slice(0, 4);
-  const said = top.length
-    ? `Your ${biz.noun} is strongest in ${strong.label.toLowerCase()}. The biggest opportunity right now: ${top[0].label.toLowerCase()}. ${top[0].why} Here are your top fixes, with something free you can do this week for each.`
-    : `Your ${biz.noun} ticks every box on this check. The next step is scaling what already works: more reach, more automation and better numbers.`;
-  const share = `My Paralox Business Check: ${result.score}/100 (${result.status.label}). Top fixes: ${top.map((q) => q.label).join(', ') || 'none'}. I'd like to talk about it.`;
-
+    if (prefersReducedMotion() || !window.matchMedia?.('(pointer:fine)').matches) return undefined;
+    let raf = 0;
+    const move = (e) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const el = ref.current; if (!el) return;
+        const r = el.getBoundingClientRect();
+        const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2)));
+        const y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2)));
+        el.style.setProperty('--lx', x.toFixed(3)); el.style.setProperty('--ly', y.toFixed(3));
+      });
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => { window.removeEventListener('pointermove', move); cancelAnimationFrame(raf); };
+  }, []);
   return (
-    <Shell kicker={`Your Business Check · ${biz.label}`} title={result.status.label} lede={result.status.text}>
-      <div className="lg-result">
-        <div className="lg-panel lg-score">
-          <ScoreRing score={result.score} shown={shown} />
-          <Radar areas={result.areas} run />
+    <div className="bc-pax" ref={ref} aria-hidden="true">
+      <div className="bc-pax-body">
+        <img src={paxPeek} alt="" width="900" height="601" />
+        <i className="bc-lid l" /><i className="bc-lid r" />
+      </div>
+    </div>
+  );
+}
+
+const SPARKS = [[8, 30, 1], [92, 6, .7], [97, 40, 1.2], [4, 70, .6], [86, 74, .8], [18, 2, .5]];
+
+function Dial({ score, run }) {
+  const v = useTween(score, run);
+  const r = 46, c = 2 * Math.PI * r;
+  return (
+    <div className="bc-dial">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <defs><linearGradient id="bcDial" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#DFC4FF" /><stop offset=".55" stopColor="#9759FF" /><stop offset="1" stopColor="#B482FF" /></linearGradient></defs>
+        <circle cx="60" cy="60" r={r} className="track" />
+        <circle cx="60" cy="60" r={r - 9} className="ticks" />
+        <circle cx="60" cy="60" r={r} className="bar" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} />
+      </svg>
+      <b>{Math.round(v)}</b><small>out of 100</small>
+    </div>
+  );
+}
+
+function Bar({ a, run, n }) {
+  const v = useTween(a.score, run, 1200 + n * 120);
+  const st = AREA_STYLE[a.key];
+  return (
+    <li style={{ '--c': st.c, '--w': `${run ? a.score : 0}%`, '--n': n }}>
+      <span className="bc-bar-ic"><Ico n={st.icon} size={17} /></span>
+      <span className="bc-bar-name">{st.label}</span>
+      <b>{Math.round(v)}</b>
+      <i className="bc-bar"><span /></i>
+    </li>
+  );
+}
+
+/** PAX holding the health score card. */
+function ScoreCard({ result, sample, onInfo }) {
+  const ref = useRef(null);
+  const [run, setRun] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setRun(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setRun(true); io.disconnect(); } }, { threshold: 0.3 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [result]);
+  return (
+    <div className="bc-report" ref={ref}>
+      <div className="bc-sparks" aria-hidden="true">{SPARKS.map(([x, y, s], n) => <i key={n} style={{ left: `${x}%`, top: `${y}%`, '--s': s, '--n': n }} />)}</div>
+      <Pax />
+      <div className="bc-card">
+        <div className="bc-card-head">
+          <h2>Business health score</h2>
+          {sample ? <span className="bc-chip">Sample report</span>
+            : <button type="button" className="bc-icon-btn" onClick={onInfo} aria-label="How the score works"><Ico n="info" size={20} /></button>}
         </div>
-        <div className="lg-panel lg-pax">
-          <img src="/brand/pax-button.webp" alt="" width="56" height="56" />
-          <div>
-            <span className="mono">PAX · your diagnosis</span>
-            <p><Typed text={said} /></p>
-          </div>
+        <div className="bc-card-body">
+          <Dial score={result.score} run={run} />
+          <ul className="bc-bars">{result.areas.map((a, n) => <Bar key={a.key} a={a} run={run} n={n} />)}</ul>
         </div>
+      </div>
+    </div>
+  );
+}
 
-        {result.strengths.length > 0 && (
-          <div className="lg-panel lg-wide">
-            <h2 className="lg-h2">What you’re doing well</h2>
-            <div className="lg-recs">{result.strengths.map((q) => <span key={q.id} className="lg-strength" style={{ '--c': AREA_STYLE[q.area].c }}><Ico n="check" size={16} />{q.label}</span>)}</div>
+function Modal({ title, onClose, children }) {
+  const box = useRef(null);
+  useEffect(() => {
+    const key = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', key);
+    box.current?.querySelector('.bc-close')?.focus();
+    const o = document.body.style.overflow; document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', key); document.body.style.overflow = o; };
+  }, [onClose]);
+  return (
+    <div className="bc-modal" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="bc-modal-box" role="dialog" aria-modal="true" aria-label={title} ref={box}>
+        <h2>{title}</h2>
+        <button type="button" className="bc-close" onClick={onClose} aria-label="Close"><Ico n="x" size={20} /></button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Accordion({ items, first = 0, render }) {
+  const [open, setOpen] = useState(first);
+  return (
+    <div className="bc-acc">
+      {items.map((it, n) => {
+        const on = open === n;
+        return (
+          <div key={it.key} className={`bc-acc-item${on ? ' on' : ''}`} style={it.c ? { '--c': it.c } : undefined}>
+            <button type="button" className="bc-acc-head" aria-expanded={on} onClick={() => setOpen(on ? -1 : n)}>
+              {it.icon && <span className="bc-acc-ic"><Ico n={it.icon} size={20} /></span>}
+              <span>{it.title}</span>
+              <i className="bc-pm" aria-hidden="true" />
+            </button>
+            <div className="bc-acc-body"><div>{render(it)}</div></div>
           </div>
-        )}
+        );
+      })}
+    </div>
+  );
+}
 
-        {top.length > 0 && (
-          <div className="lg-wide">
-            <h2 className="lg-h2 lg-h2-out">Your top {top.length === 1 ? 'fix' : `${top.length} fixes`}</h2>
-            <div className="lg-fixes">
-              {top.map((q, n) => (
-                <article key={q.id} className="lg-fix" style={{ '--c': AREA_STYLE[q.area].c, '--n': n }}>
-                  <span className="lg-fix-art" aria-hidden="true"><Ico n={AREA_STYLE[q.area].icon} size={90} /></span>
-                  <span className="lg-fix-top"><b>{n + 1}</b><span>{CHECK_AREAS[q.area]}</span><em className={answers[q.id]}>{answers[q.id] === 'no' ? 'Missing' : 'Unsure'}</em></span>
-                  <h3>{q.label}</h3>
-                  <p className="lg-fix-why">{q.why}</p>
-                  <div className="lg-fix-box free"><span className="mono">Free fix this week</span><p>{q.tip}</p></div>
-                  <div className="lg-fix-box"><span className="mono">How Paralox does it</span><p>{q.paralox}</p><span className="lg-fix-svc"><Ico n={SERVICES[q.fix].icon} size={15} />{SERVICES[q.fix].label}</span></div>
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
+const FAQS = [
+  { key: 'cover', title: 'What does the check cover?', a: 'Twelve questions across your brand, website and search, content, marketing, and AI and automation, worded for your kind of business.' },
+  { key: 'pax', title: 'Who is PAX?', a: 'PAX is the Paralox mascot. In this check PAX follows rules our team wrote to turn your answers into a score, three fixes and a plan.' },
+  { key: 'score', title: 'How is my score calculated?', a: 'Each answer scores 0, 40, 70 or 100. Each area is the average of its questions, with the gaps that cost a business most counting more. Your score is the average of the five areas.' },
+  { key: 'free', title: 'Can I see my results for free?', a: 'Yes. Your score, top three fixes and four-week plan appear straight away. No sign-up and no email.' },
+  { key: 'data', title: 'What happens to my answers?', a: 'They stay in this browser tab. We only receive them if you choose to send them to us with a project enquiry.' },
+];
 
-        <div className="lg-panel lg-wide">
-          <h2 className="lg-h2">Your 4-week plan</h2>
-          <ol className="lg-plan">
+const HOW = [
+  ['Tell us about your business', 'Pick your kind of business and team size. PAX words the questions for you.'],
+  ['Answer 12 questions', 'Choose the answer that best matches what you do today. One tap moves you on.'],
+  ['See your score and plan', 'Each area gets a score out of 100, with your top three fixes and a four-week plan.'],
+];
+
+function Results({ result, sample, biz, answers, onStart, onHome, onPlan, onRetake, onInfo, shareText }) {
+  const [tab, setTab] = useState('fixes');
+  const top = result.fixes.slice(0, 3);
+  const best = [...result.areas].sort((a, b) => b.score - a.score)[0];
+  const worst = [...result.areas].sort((a, b) => a.score - b.score)[0];
+  const take = top.length
+    ? `${AREA_STYLE[best.key].label} scored highest. Start with ${AREA_STYLE[worst.key].label}, your lowest-scoring area: ${top[0].why.charAt(0).toLowerCase()}${top[0].why.slice(1)}`
+    : 'Every answer is a top score. Re-check one area a month so it stays that way, and put your effort into growth.';
+  const plan = [
+    ...top.map((q) => ({ key: q.id, title: q.task || q.label, text: q.tip, area: q.area })),
+    { key: 'review', title: 'Review the results', text: 'Compare your numbers with week one. Take the check again and choose the next task for your team.', area: best.key },
+  ];
+  return (
+    <div className="bc-wrap bc-results">
+      <div className="bc-res-left">
+        <ScoreCard result={result} sample={sample} onInfo={onInfo} />
+        <div className="bc-take">
+          <span><Ico n="spark" size={18} /> PAX’s take</span>
+          <p><Typed text={take} /></p>
+        </div>
+      </div>
+      <div className="bc-res-right">
+        <span className="bc-kicker"><Ico n="pulse" size={22} /> {sample ? 'Sample report' : `Business check · ${biz.label}`}</span>
+        <h1 className="bc-h1 sm">{sample ? 'Sample' : 'Your'} <span className="grad">results.</span></h1>
+        <div className="bc-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'fixes'} className={tab === 'fixes' ? 'on' : ''} onClick={() => setTab('fixes')}>Top {top.length || 3} fixes</button>
+          <button type="button" role="tab" aria-selected={tab === 'plan'} className={tab === 'plan' ? 'on' : ''} onClick={() => setTab('plan')}>4-week plan</button>
+        </div>
+        <div className={`bc-tab${tab === 'fixes' ? ' on' : ''}`} role="tabpanel">
+          {top.length ? (
+            <Accordion items={top.map((q) => ({ key: q.id, title: q.task || q.label, icon: AREA_STYLE[q.area].icon, c: AREA_STYLE[q.area].c, q }))} render={({ q }) => (
+              <>
+                <p>{q.why}</p>
+                <p><b>First step</b>{q.tip}</p>
+                <p><b>Check progress</b>{q.check}</p>
+                {!sample && answers && <p className="bc-you">You answered: {CHECK_CHOICES[answers[q.id]] || answers[q.id]}</p>}
+                <p className="bc-pro"><b>How Paralox can do it</b>{q.paralox} <span className="bc-svc"><Ico n={SERVICES[q.fix].icon} size={14} />{SERVICES[q.fix].label}</span></p>
+              </>
+            )} />
+          ) : <p className="bc-empty">No gaps to fix. Every answer was a top score.</p>}
+        </div>
+        <div className={`bc-tab${tab === 'plan' ? ' on' : ''}`} role="tabpanel">
+          <ol className="bc-plan">
             {plan.map((w, n) => (
-              <li key={w.title} style={{ '--c': AREA_STYLE[w.area].c }}>
-                <span className="lg-plan-wk mono">Week {n + 1}</span>
-                <b>{w.title}</b>
-                <p>{w.text}</p>
+              <li key={w.key} style={{ '--c': AREA_STYLE[w.area].c, '--n': n }}>
+                <span>Week {n + 1}</span>
+                <div><b>{w.title}</b><p>{w.text}</p></div>
               </li>
             ))}
           </ol>
         </div>
-
-        <div className="lg-panel lg-wide lg-final">
-          <div>
-            <h2 className="lg-h2">Want us to fix these for you?</h2>
-            <p className="lg-muted">Tell us your goals and budget in a few taps, and we’ll come back within one working day with a plan and prices for your {biz.noun}.</p>
-          </div>
-          <div className="lg-final-btns">
-            <button type="button" className="btn btn-primary" onClick={toPlan}>Get my free plan <span className="arr">→</span></button>
-            <a className="lg-text-btn" href={`${CONTACT.whatsapp}?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener">Discuss my results on WhatsApp ↗</a>
-            <button type="button" className="lg-text-btn" onClick={() => { setAnswers({}); setI(0); setStep('swipe'); }}>Take the check again</button>
-          </div>
+        <div className="bc-actions">
+          {sample ? (
+            <>
+              <button type="button" className="bc-cta" onClick={onStart}><Ico n="spark" size={20} /> Start my free check</button>
+              <button type="button" className="bc-link" onClick={onHome}>Back to overview</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="bc-cta" onClick={onPlan}><Ico n="chat" size={20} /> Talk to Paralox</button>
+              <button type="button" className="bc-link" onClick={() => window.print()}><Ico n="print" size={18} /> Print report</button>
+              <button type="button" className="bc-link" onClick={onRetake}>Retake</button>
+            </>
+          )}
         </div>
       </div>
-    </Shell>
+      {!sample && (
+        <div className="bc-next">
+          <div>
+            <span className="bc-kicker"><Ico n="spark" size={18} /> Next step</span>
+            <h2>Want us to fix these for you?</h2>
+            <p>Tell us your goals and budget in a few taps. We’ll come back within one working day with a plan and prices for your {biz.noun}, starting with these fixes.</p>
+          </div>
+          <div className="bc-next-btns">
+            <button type="button" className="bc-cta" onClick={onPlan}>Start my project <span aria-hidden="true">→</span></button>
+            <a className="bc-link" href={`${CONTACT.whatsapp}?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener">Discuss my results on WhatsApp ↗</a>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function BusinessCheck() {
+  const [view, setViewRaw] = useState('home'); // home | business | team | q | result | sample
+  const [dir, setDir] = useState('fwd');
+  const [modal, setModal] = useState(null); // how | faq | score
+  const [i, setI] = useState(0);
+  const [profile, setProfile] = useState({ business: null, team: null });
+  const [answers, setAnswers] = useState({});
+  const [picked, setPicked] = useState(null); // the answer being confirmed (260 ms)
+  const timer = useRef(null);
+  const QS = useMemo(() => questionsFor(profile.business), [profile.business]);
+  const total = QS.length;
+  const done = QS.filter((q) => answers[q.id]).length;
+  const result = useMemo(() => (view === 'result' ? scoreCheck(answers, profile.business) : null), [view, answers, profile.business]);
+  const biz = BUSINESS_TYPES[profile.business] || BUSINESS_TYPES.other;
+  const ORDER = ['home', 'sample', 'business', 'team', 'q', 'result'];
+
+  const setView = (to) => {
+    setDir(ORDER.indexOf(to) < ORDER.indexOf(view) ? 'back' : 'fwd');
+    setViewRaw(to);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  // Keep the answers in this tab, so "Exit check" can be resumed. A new tab starts fresh.
+  useEffect(() => {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(PROGRESS_KEY) || 'null');
+      if (s?.profile) { setProfile(s.profile); setAnswers(s.answers || {}); }
+    } catch { /* private mode */ }
+  }, []);
+  useEffect(() => {
+    try { sessionStorage.setItem(PROGRESS_KEY, JSON.stringify({ profile, answers })); } catch { /* private mode */ }
+  }, [profile, answers]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const start = () => {
+    if (!profile.business) return setView('business');
+    if (!profile.team) return setView('team');
+    const next = QS.findIndex((q) => !answers[q.id]);
+    if (next === -1) return setView('result');
+    setI(next); setView('q');
+  };
+  const choose = (value, then) => {
+    if (picked) return;
+    buzz();
+    setPicked(value);
+    timer.current = setTimeout(() => { setPicked(null); then(); }, prefersReducedMotion() ? 60 : 260);
+  };
+  const answer = (k) => choose(k, () => {
+    setAnswers((v) => ({ ...v, [QS[i].id]: k }));
+    if (i + 1 >= total) setView('result'); else { setDir('fwd'); setI(i + 1); }
+  });
+  const prev = () => {
+    if (i > 0) { setDir('back'); setI(i - 1); } else setView('team');
+  };
+  const retake = () => { setAnswers({}); setI(0); setView('q'); };
+  const toPlan = () => {
+    try { sessionStorage.setItem(CHECK_KEY, JSON.stringify({ answers, services: result?.services || [], ...profile })); } catch { /* private mode */ }
+    navigate('/start-project');
+  };
+
+  // A-D (or 1-4) answer the question on screen.
+  useEffect(() => {
+    if (view !== 'q' && view !== 'team') return undefined;
+    const key = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || modal) return;
+      const n = 'abcd'.indexOf(e.key.toLowerCase()) >= 0 ? 'abcd'.indexOf(e.key.toLowerCase()) : '1234'.indexOf(e.key);
+      if (n < 0) return;
+      if (view === 'q') answer(LETTERS[n]);
+      else { const k = Object.keys(TEAM_SIZES)[n]; if (k) pickTeam(k); }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+
+  const pickBiz = (k) => choose(k, () => {
+    if (profile.business !== k) setAnswers({});
+    setProfile((p) => ({ ...p, business: k }));
+    setView('team');
+  });
+  const pickTeam = (k) => choose(k, () => {
+    setProfile((p) => ({ ...p, team: k }));
+    const next = QS.findIndex((q) => !answers[q.id]);
+    setI(next === -1 ? 0 : next); setView('q');
+  });
+
+  const modals = (
+    <>
+      {modal === 'how' && (
+        <Modal title="How it works" onClose={() => setModal(null)}>
+          <ol className="bc-how">{HOW.map(([t, d]) => <li key={t}><b>{t}</b><p>{d}</p></li>)}</ol>
+          <div className="bc-actions">
+            <button type="button" className="bc-cta" onClick={() => { setModal(null); start(); }}><Ico n="spark" size={20} /> Start my free check</button>
+            <button type="button" className="bc-link" onClick={() => { setModal(null); setView('sample'); }}>View sample report</button>
+          </div>
+        </Modal>
+      )}
+      {(modal === 'faq' || modal === 'score') && (
+        <Modal title="FAQs" onClose={() => setModal(null)}>
+          <Accordion items={FAQS} first={modal === 'score' ? 2 : 0} render={(f) => <p>{f.a}</p>} />
+        </Modal>
+      )}
+    </>
+  );
+
+  let body;
+  if (view === 'home') {
+    const resume = profile.business && done > 0 && done < total;
+    body = (
+      <div className="bc-wrap bc-hero">
+        <div className="bc-intro">
+          <span className="bc-kicker"><Ico n="pulse" size={24} /> Business check</span>
+          <h1 className="bc-h1">How healthy is <span className="grad">your business?</span></h1>
+          <p className="bc-lede">Answer 12 quick questions. PAX will give you a score, your top three fixes and a four-week action plan, made for your kind of business.</p>
+          <div className="bc-actions">
+            <button type="button" className="bc-cta" onClick={start}><Ico n="spark" size={22} /> {resume ? `Continue my check (${done}/${total})` : 'Start my free check'}</button>
+            <button type="button" className="bc-link" onClick={() => setView('sample')}><Ico n="doc" size={20} /> View sample report</button>
+          </div>
+          <div className="bc-meta"><span><Ico n="clock" size={17} /> 2 minutes</span><i /><span><Ico n="shield" size={17} /> No sign-up required</span></div>
+          <div className="bc-help"><button type="button" onClick={() => setModal('how')}>How it works</button><button type="button" onClick={() => setModal('faq')}>FAQs</button></div>
+        </div>
+        <ScoreCard result={SAMPLE.result} sample />
+      </div>
+    );
+  } else if (view === 'sample') {
+    body = <Results result={SAMPLE.result} sample biz={BUSINESS_TYPES[SAMPLE_TYPE]} onStart={start} onHome={() => setView('home')} />;
+  } else if (view === 'result') {
+    const top = result.fixes.slice(0, 3);
+    const share = `My Paralox Business Check: ${result.score}/100. Top fixes: ${top.map((q) => q.task || q.label).join(', ') || 'none'}. I'd like to talk about it.`;
+    body = <Results result={result} biz={biz} answers={answers} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
+  } else if (view === 'business') {
+    body = (
+      <div className="bc-wrap bc-quiz wide">
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>1</b> of 2</span></div>
+        <div className="bc-segs two" aria-hidden="true"><i className="now" /><i /></div>
+        <h2 className="bc-q">What kind of business do you run?</h2>
+        <p className="bc-q-sub">PAX words the questions for your kind of business.</p>
+        <div className="bc-biz">
+          {Object.entries(BUSINESS_TYPES).map(([k, b], n) => {
+            const on = picked === k || (!picked && profile.business === k);
+            return (
+              <button key={k} type="button" className={`bc-biz-card${on ? ' on' : ''}`} style={{ '--c': BIZ_TINT[k], '--n': n }} aria-pressed={on} onClick={() => pickBiz(k)}>
+                <span className="bc-biz-art" aria-hidden="true">{b.img ? <img src={b.img} alt="" loading="lazy" /> : <span className="bc-biz-ic"><Ico n={b.icon} size={30} /></span>}</span>
+                <span className="bc-biz-name">{b.label}</span>
+                <span className="bc-radio" aria-hidden="true"><Ico n="check" size={13} /></span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="bc-q-nav"><button type="button" onClick={() => setView('home')}>Back to overview</button></div>
+      </div>
+    );
+  } else if (view === 'team') {
+    body = (
+      <div className="bc-wrap bc-quiz">
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>2</b> of 2</span></div>
+        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="now" /></div>
+        <h2 className="bc-q">How big is your team?</h2>
+        <div className="bc-answers">
+          {Object.entries(TEAM_SIZES).map(([k, l], n) => {
+            const on = picked === k || (!picked && profile.team === k);
+            return (
+              <button key={k} type="button" className={`bc-ans${on ? ' on' : ''}`} style={{ '--n': n }} aria-pressed={on} onClick={() => pickTeam(k)}>
+                <span className="bc-letter">{LETTERS[n].toUpperCase()}</span><span>{l}</span><span className="bc-radio" aria-hidden="true"><Ico n="check" size={13} /></span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="bc-q-nav"><button type="button" onClick={() => setView('business')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
+      </div>
+    );
+  } else {
+    const q = QS[i];
+    const st = AREA_STYLE[q.area];
+    body = (
+      <div className="bc-wrap bc-quiz">
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': st.c }}><Ico n={st.icon} size={20} /> {st.label}</span><span className="bc-count">Question <b>{i + 1}</b> of {total}</span></div>
+        <div className="bc-segs" aria-hidden="true">{QS.map((x, n) => <i key={x.id} className={n === i ? 'now' : answers[x.id] ? 'done' : ''} />)}</div>
+        <div key={q.id} className={`bc-q-step ${dir}`}>
+          <h2 className="bc-q">{q.q}</h2>
+          <p className="bc-q-sub">How true is this for your {biz.noun} today?</p>
+          <div className="bc-answers" role="radiogroup" aria-label={q.q}>
+            {LETTERS.map((k, n) => {
+              const on = picked === k || (!picked && answers[q.id] === k);
+              return (
+                <button key={k} type="button" role="radio" aria-checked={on} className={`bc-ans${on ? ' on' : ''}`} style={{ '--n': n }} onClick={() => answer(k)}>
+                  <span className="bc-letter">{k.toUpperCase()}</span><span>{(q.choices || CHECK_CHOICES)[k]}</span><span className="bc-radio" aria-hidden="true"><Ico n="check" size={13} /></span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="bc-q-nav"><button type="button" onClick={prev}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
+      </div>
+    );
+  }
+
+  return (
+    <section className="bc" aria-label="Business Check">
+      <div className="bc-bg" aria-hidden="true">
+        <div className="bc-glow" />
+        <svg className="bc-waves" viewBox="0 0 1440 400" preserveAspectRatio="none">
+          {[0, 1, 2, 3, 4].map((n) => <path key={n} d={`M0 ${250 + n * 18} C 300 ${120 + n * 30}, 520 ${380 - n * 10}, 820 ${240 + n * 12} S 1260 ${110 + n * 22}, 1440 ${200 + n * 16}`} style={{ '--n': n }} />)}
+        </svg>
+      </div>
+      <div key={view} className={`bc-view ${dir}`}>{body}</div>
+      {modals}
+    </section>
   );
 }
 

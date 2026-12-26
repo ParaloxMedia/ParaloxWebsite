@@ -109,7 +109,7 @@ export function describeAnswers(answers) {
   if (answers.check) {
     const r = scoreCheck(answers.check, answers.business);
     lines.push(`Business Check: ${r.score}/100 (${r.status.label}). ${r.areas.map((x) => `${x.label} ${x.score}`).join(', ')}`);
-    if (r.fixes.length) lines.push(`To fix first: ${r.fixes.slice(0, 3).map((q) => q.label).join(", ")}`);
+    if (r.fixes.length) lines.push(`To fix first: ${r.fixes.slice(0, 3).map((q) => q.task || q.label).join(", ")}`);
   }
   return lines.join('\n');
 }
