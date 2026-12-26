@@ -20,6 +20,7 @@ import Project from './pages/Project';
 import RateCard from './pages/RateCard';
 import Pay from './pages/Pay';
 import PayInvoice from './pages/PayInvoice';
+import QuoteView from './pages/QuoteView';
 import Works from './pages/Works';
 import Careers from './pages/Careers';
 import AiAgency from './pages/AiAgency';
@@ -48,6 +49,8 @@ function resolve(hash) {
   if (/^rate-card\/[A-Za-z0-9_-]+$/.test(hash)) return { view: 'ratecard', nav: '', token: hash.slice('rate-card/'.length) };
   // A client's invoices and payments: /pay/<token>, made in Paralox Hub → Invoices.
   if (/^pay\/[A-Za-z0-9]{20,64}$/.test(hash)) return { view: 'pay', nav: '', token: hash.slice('pay/'.length) };
+  // A shared quotation: /quote/<token>, made in Paralox Hub → Quotations.
+  if (/^quote\/[A-Za-z0-9]{20,64}$/.test(hash)) return { view: 'quote', nav: '', token: hash.slice('quote/'.length) };
   const payInv = hash.match(/^pay\/([A-Za-z0-9]{20,64})\/invoice\/(INV[A-Z0-9]{6,20})$/);
   if (payInv) return { view: 'payinvoice', nav: '', token: payInv[1], invoiceId: payInv[2] };
   // An open role: /careers/<id>.
@@ -168,6 +171,7 @@ export default function App() {
   const canonicalPath = r.view === 'ratecard' ? `/rate-card/${r.token}`
     : r.view === 'pay' ? `/pay/${r.token}`
     : r.view === 'payinvoice' ? `/pay/${r.token}/invoice/${r.invoiceId}`
+    : r.view === 'quote' ? `/quote/${r.token}`
     : r.view === 'article' ? pathFor(r.post.id, true)
     : r.view === 'project' ? `/work/${r.project.id}`
     : r.view === 'job' ? `/careers/${r.job.id}`
@@ -261,6 +265,7 @@ export default function App() {
 
   // A printable invoice: just the sheet and its toolbar, no site menu or footer.
   if (r.view === 'payinvoice') return <PayInvoice token={r.token} invoiceId={r.invoiceId} />;
+  if (r.view === 'quote') return <QuoteView token={r.token} />;
 
   return (
     <>

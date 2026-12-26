@@ -1,0 +1,54 @@
+{
+  "_fixture": "SYNTHETIC TEST DATA. Not Paralox Media's real prices. Same shape as private/rate-card/card.json.",
+  "edition": "TEST",
+  "title": "Fixture Rate Card",
+  "tagline": "Synthetic prices for tests only",
+  "intro": "Synthetic.",
+  "legend": [{ "label": "Fixed", "price": { "lkr": 1000 } }],
+  "terms": ["Synthetic terms."],
+  "pillars": [
+    {
+      "key": "engineering", "name": "Engineering", "summary": "Sites and apps",
+      "sheets": [
+        {
+          "title": "Websites", "label": "Web", "intro": "Synthetic.",
+          "blocks": [
+            { "type": "feature", "label": "Most asked", "title": "Company website", "text": "Up to 6 pages", "price": { "lkr": 111000, "to": 222000 } },
+            { "type": "cards", "title": "Add-ons", "items": [
+              { "name": "Landing page", "text": "One page", "price": { "lkr": 33300 } },
+              { "name": "Online store", "text": "Shop", "price": { "lkr": 250000, "plus": true } },
+              { "name": "Custom web app", "text": "Bespoke", "price": { "quote": true } }
+            ] }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "media", "name": "Media", "summary": "Design and content",
+      "sheets": [
+        {
+          "title": "Brand and social", "label": "Design", "intro": "Synthetic.",
+          "blocks": [
+            { "type": "lists", "title": "Design", "groups": [
+              { "title": "Branding", "rows": [
+                { "name": "Logo design", "note": "3 concepts", "price": { "lkr": 44400 } },
+                { "name": "Brand guidelines", "price": { "lkr": 55500, "to": 66600 } }
+              ] },
+              { "title": "Social", "rows": [
+                { "name": "Social media post design", "price": { "lkr": 7700, "unit": "per post" } }
+              ] }
+            ] },
+            { "type": "matrix", "title": "Video", "corner": "Length", "cols": ["Basic", "Pro"], "rows": [
+              { "name": "Reel edit", "cells": [{ "lkr": 9900, "unit": "per reel" }, { "lkr": 19800, "unit": "per reel" }] }
+            ] },
+            { "type": "tiers", "items": [
+              { "name": "Social media management", "label": "Monthly", "price": { "lkr": 88800, "unit": "per month" }, "features": ["Synthetic"] },
+              { "name": "Photography day", "label": "Shoot", "price": { "text": "Priced per brief" }, "features": ["Synthetic"] }
+            ] },
+            { "type": "note", "text": "Synthetic note." }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -76,3 +76,5 @@
 .iv-sheet .iv-client-logo{display:block;max-width:150px;max-height:56px;object-fit:contain;margin:8px 0 6px}
 .iv-sheet .iv-bill p.iv-brand-line{margin-top:8px;color:#222;font-weight:600}
 .iv-sheet .iv-bill p.iv-brand-line span{display:inline;color:#555;font-weight:400}
+.iv-sheet .iv-q-open{margin:6px 0 0;text-align:right;font-size:11px;color:#666}
+.iv-bar .iv-bar-note{color:#f0c674;font-size:13px;margin-right:8px}

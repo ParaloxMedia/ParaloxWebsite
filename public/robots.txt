@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /sealed/
 Disallow: /pay/
+Disallow: /quote/
 
 # OpenAI (https://developers.openai.com/api/docs/bots). Each bot that matches a
 # named group ignores the * group, so every group repeats the private path.
@@ -15,6 +16,7 @@ User-agent: OAI-AdsBot
 Allow: /
 Disallow: /sealed/
 Disallow: /pay/
+Disallow: /quote/
 
 # Anthropic (https://support.claude.com/en/articles/8896518). ClaudeBot: model training.
 # Claude-User: pages Claude fetches for a user's question. Claude-SearchBot: Claude's search index.
@@ -24,6 +26,7 @@ User-agent: Claude-SearchBot
 Allow: /
 Disallow: /sealed/
 Disallow: /pay/
+Disallow: /quote/
 
 # Google-Extended: lets Gemini use the site in its answers. PerplexityBot: Perplexity answers.
 # Applebot-Extended: Apple Intelligence. Bingbot (the * group) also feeds ChatGPT search and Copilot.
@@ -34,5 +37,6 @@ User-agent: Applebot-Extended
 Allow: /
 Disallow: /sealed/
 Disallow: /pay/
+Disallow: /quote/
 
 Sitemap: https://paraloxmedia.com/sitemap.xml

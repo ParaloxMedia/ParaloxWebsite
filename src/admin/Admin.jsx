@@ -10,6 +10,7 @@ import { SERVICES as LEAD_SERVICES } from '../data/leadgen';
 import { Billing, BillingSettings, ClientDetail, ClientNew, useBilling } from './Billing';
 import Access from './Access';
 import { Expenses, ProfitLoss, useExpenses } from './Expenses';
+import { QuoteDetail, QuoteNew, QuotePrint, Quotations, useQuotations } from './Quotations';
 import './admin.css';
 
 /* ---------- Routing inside /admin ---------- */
@@ -64,6 +65,7 @@ const NAV = [
   ] },
   { title: 'Finance', items: [
     { view: 'invoices', label: 'Invoices', icon: 'file', badge: 'checking', need: 'billing' },
+    { view: 'quotations', label: 'Quotations', icon: 'pen', need: 'billing' },
     { view: 'expenses', label: 'Expenses', icon: 'receipt' },
     { view: 'profit-loss', label: 'Profit & loss', icon: 'trend', need: 'billing' },
     { view: 'billing-settings', label: 'Payment settings', icon: 'settings', need: 'billing' },
@@ -619,7 +621,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
 
 /* ---------- App ---------- */
 
-const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', invoices: 'Invoices', 'billing-settings': 'Payment settings', expenses: 'Expenses', 'profit-loss': 'Profit & loss', access: 'Team access', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
+const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', invoices: 'Invoices', quotations: 'Quotations', 'billing-settings': 'Payment settings', expenses: 'Expenses', 'profit-loss': 'Profit & loss', access: 'Team access', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
 
 export default function Admin() {
   const route = useAdminRoute();
@@ -650,6 +652,7 @@ export default function Admin() {
   const can = { billing: !!me?.billing, owner: !!me?.owner };
   const billingData = useBilling(say, !loading && !offline && can.billing);
   const billing = { ...billingData, say };
+  const quotesData = useQuotations(say, !loading && !offline && can.billing && route.view === 'quotations');
   const expensesData = useExpenses(say, !loading && !offline && (route.view === 'expenses' || (route.view === 'profit-loss' && can.billing)));
 
   const loadPublish = useCallback(() => api('publish').then(setPublish).catch(() => {}), []);
@@ -801,9 +804,14 @@ export default function Admin() {
     : lead ? lead.name
     : view === 'leads' && route.id === 'new' ? 'New lead'
     : view === 'invoices' && route.id === 'new' ? 'New client'
+    : view === 'quotations' && route.id === 'new' ? 'New quotation'
+    : view === 'quotations' && route.id ? (quotesData.d?.quotations.find((x) => x.id === route.id)?.number || 'Quotation')
     : view === 'invoices' && route.id ? (() => { const c = billingData.d?.clients.find((x) => x.id === route.id); return c ? c.company || c.name : 'Client'; })()
     : route.id && COLLECTIONS[view] ? (route.id === 'new' ? `New ${COLLECTIONS[view].singular}` : (() => { const i = itemsOf(view, rows).find((x) => x.id === route.id); return i ? COLLECTIONS[view].title(i.status === 'new' && COLLECTIONS[view].full ? COLLECTIONS[view].full(i.id, i.value) : i.value, i.id) : route.id; })())
       : null;
+
+  // A quotation's print view: just the A4 sheet, no Hub layout (billing access only).
+  if (view === 'quotations' && route.id && route.id !== 'new' && !loading && can.billing && new URLSearchParams(window.location.search).has('print')) return <QuotePrint id={route.id} billing={billing} />;
 
   let page;
   if (loading) page = <div className="adm-loading"><span /><span /><span /></div>;
@@ -813,13 +821,16 @@ export default function Admin() {
     : route.id ? (lead ? <LeadDetail lead={lead} onSave={saveLead} onDelete={deleteLead} /> : <Empty icon="info" title="Lead not found" />)
     : <Leads leads={leads} onSave={saveLead} offline={readOnly} />;
   else if (view === 'lead-rules') page = <LeadRules rules={leadRules} services={LEAD_SERVICES} onSave={saveRules} offline={readOnly} />;
-  else if ((view === 'invoices' || view === 'billing-settings' || view === 'profit-loss') && !can.billing && !readOnly) page = <Empty icon="info" title="Billing is limited">You don’t have access to invoices. Ask a main admin to add you in Team access.</Empty>;
+  else if ((view === 'invoices' || view === 'quotations' || view === 'billing-settings' || view === 'profit-loss') && !can.billing && !readOnly) page = <Empty icon="info" title="Billing is limited">You don’t have access to invoices. Ask a main admin to add you in Team access.</Empty>;
   else if (view === 'expenses') page = <Expenses expenses={expensesData} me={me} offline={readOnly} />;
   else if (view === 'profit-loss') page = <ProfitLoss expenses={expensesData} billing={billingData} />;
   else if (view === 'access') page = <Access me={me} say={say} offline={readOnly} />;
   else if (view === 'invoices') page = route.id === 'new' ? <ClientNew billing={billing} offline={readOnly} />
     : route.id ? <ClientDetail billing={billing} id={route.id} offline={readOnly} />
     : <Billing billing={billing} offline={readOnly} />;
+  else if (view === 'quotations') page = route.id === 'new' ? <QuoteNew quotes={quotesData} billing={billing} offline={readOnly} />
+    : route.id ? <QuoteDetail quotes={quotesData} billing={billing} id={route.id} offline={readOnly} />
+    : <Quotations quotes={quotesData} offline={readOnly} />;
   else if (view === 'billing-settings') page = <BillingSettings billing={billing} offline={readOnly} />;
   else if (view === 'publish') page = <Publish publish={publish} onPublish={doPublish} publishing={publishing} me={me} refresh={loadPublish} />;
   else if (COLLECTIONS[view]) page = route.id ? <Editor key={`${view}/${route.id}`} kind={view} id={route.id} rows={rows} readOnly={readOnly} onSave={saveContent} onRemove={removeContent} /> : <ContentList kind={view} rows={rows} />;
