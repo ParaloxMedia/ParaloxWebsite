@@ -7,6 +7,7 @@ import { Icon } from './icons';
 import { Empty, Pill, csvCell, downloadCsv, fmtDate } from './ui';
 import { BILL_ACCEPT, canShow, isBillFile, isHeic, shrinkPhoto } from './billFiles';
 import { combinedLkr } from '../data/expenseTotals.js';
+import { profitLossReport, profitLossCsvRows } from '../data/profitLoss.js';
 
 export const CATEGORIES = {
   software: 'Software & subscriptions',
@@ -756,87 +757,68 @@ export function ProfitLoss({ expenses: ex, billing }) {
   const { d, err } = ex;
   const inv = billing.d?.invoices;
   const [year, setYear] = useState(today().slice(0, 4));
-  const [cur, setCur] = useState('LKR');
-  if ((err && !d) || (billing.err && !billing.d)) return <Empty icon="info" title="Profit & loss couldn’t load">{err || billing.err}</Empty>;
+  if ((err && !d) || (billing.err && !billing.d)) return <Empty icon="info" title="Profit & loss couldn't load">{err || billing.err}</Empty>;
   if (!d || !inv) return <div className="adm-loading"><span /><span /><span /></div>;
-  const income = inv.filter((i) => i.status === 'paid' && i.paidAt).map((i) => ({ ...i, date: i.paidAt.slice(0, 10) }));
-  const spend = d.expenses;
-  const years = [...new Set([today().slice(0, 4), ...income.map((i) => i.date.slice(0, 4)), ...spend.map((x) => x.date.slice(0, 4))])].sort().reverse();
-  const currencies = [...new Set(['LKR', ...income.map((i) => i.currency), ...spend.map((x) => x.currency)])];
-  const inYear = (list) => list.filter((x) => x.date.startsWith(year) && x.currency === cur);
-  const yi = inYear(income), ye = inYear(spend);
-  const rows = MONTHS.map((m, n) => {
-    const ym = `${year}-${String(n + 1).padStart(2, '0')}`;
-    const a = sum(yi.filter((i) => i.date.startsWith(ym)), cur), b = sum(ye.filter((x) => x.date.startsWith(ym)), cur);
-    return { ym, label: m, income: a, spend: b, net: a - b };
-  });
-  // From the first month with anything in it, up to this month (or the year's end for past years).
-  const firstAt = rows.findIndex((r) => r.income || r.spend);
-  const nowM = today().slice(0, 7);
-  const shownRows = rows.filter((r, n) => (firstAt === -1 ? r.ym === nowM : n >= firstAt) && (r.ym <= nowM || r.income || r.spend));
-  const tIn = sum(yi, cur), tEx = sum(ye, cur), tNet = tIn - tEx;
-  const margin = tIn ? Math.round((tNet / tIn) * 100) : null;
-  const byCat = Object.entries(ye.reduce((g, x) => { g[x.category] = (g[x.category] || 0) + x.amount; return g; }, {})).sort((a, b) => b[1] - a[1]);
-  const top = byCat[0]?.[1] || 1;
-  const nowYm = today().slice(0, 7);
-  const exportCsv = () => downloadCsv(`paralox-profit-loss-${year}-${cur}`, [
-    ['Month', `Income (${cur})`, `Expenses (${cur})`, `Profit (${cur})`].map(csvCell).join(','),
-    ...shownRows.map((r) => [monthName(r.ym), r.income.toFixed(2), r.spend.toFixed(2), r.net.toFixed(2)].map(csvCell).join(',')),
-    ['Total', tIn.toFixed(2), tEx.toFixed(2), tNet.toFixed(2)].map(csvCell).join(','),
-  ]);
-  const signed = (v) => (v < 0 ? `− ${money(cur, -v)}` : money(cur, v));
-  const num = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const sNum = (v) => (v < 0 ? `−${num(-v)}` : num(v));
+  const report = profitLossReport(inv, d.expenses, year, d.usdToLkr, today());
+  const { income, expenses, net } = report.totals;
+  const hasUsd = income.usd !== 0 || expenses.usd !== 0;
+  const rate = income.rate;
+  const reasons = [income.reason, expenses.reason].filter(Boolean);
+  const source = s => `${money('LKR', s.lkr)} · ${money('USD', s.usd)}`;
+  const amount = n => n == null ? '—' : money('LKR', n);
+  const num = n => n == null ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const exportCsv = () => downloadCsv(`paralox-profit-loss-${year}-lkr`, profitLossCsvRows(report).map(row => row.map(csvCell).join(',')));
+  const margin = net == null || !income.value ? null : Math.round(net / income.value * 100);
+  const top = Math.max(1, ...report.categories.map(x => x.value || 0));
+  const netClass = n => n == null ? 'muted' : n < 0 ? 'adm-late' : n > 0 ? 'adm-gain' : 'muted';
   return (
     <>
-      {d.setup && <div className="adm-alert"><Icon n="info" /> <span><b>Expenses aren’t switched on yet.</b> Profit & loss shows income only until the expenses table is added (migration 0006).</span></div>}
+      {d.setup && <div className="adm-alert"><Icon n="info" /> <span><b>Expenses aren't switched on yet.</b> Profit & loss shows income only until the expenses table is added (migration 0006).</span></div>}
       <div className="adm-toolbar adm-pl-bar">
-        <select className="adm-btn" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year">{years.map((y) => <option key={y}>{y}</option>)}</select>
-        {currencies.length > 1 && <div className="adm-choice sm">{currencies.map((c) => <label key={c} className={cur === c ? 'on' : ''}><input type="radio" name="plcur" checked={cur === c} onChange={() => setCur(c)} /> {c}</label>)}</div>}
+        <select className="adm-btn" value={year} onChange={e => setYear(e.target.value)} aria-label="Year">{report.years.map(y => <option key={y}>{y}</option>)}</select>
         <span className="grow" />
         <button type="button" className="adm-btn" onClick={exportCsv}><Icon n="download" /> Export CSV</button>
       </div>
+      {hasUsd && rate != null && <p className="adm-help adm-pl-note">Estimated LKR at 1 USD = LKR {rate.toLocaleString('en-US', { maximumFractionDigits: 4 })}, the fixed rate saved in Leads → Potential rules. Not a live or historical rate. Source amounts are unchanged; subtotals are rounded independently.</p>}
+      {reasons.includes('no_rate') && <p className="adm-alert"><Icon n="info" /> No combined LKR estimate: set “1 USD in LKR” in Leads → Potential rules. LKR and USD source subtotals are shown separately.</p>}
+      {reasons.includes('other_currency') && <p className="adm-alert"><Icon n="info" /> No combined total: some records use a currency other than LKR or USD. The source subtotals below only show LKR and USD.</p>}
+      {reasons.includes('invalid_amount') && <p className="adm-alert"><Icon n="info" /> No combined total: a record has an invalid amount. Check the source records.</p>}
+      {report.undated > 0 && <p className="adm-alert"><Icon n="info" /> {report.undated} paid invoice or expense has no valid date and is excluded from yearly totals.</p>}
       <div className="adm-stats adm-pl-stats">
-        <div className="adm-stat"><div className="adm-stat-head"><span>Income {year}</span></div><div className="adm-stat-body"><b className="adm-stat-money">{money(cur, tIn)}</b><small>{yi.length} paid invoice{yi.length === 1 ? '' : 's'}</small></div></div>
-        <div className="adm-stat"><div className="adm-stat-head"><span>Expenses {year}</span></div><div className="adm-stat-body"><b className="adm-stat-money">{money(cur, tEx)}</b><small>{ye.length} expense{ye.length === 1 ? '' : 's'}</small></div></div>
-        <div className="adm-stat feature"><div className="adm-stat-head"><span>{tNet < 0 ? 'Loss' : 'Profit'} {year}</span></div><div className="adm-stat-body"><b className={`adm-stat-money${tNet < 0 ? ' adm-late' : ''}`}>{signed(tNet)}</b><small>{margin === null ? 'no income yet' : `${margin}% margin`}</small></div></div>
+        <div className="adm-stat"><div className="adm-stat-head"><span>Income {year} {hasUsd ? '· estimated LKR' : '· LKR'}</span></div><div className="adm-stat-body"><b className="adm-stat-money">{amount(income.value)}</b><small>{source(income)} · {income.count} paid invoice{income.count === 1 ? '' : 's'}</small></div></div>
+        <div className="adm-stat"><div className="adm-stat-head"><span>Expenses {year} {hasUsd ? '· estimated LKR' : '· LKR'}</span></div><div className="adm-stat-body"><b className="adm-stat-money">{amount(expenses.value)}</b><small>{source(expenses)} · {expenses.count} expense{expenses.count === 1 ? '' : 's'}</small></div></div>
+        <div className="adm-stat adm-stat-featured"><div className="adm-stat-head"><span>{net != null && net < 0 ? 'Loss' : 'Profit'} {year} {hasUsd ? '· estimated LKR' : '· LKR'}</span></div><div className="adm-stat-body"><b className={`adm-stat-money ${netClass(net)}`}>{amount(net)}</b><small>{margin == null ? 'Margin unavailable' : `${margin}% margin`}</small></div></div>
       </div>
       <div className="adm-pl-grid">
         <section className="adm-card flush">
-          <h3 className="adm-h3 adm-pad">Month by month</h3>
           <div className="adm-table-wrap">
-            <table className="adm-table adm-pl-table">
-              <thead><tr><th>Month</th><th>Income <span className="muted">{cur}</span></th><th>Expenses <span className="muted">{cur}</span></th><th>Profit <span className="muted">{cur}</span></th></tr></thead>
-              <tbody>
-                {shownRows.map((r) => (
-                  <tr key={r.ym} className={`static${r.ym === nowYm ? ' now' : ''}`}>
-                    <td><b>{r.label}</b>{r.ym === nowYm && <small className="adm-sub-line">so far</small>}</td>
-                    <td>{r.income ? num(r.income) : <span className="muted">—</span>}</td>
-                    <td>{r.spend ? num(r.spend) : <span className="muted">—</span>}</td>
-                    <td className={r.net < 0 ? 'adm-late' : r.net > 0 ? 'adm-gain' : 'muted'}><b>{r.income || r.spend ? sNum(r.net) : '—'}</b></td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot><tr><td><b>Total</b></td><td><b>{num(tIn)}</b></td><td><b>{num(tEx)}</b></td><td className={tNet < 0 ? 'adm-late' : 'adm-gain'}><b>{sNum(tNet)}</b></td></tr></tfoot>
+            <table className="adm-table">
+              <thead><tr><th>Month</th><th>Income<br /><small>LKR {hasUsd ? 'estimate' : ''}</small></th><th>Expenses<br /><small>LKR {hasUsd ? 'estimate' : ''}</small></th><th>Profit<br /><small>LKR {hasUsd ? 'estimate' : ''}</small></th></tr></thead>
+              <tbody>{report.rows.map(r => (
+                <tr key={r.ym} className={r.ym === today().slice(0, 7) ? 'now' : ''}>
+                  <td><b>{monthName(r.ym)}</b>{r.ym === today().slice(0, 7) && <small className="adm-sub-line">so far</small>}</td>
+                  <td>{r.income.count ? <><b>{num(r.income.value)}</b><small className="adm-sub-line">{source(r.income)}</small></> : <span className="muted">—</span>}</td>
+                  <td>{r.expenses.count ? <><b>{num(r.expenses.value)}</b><small className="adm-sub-line">{source(r.expenses)}</small></> : <span className="muted">—</span>}</td>
+                  <td className={netClass(r.net)}>{r.income.count || r.expenses.count ? <b>{num(r.net)}</b> : '—'}</td>
+                </tr>
+              ))}</tbody>
+              <tfoot><tr><td>Total</td><td><b>{num(income.value)}</b><small className="adm-sub-line">{source(income)}</small></td><td><b>{num(expenses.value)}</b><small className="adm-sub-line">{source(expenses)}</small></td><td className={netClass(net)}><b>{num(net)}</b></td></tr></tfoot>
             </table>
           </div>
         </section>
         <section className="adm-card">
           <h3 className="adm-h3">Where the money went</h3>
-          {byCat.length ? (
-            <ul className="adm-pl-cats">
-              {byCat.map(([k, v]) => (
-                <li key={k}>
-                  <div><span>{CATEGORIES[k] || k}</span><b>{money(cur, v)}</b></div>
-                  <i><em style={{ width: `${Math.max(3, (v / top) * 100)}%` }} /></i>
-                  <small>{tEx ? Math.round((v / tEx) * 100) : 0}% of expenses</small>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="adm-help">No {cur} expenses in {year} yet.</p>}
+          {report.categories.length ? <ul className="adm-pl-cats">{report.categories.map(c => (
+            <li key={c.key}>
+              <div><span>{CATEGORIES[c.key] || c.key}</span><b>{amount(c.value)}</b></div>
+              <small>{source(c)}</small>
+              {c.value != null && <i><em style={{ width: `${c.value / top * 100}%` }} /></i>}
+              <small>{c.value == null || expenses.value == null || !expenses.value ? 'Share unavailable' : `${Math.round(c.value / expenses.value * 100)}% of expenses`}</small>
+            </li>
+          ))}</ul> : <p className="adm-help">No expenses in {year} yet.</p>}
         </section>
       </div>
-      <p className="adm-help adm-pl-note">Income is invoices marked paid, counted in the month they were paid (without the card service charge). Expenses are every bill added in Expenses, by the date on the bill. Add all bills to keep this accurate.</p>
+      <p className="adm-help adm-pl-note">Income is invoices marked paid, counted in the month they were paid at the invoice amount (without the card service charge). Expenses are every bill added in Expenses, by the date on the bill. Add all bills to keep this accurate.</p>
     </>
   );
 }
