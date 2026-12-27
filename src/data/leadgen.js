@@ -25,6 +25,33 @@ export const BUSINESS_TYPES = {
   other: { label: 'Something else', noun: 'business', icon: 'dots' },
 };
 export const TEAM_SIZES = { solo: 'Just me', small: '2–10 people', mid: '11–50 people', large: 'Over 50 people' };
+// What the business offers and who it is for. Separate from BUSINESS_TYPES (the industry): a
+// restaurant sells products, an agency services, a salon often both. 'other' and 'unsure' are real
+// answers, so mixed and unknown cases never have to pick something untrue. phrase: report wording.
+export const OFFER_TYPES = {
+  product: { label: 'Products', hint: 'Things people buy: food, goods, stock', phrase: 'products' },
+  service: { label: 'Services', hint: 'Work you do for people: treatments, classes, repairs, advice', phrase: 'services' },
+  both: { label: 'Both', hint: 'Products and services, e.g. a salon that also sells hair care', phrase: 'products and services' },
+  other: { label: 'Something else or not sure', hint: 'Tell us in a few words below, if you like', phrase: '' },
+};
+export const AUDIENCES = {
+  consumers: { label: 'Individuals and families', hint: 'Locals, tourists, students, parents', phrase: 'individuals and families' },
+  businesses: { label: 'Other businesses', hint: 'Shops, companies, institutions', phrase: 'other businesses' },
+  both: { label: 'Both', hint: 'People and businesses', phrase: 'both individuals and businesses' },
+  unsure: { label: 'Not sure yet', hint: 'That’s fine: PAX will suggest how to find out', phrase: '' },
+};
+export const PROFILE_DETAIL_MAX = 120;
+// The owner's main goal right now (optional, not scored): the 12 questions say what the business
+// does today, this says what the consultation should aim at. area: the check area it leans on.
+export const GOALS = {
+  customers: { label: 'More customers or enquiries', area: 'growth' },
+  sales: { label: 'Turn more enquiries into sales', area: 'growth' },
+  repeat: { label: 'More repeat customers', area: 'growth' },
+  brand: { label: 'A stronger, more trusted brand', area: 'brand' },
+  time: { label: 'Save time with automation', area: 'ai' },
+  launch: { label: 'Launch something new', area: 'content' },
+  unsure: { label: 'Not sure yet', area: null },
+};
 
 // The question bank. Each business type answers its own 12 (CHECK_SETS), in the words of
 // that business. q: the statement. impact 1-3: how much the gap costs. label: the strength

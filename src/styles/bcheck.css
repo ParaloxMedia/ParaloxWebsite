@@ -485,3 +485,39 @@
 .bc-fields-sub,.bc-fields .bc-about-note,.bc-fields .bc-actions{grid-column:1/-1}
 .bc-fields-sub{margin:8px 2px 0;color:var(--tx);font-weight:600;font-size:.95rem}
 @media (max-width:640px){.bc-fields{grid-template-columns:1fr}}
+/* Step 3: what you offer and who to; step 5: main goal (optional). Same look as .bc-ans and
+   .bc-radio; the real radio inputs stay in the page for keyboards and screen readers. */
+.bc-segs.five{grid-template-columns:repeat(5,1fr)}
+.bc-offer{gap:22px 16px}
+.bc-choice{grid-column:1/-1;display:block;min-width:0;margin:0;padding:0;border:0}
+.bc-choice legend{float:left;width:100%;padding:0;margin:0 2px 4px;color:var(--tx);font-weight:700;font-size:1.08rem;line-height:1.35}
+.bc-choice legend i{font-style:normal;font-weight:400;font-size:.82rem;opacity:.75;margin-left:6px}
+.bc-choice legend+*{clear:both}
+.bc-choice-help{clear:both;margin:0 2px 12px;color:var(--tx2);font-size:.9rem;line-height:1.45}
+.bc-choice-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bc-choice-opt{position:relative;display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 16px 14px 18px;border:1px solid rgba(241,238,255,.14);border-radius:16px;background:rgba(28,24,40,.72);color:var(--tx);cursor:pointer;text-align:left;transition:border-color .22s,background .22s,box-shadow .22s}
+.bc-choice-opt:hover{border-color:rgba(190,155,255,.5);background:rgba(44,34,68,.8)}
+.bc-choice-opt input,.bc-chip input{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.bc-choice-text{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.bc-choice-text b{font-weight:700;font-size:1rem;line-height:1.3}
+.bc-choice-text small{color:var(--tx2);font-size:.85rem;line-height:1.4}
+.bc-choice-opt.on{border-color:#b48aff;background:linear-gradient(100deg,rgba(124,58,237,.55),rgba(84,40,160,.45));box-shadow:0 0 0 1px #b48aff,0 14px 40px -16px rgba(124,58,237,.9)}
+.bc-choice-opt.on .bc-choice-text small{color:#e6dcff}
+.bc-choice-opt.on .bc-radio{background:#9a62ff;border-color:#d3b8ff;color:#fff;transform:scale(1.08)}
+.bc-choice-opt:has(input:focus-visible),.bc-chip:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:3px}
+.bc-offer .bc-field{grid-column:1/-1;margin-top:-6px}
+.bc-goal{display:block;min-width:0;margin:22px 0 18px;padding:0;border:0}
+.bc-goal legend{margin-bottom:12px}
+.bc-chips{clear:both;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.bc-chip{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid rgba(241,238,255,.18);border-radius:999px;background:rgba(28,24,40,.72);color:var(--tx);font-size:.92rem;line-height:1.25;cursor:pointer;transition:border-color .22s,background .22s}
+.bc-chip:hover{border-color:rgba(190,155,255,.5);background:rgba(44,34,68,.8)}
+.bc-chip.on{border-color:#b48aff;background:linear-gradient(100deg,rgba(124,58,237,.55),rgba(84,40,160,.45));box-shadow:0 0 0 1px #b48aff;font-weight:600}
+.bc-chip-clear{min-height:44px;padding:8px 6px;border:0;background:none;color:var(--tx2);font-size:.88rem;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.bc-chip-clear:hover{color:var(--tx)}
+.bc-chip-clear:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+@media (max-width:640px){
+  .bc-choice-opts{grid-template-columns:1fr;gap:10px}
+  .bc-choice-opt{min-height:64px;padding:12px 14px}
+  .bc-chip{flex:1 1 calc(50% - 10px);justify-content:center;text-align:center}
+}
+@media (prefers-reduced-motion:reduce){.bc-choice-opt,.bc-chip{transition:none}}

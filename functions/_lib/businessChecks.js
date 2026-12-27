@@ -8,7 +8,7 @@
 // The script is bound to that one Sheet and can only edit it (spreadsheets.currentonly).
 //
 // The business name, location and contact details are never sent to the AI.
-import { BUSINESS_TYPES, CHECK_AREAS, CHECK_CHOICES, TEAM_SIZES } from '../../src/data/leadgen.js';
+import { AUDIENCES, BUSINESS_TYPES, CHECK_AREAS, CHECK_CHOICES, GOALS, OFFER_TYPES, TEAM_SIZES } from '../../src/data/leadgen.js';
 
 export const ANSWER_TEXT = { yes: 'True', unsure: 'Not sure', no: 'Not true', ...CHECK_CHOICES };
 export const CHECK_ID_RE = /^[A-Za-z0-9]{16,40}$/;
@@ -48,18 +48,38 @@ export function shownQuestions(questions, wording) {
   return out;
 }
 
-/** Insert the check, or update it when the same check's report is made again (reload, retry). */
+const BASE_COLS = ['id', 'created_at', 'updated_at', 'business_name', 'location', 'contact_name', 'phone', 'email', 'business_type', 'team', 'about', 'score', 'answers', 'questions', 'areas', 'report', 'source', 'country'];
+const CONTEXT_COLS = ['offer', 'offer_detail', 'audience', 'audience_detail', 'goal']; // migration 0012
+const upsertSql = (cols) => `INSERT INTO business_checks (${cols.join(', ')}, runs) VALUES (${cols.map(() => '?').join(', ')}, 1)
+     ON CONFLICT(id) DO UPDATE SET ${cols.filter((k) => k !== 'id' && k !== 'created_at').map((k) => `${k} = excluded.${k}`).join(', ')}, runs = business_checks.runs + 1`;
+const missingColumn = (e) => /no such column|has no column named/i.test(String(e?.message || e));
+
+/**
+ * Insert the check, or update it when the same check's report is made again (reload, retry).
+ * Before migration 0012 is applied, the check is still saved, without offer, audience and goal.
+ */
 export async function saveCheck(env, c, at = new Date().toISOString()) {
-  await env.DB.prepare(
-    `INSERT INTO business_checks (id, created_at, updated_at, business_name, location, contact_name, phone, email, business_type, team, about, score, answers, questions, areas, report, source, country, runs)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-     ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, business_name = excluded.business_name, location = excluded.location,
-       contact_name = excluded.contact_name, phone = excluded.phone, email = excluded.email,
-       business_type = excluded.business_type, team = excluded.team, about = excluded.about, score = excluded.score, answers = excluded.answers,
-       questions = excluded.questions, areas = excluded.areas, report = excluded.report, source = excluded.source, runs = business_checks.runs + 1`,
-  ).bind(c.id, at, at, c.businessName || '', c.location || '', c.contactName || '', c.phone || '', c.email || '', c.business, c.team || null, c.about || '', c.score,
+  const base = [c.id, at, at, c.businessName || '', c.location || '', c.contactName || '', c.phone || '', c.email || '', c.business, c.team || null, c.about || '', c.score,
     JSON.stringify(c.answers || {}), JSON.stringify(c.questions || {}), JSON.stringify((c.areas || []).map((a) => ({ key: a.key, score: a.score }))),
-    JSON.stringify(c.report || {}), c.source === 'ai' ? 'ai' : 'rules', /^[A-Z]{2}$/.test(c.country || '') ? c.country : '').run();
+    JSON.stringify(c.report || {}), c.source === 'ai' ? 'ai' : 'rules', /^[A-Z]{2}$/.test(c.country || '') ? c.country : ''];
+  const context = [c.offer || '', c.offerDetail || '', c.audience || '', c.audienceDetail || '', c.goal || ''];
+  try {
+    await env.DB.prepare(upsertSql([...BASE_COLS, ...CONTEXT_COLS])).bind(...base, ...context).run();
+  } catch (e) {
+    if (!missingColumn(e)) throw e;
+    console.warn('business-check saved without offer/audience/goal: apply migration 0012');
+    await env.DB.prepare(upsertSql(BASE_COLS)).bind(...base).run();
+  }
+}
+
+/** Offer, audience and goal for people to read ('' for anything not given, as in older checks). */
+export function contextLabels(c) {
+  const offer = OFFER_TYPES[c.offer]?.label || '', audience = AUDIENCES[c.audience]?.label || '';
+  return {
+    offerLabel: offer && c.offerDetail ? `${offer}: ${c.offerDetail}` : offer,
+    audienceLabel: audience && c.audienceDetail ? `${audience}: ${c.audienceDetail}` : audience,
+    goalLabel: GOALS[c.goal]?.label || '',
+  };
 }
 
 const SHEET_LINK_RE = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit(#gid=\d+)?$/;
@@ -75,7 +95,9 @@ export const shapeCheck = (r) => ({
   id: r.id, createdAt: r.created_at, updatedAt: r.updated_at, businessName: r.business_name, location: r.location,
   contactName: r.contact_name, phone: r.phone, email: r.email,
   business: r.business_type, businessLabel: BUSINESS_TYPES[r.business_type]?.label || r.business_type, team: r.team, teamLabel: TEAM_SIZES[r.team] || '',
-  about: r.about, score: r.score, answers: parse(r.answers, {}), questions: parse(r.questions, {}), areas: parse(r.areas, []), report: parse(r.report, {}),
+  about: r.about, offer: r.offer || '', offerDetail: r.offer_detail || '', audience: r.audience || '', audienceDetail: r.audience_detail || '', goal: r.goal || '',
+  ...contextLabels({ offer: r.offer, offerDetail: r.offer_detail, audience: r.audience, audienceDetail: r.audience_detail, goal: r.goal }),
+  score: r.score, answers: parse(r.answers, {}), questions: parse(r.questions, {}), areas: parse(r.areas, []), report: parse(r.report, {}),
   source: r.source, country: r.country, runs: r.runs, sheetUrl: r.sheet_url || '',
 });
 
@@ -95,12 +117,19 @@ export function reportText(report) {
 /** Each question as the visitor saw it, with their answer: "We post every week. → True". */
 export const answersText = (questions, answers) => Object.entries(answers || {}).map(([id, v]) => `${(questions || {})[id] || id} → ${ANSWER_TEXT[v] || v}`).join('\n');
 
+// The Sheet's columns are fixed by the script, so offer, audience and goal join the "Business type"
+// cell: "Restaurant or café · Offers: Products · For: Individuals and families · Goal: …".
+const sheetType = (c) => {
+  const l = contextLabels(c);
+  return [BUSINESS_TYPES[c.business]?.label || c.business, l.offerLabel && `Offers: ${l.offerLabel}`, l.audienceLabel && `For: ${l.audienceLabel}`, l.goalLabel && `Goal: ${l.goalLabel}`].filter(Boolean).join(' · ');
+};
+
 /** One Sheet row, as the script expects it. */
 export function sheetRow(c, at) {
   return {
     id: c.id, date: at, businessName: c.businessName || '', location: c.location || '',
     contactName: c.contactName || '', phone: c.phone || '', email: c.email || '',
-    businessType: BUSINESS_TYPES[c.business]?.label || c.business, team: TEAM_SIZES[c.team] || '', about: c.about || '',
+    businessType: sheetType(c), team: TEAM_SIZES[c.team] || '', about: c.about || '',
     score: c.score, areas: (c.areas || []).map((a) => `${CHECK_AREAS[a.key] || a.key} ${a.score}`).join(', '),
     answers: answersText(c.questions, c.answers), report: reportText(c.report), source: c.source === 'ai' ? 'AI' : 'Rules', country: c.country || '',
   };

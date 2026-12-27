@@ -1,6 +1,7 @@
 // POST /api/business-check/report (JSON) ← the Business Check results page.
 // Body: { checkId, businessName, location, contactName?, phone?, email?, business, team, answers,
-// wording?, about }. Contact details are optional; no IP address is kept. AI is used whenever it is available; the page tells visitors their answers
+// wording?, about, offer?, offerDetail?, audience?, audienceDetail?, goal? }. The last five are optional
+// (older pages don't send them); unknown values are dropped, not refused. Contact details are optional; no IP address is kept. AI is used whenever it is available; the page tells visitors their answers
 // are processed by an AI service, and that the check is saved for the Paralox team.
 // Each completed check is saved in the Hub (Business Checks) with the report the visitor saw, and
 // copied to the Google Sheet when BC_SHEET_URL / BC_SHEET_SECRET are set. The business name,
@@ -10,7 +11,7 @@
 import { bad, json } from '../../_lib/util.js';
 import { askGemini } from '../../_lib/geminiReport.js';
 import { BUSINESS_TYPES, CHECK_ANSWERS, TEAM_SIZES, questionsFor, scoreCheck } from '../../../src/data/leadgen.js';
-import { ABOUT_MAX, buildPrompt, cleanAbout, fallbackReport } from '../../../src/data/bcReport.js';
+import { ABOUT_MAX, buildPrompt, cleanAbout, cleanBusinessContext, fallbackReport } from '../../../src/data/bcReport.js';
 import { CHECK_ID_RE, cleanIdentity, saveCheck, saveSheetLink, sendToSheet, sheetRow, shownQuestions } from '../../_lib/businessChecks.js';
 
 const MAX_BODY = 8192;
@@ -53,7 +54,7 @@ export function cleanInput(b) {
   for (const q of questions) if (raw[q.id] in CHECK_ANSWERS) answers[q.id] = raw[q.id];
   if (Object.keys(answers).length < Math.ceil(questions.length / 2)) return { error: 'Answer the questions first' };
   const checkId = typeof b.checkId === 'string' && CHECK_ID_RE.test(b.checkId) ? b.checkId : null;
-  return { input: { business: b.business, team, answers, questions, about: cleanAbout(b.about), checkId, shown: shownQuestions(questions, b.wording), ...cleanIdentity(b) } };
+  return { input: { business: b.business, team, answers, questions, about: cleanAbout(b.about), checkId, shown: shownQuestions(questions, b.wording), context: cleanBusinessContext(b), ...cleanIdentity(b) } };
 }
 
 export async function onRequestPost({ request, env, waitUntil }, deps = {}) {
@@ -68,7 +69,7 @@ export async function onRequestPost({ request, env, waitUntil }, deps = {}) {
   if (error) return bad(error);
 
   const result = scoreCheck(input.answers, input.business);
-  const ctx = { result, type: input.business, team: input.team, about: input.about, questions: input.questions, answers: input.answers };
+  const ctx = { result, type: input.business, team: input.team, about: input.about, questions: input.questions, answers: input.answers, ...input.context };
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
 
   let report, source, why;
@@ -91,7 +92,7 @@ async function record({ env, waitUntil, deps, ip, input, result, report, source,
   if (!input.checkId || !env.DB || !allowSave(ip)) return;
   const at = new Date().toISOString();
   const c = { id: input.checkId, businessName: input.businessName, location: input.location, contactName: input.contactName, phone: input.phone, email: input.email,
-    business: input.business, team: input.team, about: input.about, score: result.score, answers: input.answers, questions: input.shown, areas: result.areas, report, source,
+    business: input.business, team: input.team, about: input.about, ...input.context, score: result.score, answers: input.answers, questions: input.shown, areas: result.areas, report, source,
     country: /^[A-Z]{2}$/.test(country) ? country : '' };
   try { await saveCheck(env, c, at); } catch (e) { console.warn('business-check save failed', String(e?.message || e).slice(0, 120)); return; }
   const send = sendToSheet(env, sheetRow(c, at), { fetchImpl: deps.sheetFetch || fetch })

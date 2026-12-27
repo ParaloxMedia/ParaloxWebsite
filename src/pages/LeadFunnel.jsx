@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CONTACT } from '../data/content';
-import { BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_CHOICES, SERVICES, TEAM_SIZES, TIMELINES, questionsFor, scoreCheck } from '../data/leadgen';
+import { AUDIENCES, BUDGETS, BUDGET_UNSURE, BUSINESS_TYPES, CHALLENGES, CHECK_CHOICES, GOALS, OFFER_TYPES, PROFILE_DETAIL_MAX, SERVICES, TEAM_SIZES, TIMELINES, questionsFor, scoreCheck } from '../data/leadgen';
 import { ABOUT_MAX, PARALOX_SERVICES, cleanAbout, fallbackReport } from '../data/bcReport';
 import { ABOUT_MIN, visitQuestions } from '../data/bcQuestions';
 import { navigate, prefersReducedMotion } from '../hooks/useHashRoute';
@@ -330,11 +330,11 @@ const FAQS = [
   { key: 'pax', title: 'Who is PAX?', a: 'PAX is the Paralox AI business consultant. PAX scores your answers with rules our team wrote, then an AI agent studies your answers and what you tell us about your business to write your take, your plan and the steps for your business. When the AI is busy, PAX uses the advice our team wrote for your kind of business.' },
   { key: 'score', title: 'How is my score calculated?', a: 'Each answer scores 0, 40, 70 or 100. Each area is the average of its questions, with the gaps that cost a business most counting more. Your score is the average of the five areas.' },
   { key: 'free', title: 'Can I see my results for free?', a: 'Yes. Your score, top three fixes and four-week plan appear straight away. No sign-up and no email.' },
-  { key: 'data', title: 'What happens to my answers?', a: 'To write your report, your answers and description are sent to our server and processed by a third-party AI service, with phone numbers, emails and links removed. That service may use them to improve its products. Paralox Media saves your business name, location, any contact details you choose to give, your answers and your report, so our team can follow up and prepare for a consultation. Your name, location and contact details are never sent to the AI service, and we don’t share them. To have your check deleted, email info@paraloxmedia.com.' },
+  { key: 'data', title: 'What happens to my answers?', a: 'To write your report, your answers and description are sent to our server and processed by a third-party AI service, with phone numbers, emails and links removed. That service may use them to improve its products. Paralox Media saves your business name, location, any contact details you choose to give, what you offer, who to and your main goal, your answers and your report, so our team can follow up and prepare for a consultation. Your name, location and contact details are never sent to the AI service, and we don’t share them. To have your check deleted, email info@paraloxmedia.com.' },
 ];
 
 const HOW = [
-  ['Tell us about your business', 'Pick your kind of business and team size. PAX words the questions for you.'],
+  ['Tell us about your business', 'Pick your kind of business, team size, what you offer and who to. PAX words the questions for you.'],
   ['Answer 12 questions', 'Choose the answer that best matches what you do today. One tap moves you on.'],
   ['See your score and plan', 'Each area gets a score out of 100, with your top three fixes and a four-week plan.'],
 ];
@@ -545,7 +545,7 @@ function Results({ result, sample, biz, bizKey, about, team, answers, tailored, 
 }
 
 export function BusinessCheck() {
-  const [view, setViewRaw] = useState('home'); // home | business | team | name | about | q | result | sample
+  const [view, setViewRaw] = useState('home'); // home | business | team | offer | name | about | q | result | sample
   const [dir, setDir] = useState('fwd');
   const [modal, setModal] = useState(null); // how | faq | score
   const [i, setI] = useState(0);
@@ -553,7 +553,9 @@ export function BusinessCheck() {
   // was made from); seed: this visit's question order.
   // businessName, location (asked) and contactName, phone, email (optional) are saved with the check for
   // the Paralox team and never sent to the AI. checkId: this check's id.
-  const [profile, setProfile] = useState({ business: null, team: null, businessName: '', location: '', contactName: '', phone: '', email: '', nameDone: false, about: '', aboutDone: false, wording: null, wordingFor: '', seed: null, checkId: null });
+  // offer, audience (+ optional short details) and goal (optional, on the about step): not scored;
+  // they help PAX's report and the consultation. A resumed older visit has none, so it asks for them.
+  const [profile, setProfile] = useState({ business: null, team: null, offer: null, offerDetail: '', audience: null, audienceDetail: '', offerDone: false, goal: null, businessName: '', location: '', contactName: '', phone: '', email: '', nameDone: false, about: '', aboutDone: false, wording: null, wordingFor: '', seed: null, checkId: null });
   const [tailoring, setTailoring] = useState(false);
   const [tailored, setTailored] = useState(null); // { key, loading, report }
   const [answers, setAnswers] = useState({});
@@ -564,7 +566,7 @@ export function BusinessCheck() {
   const done = QS.filter((q) => answers[q.id]).length;
   const result = useMemo(() => (view === 'result' ? scoreCheck(answers, profile.business) : null), [view, answers, profile.business]);
   const biz = BUSINESS_TYPES[profile.business] || BUSINESS_TYPES.other;
-  const ORDER = ['home', 'sample', 'business', 'team', 'name', 'about', 'q', 'result'];
+  const ORDER = ['home', 'sample', 'business', 'team', 'offer', 'name', 'about', 'q', 'result'];
 
   const setView = (to) => {
     setDir(ORDER.indexOf(to) < ORDER.indexOf(view) ? 'back' : 'fwd');
@@ -587,6 +589,7 @@ export function BusinessCheck() {
   const start = () => {
     if (!profile.business) return setView('business');
     if (!profile.team) return setView('team');
+    if (!profile.offerDone) return setView('offer');
     if (!profile.nameDone) return setView('name');
     if (!profile.aboutDone) return setView('about');
     const next = QS.findIndex((q) => !answers[q.id]);
@@ -633,7 +636,7 @@ export function BusinessCheck() {
   });
   const pickTeam = (k) => choose(k, () => {
     setProfile((p) => ({ ...p, team: k }));
-    setView('name');
+    setView(profile.offerDone ? 'name' : 'offer');
   });
   const toQuestions = () => {
     const next = QS.findIndex((q) => !answers[q.id]);
@@ -669,10 +672,11 @@ export function BusinessCheck() {
 
   // The tailored report: PAX's AI agent writes it when the AI is available; otherwise (not set up,
   // limit reached, error) the report made from the answers stays. Fetched once per set of answers.
-  const reportKey = view === 'result' ? JSON.stringify([profile.business, profile.team, profile.about, answers]) : null;
+  const context = { offer: profile.offer, offerDetail: profile.offerDetail, audience: profile.audience, audienceDetail: profile.audienceDetail, goal: profile.goal };
+  const reportKey = view === 'result' ? JSON.stringify([profile.business, profile.team, profile.about, context, answers]) : null;
   useEffect(() => {
     if (!reportKey || tailored?.key === reportKey) return undefined;
-    const local = fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about });
+    const local = fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about, ...context });
     setTailored({ key: reportKey, loading: true, report: local });
     const checkId = profile.checkId || newCheckId();
     if (!profile.checkId) setProfile((p) => ({ ...p, checkId }));
@@ -683,7 +687,7 @@ export function BusinessCheck() {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
       body: JSON.stringify({
         checkId, business: profile.business, team: profile.team, answers, about: profile.about, wording: profile.wording || undefined,
-        businessName: profile.businessName, location: profile.location, contactName: profile.contactName, phone: profile.phone, email: profile.email,
+        businessName: profile.businessName, location: profile.location, contactName: profile.contactName, phone: profile.phone, email: profile.email, ...context,
       }),
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -736,12 +740,12 @@ export function BusinessCheck() {
   } else if (view === 'result') {
     const top = result.fixes.slice(0, 3);
     const share = `Hi Paralox, I'd like a free consultation. My Business Check (${biz.label}): ${result.score}/100. Top fixes: ${top.map((q) => q.task || q.label).join(', ') || 'none'}.`;
-    body = <Results result={result} biz={biz} bizKey={profile.business || 'other'} about={cleanAbout(profile.about)} team={TEAM_SIZES[profile.team]} answers={answers} tailored={tailored?.key === reportKey ? tailored : { loading: true, report: fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about }) }} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
+    body = <Results result={result} biz={biz} bizKey={profile.business || 'other'} about={cleanAbout(profile.about)} team={TEAM_SIZES[profile.team]} answers={answers} tailored={tailored?.key === reportKey ? tailored : { loading: true, report: fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about, ...context }) }} onPlan={toPlan} onRetake={retake} onInfo={() => setModal('score')} shareText={share} />;
   } else if (view === 'business') {
     body = (
       <div className="bc-wrap bc-quiz wide">
-        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>1</b> of 4</span></div>
-        <div className="bc-segs two" aria-hidden="true"><i className="now" /><i /><i /><i /></div>
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>1</b> of 5</span></div>
+        <div className="bc-segs five" aria-hidden="true"><i className="now" /><i /><i /><i /><i /></div>
         <h2 className="bc-q">What kind of business do you run?</h2>
         <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>Pick the one closest to you. I’ll word the questions for your kind of business.</p></div>
         <div className="bc-biz">
@@ -762,8 +766,8 @@ export function BusinessCheck() {
   } else if (view === 'team') {
     body = (
       <div className="bc-wrap bc-quiz">
-        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>2</b> of 4</span></div>
-        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="now" /><i /><i /></div>
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>2</b> of 5</span></div>
+        <div className="bc-segs five" aria-hidden="true"><i className="done" /><i className="now" /><i /><i /><i /></div>
         <h2 className="bc-q">How big is your team?</h2>
         <div className="bc-answers">
           {Object.entries(TEAM_SIZES).map(([k, l], n) => {
@@ -778,14 +782,56 @@ export function BusinessCheck() {
         <div className="bc-q-nav"><button type="button" onClick={() => setView('business')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
       </div>
     );
+  } else if (view === 'offer') {
+    const ready = Boolean(profile.offer && profile.audience);
+    const set = (k, v) => setProfile((p) => ({ ...p, [k]: v }));
+    const group = (name, legend, help, options, key) => (
+      <fieldset className="bc-choice">
+        <legend>{legend}</legend>
+        <p className="bc-choice-help" id={`${name}-help`}>{help}</p>
+        <div className="bc-choice-opts" role="radiogroup" aria-describedby={`${name}-help`}>
+          {Object.entries(options).map(([k, o]) => (
+            <label key={k} className={`bc-choice-opt${profile[key] === k ? ' on' : ''}`}>
+              <input type="radio" name={name} value={k} checked={profile[key] === k} onChange={() => set(key, k)} />
+              <span className="bc-choice-text"><b>{o.label}</b><small>{o.hint}</small></span>
+              <span className="bc-radio" aria-hidden="true"><Ico n="check" size={13} /></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    );
+    const submitOffer = (e) => {
+      e.preventDefault(); if (!ready) return;
+      setProfile((p) => ({ ...p, offerDetail: p.offer === 'other' ? cleanAbout(p.offerDetail).slice(0, PROFILE_DETAIL_MAX) : '', audienceDetail: cleanAbout(p.audienceDetail).slice(0, PROFILE_DETAIL_MAX), offerDone: true }));
+      setView('name');
+    };
+    body = (
+      <div className="bc-wrap bc-quiz">
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>3</b> of 5</span></div>
+        <div className="bc-segs five" aria-hidden="true"><i className="done" /><i className="done" /><i className="now" /><i /><i /></div>
+        <h2 className="bc-q">What do you offer, and who to?</h2>
+        <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>This doesn’t change your score. It helps me aim your plan. Mixed or not sure? Pick “Both”, “Something else” or “Not sure yet”.</p></div>
+        <form className="bc-fields bc-offer" onSubmit={submitOffer}>
+          {group('bc-offer', 'What do you offer?', 'Pick one.', OFFER_TYPES, 'offer')}
+          {profile.offer === 'other' && (
+            <label className="bc-field"><span>What do you offer? <i>optional</i></span><input value={profile.offerDetail} onChange={(e) => set('offerDetail', e.target.value.slice(0, PROFILE_DETAIL_MAX))} placeholder="e.g. boat tours, rentals, a mix that changes" maxLength={PROFILE_DETAIL_MAX} /></label>
+          )}
+          {group('bc-audience', 'Who are your main customers?', 'Pick the group that buys most.', AUDIENCES, 'audience')}
+          <label className="bc-field"><span>Describe them in a few words <i>optional</i></span><input value={profile.audienceDetail} onChange={(e) => set('audienceDetail', e.target.value.slice(0, PROFILE_DETAIL_MAX))} placeholder="e.g. tourists in Galle, office workers, schools" maxLength={PROFILE_DETAIL_MAX} /></label>
+          <p className="bc-about-note ai"><Ico n="spark" size={15} /> Your choices and these few words go to PAX’s AI agent with your answers to write your report, with phone numbers, emails and links removed. Please don’t include names or anything private.</p>
+          <div className="bc-actions"><button type="submit" className="bc-cta" disabled={!ready}><Ico n="spark" size={20} /> Continue</button></div>
+        </form>
+        <div className="bc-q-nav"><button type="button" onClick={() => setView('team')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
+      </div>
+    );
   } else if (view === 'name') {
     const field = (k) => (e) => setProfile((p) => ({ ...p, [k]: e.target.value.slice(0, ID_MAX) }));
     const ready = profile.businessName.trim().length >= 2 && profile.location.trim().length >= 2;
     const submitName = (e) => { e.preventDefault(); if (!ready) return; setProfile((p) => ({ ...p, businessName: p.businessName.trim(), location: p.location.trim(), nameDone: true })); setView('about'); };
     body = (
       <div className="bc-wrap bc-quiz">
-        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>3</b> of 4</span></div>
-        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="done" /><i className="now" /><i /></div>
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>4</b> of 5</span></div>
+        <div className="bc-segs five" aria-hidden="true"><i className="done" /><i className="done" /><i className="done" /><i className="now" /><i /></div>
         <h2 className="bc-q">What’s your {biz.noun} called, and where is it?</h2>
         <form className="bc-fields" onSubmit={submitName}>
           <label className="bc-field"><span>Business name</span><input required autoComplete="organization" value={profile.businessName} onChange={field('businessName')} placeholder="e.g. Ocean Spice Restaurant" maxLength={ID_MAX} /></label>
@@ -799,17 +845,28 @@ export function BusinessCheck() {
             <button type="submit" className="bc-cta" disabled={!ready}><Ico n="spark" size={20} /> Continue</button>
           </div>
         </form>
-        <div className="bc-q-nav"><button type="button" onClick={() => setView('team')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
+        <div className="bc-q-nav"><button type="button" onClick={() => setView('offer')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
       </div>
     );
   } else if (view === 'about') {
     const left = ABOUT_MAX - profile.about.length;
     body = (
       <div className="bc-wrap bc-quiz">
-        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>4</b> of 4 · optional</span></div>
-        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="done" /><i className="done" /><i className="now" /></div>
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>5</b> of 5 · optional</span></div>
+        <div className="bc-segs five" aria-hidden="true"><i className="done" /><i className="done" /><i className="done" /><i className="done" /><i className="now" /></div>
         <h2 className="bc-q">What does your {biz.noun} do?</h2>
         <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>Tell me what you do and I’ll study it with your answers to build your plan. For example: “Seafood restaurant in Negombo, busy weekends, quiet weekdays.”</p></div>
+        <fieldset className="bc-choice bc-goal">
+          <legend>What do you want most right now? <i>optional</i></legend>
+          <div className="bc-chips" role="radiogroup">
+            {Object.entries(GOALS).map(([k, g]) => (
+              <label key={k} className={`bc-chip${profile.goal === k ? ' on' : ''}`}>
+                <input type="radio" name="bc-goal" value={k} checked={profile.goal === k} onChange={() => setProfile((p) => ({ ...p, goal: k }))} /><span>{g.label}</span>
+              </label>
+            ))}
+            {profile.goal && <button type="button" className="bc-chip-clear" onClick={() => setProfile((p) => ({ ...p, goal: null }))}>Clear choice</button>}
+          </div>
+        </fieldset>
         <label className="bc-about">
           <textarea rows={3} maxLength={ABOUT_MAX} value={profile.about} aria-label="Describe your business (optional)" placeholder="What you sell, where, and what you want more of" onChange={(e) => setProfile((p) => ({ ...p, about: e.target.value.slice(0, ABOUT_MAX) }))} />
           <span className={`bc-about-count${left < 30 ? ' low' : ''}`}>{left} characters left</span>

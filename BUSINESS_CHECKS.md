@@ -17,9 +17,14 @@ In the Hub, checks are grouped **by business**: how many reports each business m
 - **A reload doesn't add a second check.** It updates the same one; "report made N times" shows on the check.
 - **Limits:** at most 20 saved checks per visitor address every 10 minutes, so a bot can't fill the table.
 
+## Offer, customers and goal
+
+Step 3 of 5 asks what the business offers (products, services, both, or something else or not sure, with an optional note) and who its main customers are (individuals and families, other businesses, both, or not sure yet, with an optional note). The description step adds an optional "What do you want most right now?" choice. None of these change the score. They go to the AI with contact details removed, shape the rules report (one step made for a known offer and audience, a "find out who buys most" step when the owner isn't sure, and a goal puts the matching fixes first), and are saved with the check for Hub, the CSV and the Sheet's "Business type" cell. "Not sure" and "something else" are never turned into facts: a note is quoted as the owner's own words.
+
 ## Setup (owner)
 
 1. **Database:** apply `migrations/0011_business_checks.sql` (`npx wrangler d1 migrations apply paralox-cms --remote`). Until then, checks still work for visitors but aren't saved, and the Hub page says so.
+   Then `migrations/0012_business_check_context.sql` (same command) for what the business offers, its main customers and the owner's main goal. Until 0012 is applied, checks are still saved and listed, just without those three.
 2. **Google Sheet copy** (optional):
    1. In the Business Checks folder in Google Drive, create a new Google Sheet, e.g. "Paralox Business Checks".
    2. In that Sheet: **Extensions → Apps Script**.

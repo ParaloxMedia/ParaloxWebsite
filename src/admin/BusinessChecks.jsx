@@ -48,8 +48,8 @@ export function groupChecks(checks) {
 }
 
 function exportCsv(checks) {
-  const head = ['Date', 'Business name', 'Location', 'Contact name', 'Phone', 'Email', 'Business type', 'Team', 'Score', 'Written by', 'About'];
-  downloadCsv(`business-checks-${new Date().toISOString().slice(0, 10)}.csv`, [head.map(csvCell).join(','), ...checks.map((c) => [fmtTime(c.createdAt), c.businessName, c.location, c.contactName, c.phone, c.email, c.businessLabel, c.teamLabel, c.score, c.source === 'ai' ? 'AI' : 'Rules', c.about].map(csvCell).join(','))]);
+  const head = ['Date', 'Business name', 'Location', 'Contact name', 'Phone', 'Email', 'Business type', 'Team', 'Score', 'Written by', 'About', 'Offers', 'Main customers', 'Main goal'];
+  downloadCsv(`business-checks-${new Date().toISOString().slice(0, 10)}.csv`, [head.map(csvCell).join(','), ...checks.map((c) => [fmtTime(c.createdAt), c.businessName, c.location, c.contactName, c.phone, c.email, c.businessLabel, c.teamLabel, c.score, c.source === 'ai' ? 'AI' : 'Rules', c.about, c.offerLabel || '', c.audienceLabel || '', c.goalLabel || ''].map(csvCell).join(','))]);
 }
 
 export function BusinessChecks({ checks: data }) {
@@ -159,6 +159,13 @@ export function BusinessCheckDetail({ checks: data, id, offline }) {
             <div><h2 style={{ margin: 0 }}>{check.businessName || 'Unnamed business'}</h2><p className="adm-help" style={{ margin: '4px 0 0' }}>{[check.location, check.businessLabel, check.teamLabel, check.country].filter(Boolean).join(' · ')}</p></div>
             <Pill tone={scoreTone(check.score)}>{check.score}/100</Pill>
           </div>
+          {(check.offerLabel || check.audienceLabel || check.goalLabel) && (
+            <p style={{ marginTop: 12 }}>
+              {check.offerLabel && <><b>Offers:</b> {check.offerLabel}<br /></>}
+              {check.audienceLabel && <><b>Main customers:</b> {check.audienceLabel}<br /></>}
+              {check.goalLabel && <><b>Main goal:</b> {check.goalLabel}</>}
+            </p>
+          )}
           {check.about && <p style={{ marginTop: 12 }}><b>About the business:</b> {check.about}</p>}
           <p className="adm-help">Checked {fmtTime(check.createdAt)}{check.runs > 1 ? ` · report made ${check.runs} times` : ''} · report written by {check.source === 'ai' ? 'AI' : 'the built-in rules'}</p>
           <div className="adm-bc-areas">{check.areas.map((a) => <span key={a.key}><small>{AREA[a.key] || a.key}</small><b>{a.score}</b></span>)}</div>
