@@ -25,7 +25,14 @@
  *   FOLDER_ID  the Drive folder where the team drops bills
  *   KEY        a long random string (at least 24 characters), also saved in Cloudflare as EXPENSE_DRIVE_KEY
  */
-var TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']; // HEIC/HEIF: iPhone photos
+var TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence']; // HEIC/HEIF: iPhone photos
+// Drive often labels an iPhone photo with a generic type (uploaded from Windows or the web): those
+// are listed only when the name ends in .heic/.heif/.hif. Paralox Hub checks the bytes when it reads it.
+var GENERIC = ['', 'application/octet-stream', 'binary/octet-stream', 'application/x-octet-stream'];
+var HEIF_NAME = /\.(heic|heif|hif)$/i;
+function listable(mimeType, name) {
+  return TYPES.indexOf(mimeType) >= 0 || (GENERIC.indexOf(String(mimeType || '').toLowerCase()) >= 0 && HEIF_NAME.test(String(name || '')));
+}
 var MAX_BYTES = 10 * 1024 * 1024;
 var MAX_LIST = 100;    // bills per page
 var MAX_SCAN = 5000;   // bills in the folder; beyond this the script says so instead of skipping any
@@ -84,7 +91,7 @@ function addFiles(folder, month, files) {
   var it = folder.getFiles();
   while (it.hasNext()) {
     var f = it.next();
-    if (TYPES.indexOf(f.getMimeType()) < 0 || f.isTrashed()) continue;
+    if (!listable(f.getMimeType(), f.getName()) || f.isTrashed()) continue;
     if (files.length >= MAX_SCAN) throw TOO_MANY;
     var created = f.getDateCreated().toISOString();
     files.push({ id: f.getId(), name: f.getName(), mimeType: f.getMimeType(), size: f.getSize(), folder: month, created: created, key: created + '|' + f.getId() });

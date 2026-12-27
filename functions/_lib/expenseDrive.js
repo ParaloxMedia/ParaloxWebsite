@@ -41,7 +41,13 @@ export async function driveCall(env, body, { fetchImpl = fetch, timeoutMs = 2500
 
 const ID_RE = /^[\w-]{10,200}$/;
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
-const TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']; // HEIC/HEIF: iPhone photos
+const TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence']; // HEIC/HEIF: iPhone photos
+// Drive often gives an iPhone photo a generic type (uploaded from Windows or the web): those are
+// looked at only when the name says HEIC/HEIF. The bytes still decide (billType) once fetched.
+const GENERIC = ['', 'application/octet-stream', 'binary/octet-stream', 'application/x-octet-stream'];
+const HEIF_NAME = /\.(heic|heif|hif)$/i;
+/** Is this Drive file worth fetching? Same rule as the Apps Script's. */
+export const driveListable = (mimeType, name = '') => TYPES.includes(mimeType) || (GENERIC.includes(String(mimeType ?? '').toLowerCase()) && HEIF_NAME.test(String(name)));
 
 /**
  * One page of bills in the folder and its month subfolders (one level; Processed folders are
@@ -54,8 +60,8 @@ export async function listDriveBills(env, after = '', deps) {
   if (after && !CURSOR_RE.test(after)) after = '';
   const out = await driveCall(env, { action: 'list', after }, deps);
   const files = (Array.isArray(out.files) ? out.files : [])
-    .filter((f) => ID_RE.test(String(f?.id || '')) && TYPES.includes(f.mimeType))
-    .map((f) => ({ id: f.id, name: clean(f.name, 200) || 'bill', mimeType: f.mimeType, size: Number(f.size) || 0, folder: clean(f.folder, 80), key: `${String(f.created || '')}|${f.id}` }))
+    .filter((f) => ID_RE.test(String(f?.id || '')) && driveListable(f.mimeType, f.name))
+    .map((f) => ({ id: f.id, name: clean(f.name, 200) || 'bill', mimeType: f.mimeType || 'application/octet-stream', size: Number(f.size) || 0, folder: clean(f.folder, 80), key: `${String(f.created || '')}|${f.id}` }))
     .filter((f) => CURSOR_RE.test(f.key) && (!after || f.key > after))
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
     .slice(0, MAX_LIST);

@@ -127,6 +127,8 @@ Using the folder:
   - A bill whose reading was cut off part way is picked up again a few minutes later. If that keeps failing, it goes to **Bills to review** with its copy attached.
   - An expense is created at most once per bill.
 - **iPhone photos (HEIC/HEIF)** are read like other photos. After updating `ExpenseBills.gs`, redeploy it (Manage deployments → Edit → New version) so the folder check includes them.
+- **HEIC/HEIF with a generic Drive type.** Drive sometimes labels an uploaded `.HEIC` as `application/octet-stream` or with no type (often after a web upload from a Windows PC). Those files are now looked at too, but only when the name ends in `.heic`, `.heif` or `.hif`. The file's own bytes still decide what it is: real HEIC/HEIF is read, a JPEG with a `.HEIC` name is read as JPEG, and anything else (including AVIF) is rejected once with a clear reason. Size, retry and duplicate checks are unchanged. This needs the updated `ExpenseBills.gs` redeployed as a new version.
+- **Large photos.** The free reader takes files up to 5 MB. A bigger photo (for example a 48 MP HEIC) is still saved, but goes to Review as too large to read; enter it by hand, or export it smaller (Most Compatible / JPEG) and upload again.
 - **Ignored and too-large files:** files that aren't PDFs or images are ignored. Files over 10 MB are reported as too large each time a check passes them, without using up any of the 5 places in a check. They stay where they are, for adding by hand.
 - **Folder limit:** the script handles up to **5,000 bills** in the folder and its month folders. Past that it reports an error instead of skipping any. Then point `FOLDER_ID` at a folder with fewer bills.
 
