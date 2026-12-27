@@ -745,6 +745,9 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-bc-areas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .adm-bc-areas span{display:flex;flex-direction:column;padding:8px 12px;border:1px solid var(--line,#e6e3ef);border-radius:12px;min-width:96px}
 .adm-bc-areas small{color:var(--ink3);font-size:.75rem}
+.adm-bc-who{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0}
+.adm-bc-who dt{color:var(--muted,#6b6880);font-size:.85rem}
+.adm-bc-who dd{margin:0;font-weight:600}
 .adm-bc-qa{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .adm-bc-qa li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line,#eee)}
 .adm-bc-qa li:first-child{border-top:0}

@@ -1,5 +1,5 @@
 // GET /api/admin/business-checks/<id> → one check with its questions, answers and report.
-// DELETE → removes it from the Hub (the Google Sheet copy, if any, stays until removed there).
+// DELETE → removes it from the Hub (its Google Sheet row and Drive folder, if any, stay until removed there).
 import { bad, json, needBindings } from '../../../_lib/util.js';
 import { CHECK_ID_RE, shapeCheck } from '../../../_lib/businessChecks.js';
 

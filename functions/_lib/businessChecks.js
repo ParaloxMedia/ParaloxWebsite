@@ -7,6 +7,12 @@
 //   BC_SHEET_SECRET  the same long random text as SECRET in that script
 // The script is bound to that one Sheet and can only edit it (spreadsheets.currentonly).
 //
+// Google Drive folder per check (optional), like career Applications, Cloudflare Pages secrets:
+//   BC_DRIVE_URL     the web app URL of google-apps-script/BusinessChecksDrive.gs (…/exec)
+//   BC_DRIVE_SECRET  the same long random text as SECRET in that script
+// The folder (its report as text, and the check as JSON) is made inside the Business Checks Drive
+// folder; Hub shows its name, an Open Drive folder link, and any failure with a Try again button.
+//
 // The business name, location and contact details are never sent to the AI.
 import { AUDIENCES, BUSINESS_TYPES, CHECK_AREAS, CHECK_CHOICES, GOALS, OFFER_TYPES, TEAM_SIZES } from '../../src/data/leadgen.js';
 
@@ -99,7 +105,15 @@ export const shapeCheck = (r) => ({
   ...contextLabels({ offer: r.offer, offerDetail: r.offer_detail, audience: r.audience, audienceDetail: r.audience_detail, goal: r.goal }),
   score: r.score, answers: parse(r.answers, {}), questions: parse(r.questions, {}), areas: parse(r.areas, []), report: parse(r.report, {}),
   source: r.source, country: r.country, runs: r.runs, sheetUrl: r.sheet_url || '',
+  drive: shapeDrive(r),
 });
+
+/** The Drive folder state for Hub. `available: false` = migration 0013 not applied yet. */
+export function shapeDrive(r) {
+  if (!('drive_status' in r)) return { available: false, status: '', folderId: '', folderName: '', url: '', error: '', at: '' };
+  const id = FOLDER_ID_RE.test(r.drive_folder_id || '') ? r.drive_folder_id : '';
+  return { available: true, status: r.drive_status || '', folderId: id, folderName: r.drive_folder_name || '', url: id ? folderUrl(id) : '', error: r.drive_error || '', at: r.drive_at || '' };
+}
 
 export const sheetOn = (env) => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(env?.BC_SHEET_URL || '').trim()) && String(env?.BC_SHEET_SECRET || '').trim().length >= 24;
 
@@ -153,4 +167,113 @@ export async function sendToSheet(env, row, { fetchImpl = fetch, timeoutMs = 100
   } finally {
     clearTimeout(timer);
   }
+}
+
+/* ---------- Google Drive folder per check ---------- */
+
+export const FOLDER_ID_RE = /^[\w-]{10,100}$/;
+export const folderUrl = (id) => `https://drive.google.com/drive/folders/${id}`;
+export const driveOn = (env) => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(env?.BC_DRIVE_URL || '').trim()) && String(env?.BC_DRIVE_SECRET || '').trim().length >= 24;
+
+/** The report file in the folder: only what the check holds, with the person and company when given. */
+export function reportFileText(c) {
+  const l = contextLabels(c);
+  const line = (k, v) => (v || v === 0 ? `${k}: ${v}` : '');
+  const head = [
+    'Paralox Media · AI Business Check',
+    line('Check ID', c.id), line('Date', c.createdAt),
+    '',
+    line('Company', c.businessName), line('Location', c.location),
+    line('Person', c.contactName), line('Phone', c.phone), line('Email', c.email),
+    line('Business type', BUSINESS_TYPES[c.business]?.label || c.business), line('Team', TEAM_SIZES[c.team]),
+    line('Offers', l.offerLabel), line('Main customers', l.audienceLabel), line('Main goal', l.goalLabel),
+    line('About the business', c.about),
+    '',
+    line('Score', typeof c.score === 'number' ? `${c.score}/100` : ''),
+    line('Areas', (c.areas || []).map((a) => `${CHECK_AREAS[a.key] || a.key} ${a.score}`).join(', ')),
+    line('Report written by', c.source === 'ai' ? 'AI' : 'the built-in rules'),
+  ];
+  const qa = answersText(c.questions, c.answers);
+  const body = ['', 'QUESTIONS AND ANSWERS', qa || '(none saved)', '', 'REPORT', reportText(c.report) || '(no report saved)'];
+  // Fields that weren't given are left out (never filled in); runs of blank lines become one.
+  return [...head, ...body].join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 200000);
+}
+
+/** The check as data for check.json: the saved fields only. */
+export const driveData = (c) => ({
+  id: c.id, createdAt: c.createdAt, businessName: c.businessName || '', location: c.location || '', contactName: c.contactName || '', phone: c.phone || '', email: c.email || '',
+  business: c.business, team: c.team || '', about: c.about || '', offer: c.offer || '', offerDetail: c.offerDetail || '', audience: c.audience || '', audienceDetail: c.audienceDetail || '', goal: c.goal || '',
+  score: c.score, areas: c.areas || [], questions: c.questions || {}, answers: c.answers || {}, report: c.report || {}, source: c.source === 'ai' ? 'ai' : 'rules',
+});
+
+const DRIVE_ERRORS = {
+  'not allowed': 'The Drive script refused Paralox Hub’s key: check BC_DRIVE_SECRET matches SECRET in the script.',
+  'parent folder not found': 'The Drive script can’t open the Business Checks folder: check PARENT_ID, and that the script’s owner can edit that folder.',
+  'bad id': 'The Drive script refused this check’s id.',
+  'unknown action': 'The Drive script is an older version: redeploy it as a new version.',
+  failed: 'The Drive script failed. See Executions in the Apps Script project.',
+};
+
+/** Ask the script for this check's folder. Never throws: { ok, folderId, name } or { ok: false, error }. */
+export async function sendToDrive(env, c, { fetchImpl = fetch, timeoutMs = 20000 } = {}) {
+  if (!driveOn(env)) return { ok: false, error: 'The Drive folder copy isn’t set up (BC_DRIVE_URL and BC_DRIVE_SECRET).' };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(String(env.BC_DRIVE_URL).trim(), {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctrl.signal,
+      body: JSON.stringify({
+        secret: String(env.BC_DRIVE_SECRET).trim(), action: 'folder',
+        check: { id: c.id, createdAt: c.createdAt || '', businessName: c.businessName || '', location: c.location || '', folderId: c.folderId || '', version: c.updatedAt || c.createdAt || '' },
+        report: reportFileText(c), data: driveData(c),
+      }),
+    });
+    const out = await res.json().catch(() => null);
+    if (!out) return { ok: false, error: `Google Drive didn’t answer properly (HTTP ${res.status}). Check the BC_DRIVE_URL deployment.` };
+    if (!out.ok) return { ok: false, error: DRIVE_ERRORS[out.error] || 'The Drive script refused the request.' };
+    if (!FOLDER_ID_RE.test(String(out.id || ''))) return { ok: false, error: 'The Drive script answered without a folder id.' };
+    return { ok: true, folderId: out.id, name: oneLine(out.name, 200) };
+  } catch (e) {
+    return { ok: false, error: e?.name === 'AbortError' ? 'Google Drive took too long to answer. Try again.' : 'Couldn’t reach Google Drive. Check the BC_DRIVE_URL deployment.' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Record the folder state. With `attempt`, only if that try is still the latest one, so an older try
+ * that finishes late never replaces a newer status. Returns false when the columns don't exist yet
+ * (migration 0013) or a newer try has taken over.
+ */
+async function markDrive(env, id, set, at, attempt) {
+  const cols = Object.keys(set);
+  try {
+    const r = await env.DB.prepare(`UPDATE business_checks SET ${cols.map((k) => `${k} = ?`).join(', ')}, drive_at = ? WHERE id = ?${attempt ? ' AND drive_attempt = ?' : ''}`)
+      .bind(...cols.map((k) => set[k]), at, id, ...(attempt ? [attempt] : [])).run();
+    return Boolean(r?.meta?.changes);
+  } catch (e) {
+    if (/no such column/i.test(String(e?.message || e))) return false;
+    throw e;
+  }
+}
+
+/**
+ * Make (or find again and update) this check's Drive folder and record the result for Hub.
+ * c: a saved check as shapeCheck gives it. Never throws for Drive problems; the error is saved.
+ * Returns { ok, folderId?, name?, error?, recorded }.
+ */
+export async function makeDriveFolder(env, c, deps = {}) {
+  const now = () => new Date().toISOString();
+  const attempt = `${Date.now().toString(36)}-${crypto.randomUUID()}`;
+  const started = await markDrive(env, c.id, { drive_status: 'pending', drive_error: '', drive_attempt: attempt }, now());
+  const r = await sendToDrive(env, { ...c, folderId: c.drive?.folderId || '' }, deps);
+  let recorded = false;
+  if (started) {
+    // A failure keeps the folder Hub already knows (if any), so the next try updates that one.
+    recorded = await markDrive(env, c.id, r.ok
+      ? { drive_status: 'done', drive_folder_id: r.folderId, drive_folder_name: r.name, drive_error: '' }
+      : { drive_status: 'failed', drive_error: oneLine(r.error, 300) }, now(), attempt);
+  }
+  if (!r.ok) console.warn('business-check drive folder failed', String(r.error).slice(0, 120));
+  return { ...r, recorded, superseded: started && !recorded };
 }

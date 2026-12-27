@@ -45,12 +45,25 @@ Step 3 of 5 asks what the business offers (products, services, both, or somethin
    - each check as a row: date, business, location, contact, type, team, description, score, area scores, questions and answers, report, and whether AI wrote the report.
    - A reloaded check updates its row instead of adding one.
 4. **If the Sheet is unreachable,** the check is still saved in the Hub; only the Sheet copy is missed for that check. When you change the script, deploy it as a **new version** (Manage deployments → Edit → New version).
+5. **Database for Drive folders:** apply `migrations/0013_business_check_drive.sql` (same command as above), so Hub can remember each check's folder. Until then, checks are saved as before and Hub says to apply it.
+6. **A Google Drive folder per check** (optional, like career Applications):
+   1. At script.google.com, create a **new standalone project**, e.g. "Paralox Business Check folders". It is separate from the Sheet script, so that one keeps its one-Sheet permission.
+   2. Paste `google-apps-script/BusinessChecksDrive.gs` into `Code.gs`. Show the manifest (Project Settings), then replace `appsscript.json` with `google-apps-script/BusinessChecksDrive.appsscript.json`.
+      - Permission: `drive` (Google shows "See, edit, create and delete all of your Google Drive files"). Google has no narrower permission that can add folders inside a folder the script didn't make. In the code, the script only creates folders and files inside `PARENT_ID` and updates its own files. It never deletes, trashes, moves, renames or shares anything.
+   3. **Script properties:** `SECRET` (a new long random value, at least 24 characters, not the Sheet one) and `PARENT_ID` (the id of the existing Business Checks folder: the part after `/folders/` in its link).
+   4. **Deploy → New deployment → Web app**: execute as *Me*, access *Anyone*. Authorise it, and copy the `/exec` URL. The Google account deploying it must be able to edit the Business Checks folder.
+   5. In Cloudflare Pages, add `BC_DRIVE_URL` (the URL) and `BC_DRIVE_SECRET` (the same value as `SECRET`), then redeploy the site.
+7. **What each folder holds:** it is named like `Business name - Town [date] (id tag)` and holds `Business Check report.txt` and `check.json`. They contain the company, and the person, phone and email only when given, plus the business details, score, every question with its answer, and the report. Fields that weren't given are left out.
+   - In Hub, each check shows its folder name and **Open Drive folder**. Older checks show **Create Drive folder**. A failure shows the reason and **Try again**.
+   - Repeating is safe: a reload, Try again, or a try that stopped part-way updates the same folder. The script never makes a second folder.
+   - A file someone else added or edited with the same name is never replaced: the new report goes into a new, dated file next to it.
+   - An older try that arrives late never replaces a newer report or status.
 
 ## Deleting
 
 - **Delete this check** (on a check in the Hub) removes it from the Hub.
-- A copy in the Google Sheet stays until you delete that row there.
-- Delete both if a visitor asks to be removed.
+- A copy in the Google Sheet stays until you delete that row there, and its Drive folder stays until you delete it in Drive. The scripts never delete anything.
+- Delete all three if a visitor asks to be removed.
 
 ## Tests
 

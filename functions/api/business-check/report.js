@@ -4,7 +4,8 @@
 // (older pages don't send them); unknown values are dropped, not refused. Contact details are optional; no IP address is kept. AI is used whenever it is available; the page tells visitors their answers
 // are processed by an AI service, and that the check is saved for the Paralox team.
 // Each completed check is saved in the Hub (Business Checks) with the report the visitor saw, and
-// copied to the Google Sheet when BC_SHEET_URL / BC_SHEET_SECRET are set. The business name,
+// copied to the Google Sheet when BC_SHEET_URL / BC_SHEET_SECRET are set, and given its own Google
+// Drive folder with the report when BC_DRIVE_URL / BC_DRIVE_SECRET are set. The business name,
 // location and contact details are never sent to the AI.
 // Always answers 200 with { report, source: 'ai' | 'rules', reason? }: if Gemini is not set
 // up, over its free quota or fails, the report is the non-AI one, so the page never breaks.
@@ -12,7 +13,7 @@ import { bad, json } from '../../_lib/util.js';
 import { askGemini } from '../../_lib/geminiReport.js';
 import { BUSINESS_TYPES, CHECK_ANSWERS, TEAM_SIZES, questionsFor, scoreCheck } from '../../../src/data/leadgen.js';
 import { ABOUT_MAX, buildPrompt, cleanAbout, cleanBusinessContext, fallbackReport } from '../../../src/data/bcReport.js';
-import { CHECK_ID_RE, cleanIdentity, saveCheck, saveSheetLink, sendToSheet, sheetRow, shownQuestions } from '../../_lib/businessChecks.js';
+import { CHECK_ID_RE, cleanIdentity, driveOn, makeDriveFolder, saveCheck, saveSheetLink, sendToSheet, shapeCheck, sheetRow, shownQuestions } from '../../_lib/businessChecks.js';
 
 const MAX_BODY = 8192;
 // Best effort, per worker instance: keeps one visitor (or a bot) from using up the free quota.
@@ -98,5 +99,13 @@ async function record({ env, waitUntil, deps, ip, input, result, report, source,
   const send = sendToSheet(env, sheetRow(c, at), { fetchImpl: deps.sheetFetch || fetch })
     .then((url) => { if (!url) { if (env.BC_SHEET_URL) console.warn('business-check sheet copy failed'); return; } return saveSheetLink(env, c.id, url); })
     .catch(() => {});
-  if (typeof waitUntil === 'function') waitUntil(send); else await send;
+  // Its own Drive folder with the report, from the row as saved (a reload finds the same folder).
+  // A failure is saved on the check, so Hub shows it with a Try again button.
+  const folder = driveOn(env)
+    ? env.DB.prepare('SELECT * FROM business_checks WHERE id = ?').bind(c.id).first()
+      .then((row) => row && makeDriveFolder(env, shapeCheck(row), { fetchImpl: deps.driveFetch || fetch }))
+      .catch((e) => console.warn('business-check drive folder failed', String(e?.message || e).slice(0, 120)))
+    : null;
+  const work = Promise.all([send, folder]);
+  if (typeof waitUntil === 'function') waitUntil(work); else await work;
 }
