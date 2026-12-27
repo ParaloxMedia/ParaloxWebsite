@@ -7,7 +7,7 @@ import { api } from './api';
 import { Icon } from './icons';
 import { A, Empty, Pill, fmtDate, go } from './ui';
 import QuoteDoc from '../components/QuoteDoc';
-import { DraftVia } from './Billing';
+import { DraftVia, clearHandoff, handOff, takeHandoff } from './Billing';
 import { useFit } from '../pages/QuoteView';
 
 export const QUOTE_STATUS = {
@@ -128,9 +128,10 @@ const EXAMPLE = 'For WPP Media, a 60 second corporate video for the Sunsilk laun
 
 export function QuoteNew({ quotes, billing, offline }) {
   const { d, actions } = quotes;
-  const [text, setText] = useState('');
+  const [text, setText] = useState(takeHandoff);
   const [reading, setReading] = useState(false);
   const [draft, setDraft] = useState(null);
+  useEffect(clearHandoff, []);
   if (offline) return <Empty icon="info" title="Quotations need the live Hub" />;
   if (!d) return <div className="adm-loading"><span /><span /><span /></div>;
   const read = async () => {
@@ -146,6 +147,15 @@ export function QuoteNew({ quotes, billing, offline }) {
           <h2>Check the quotation before saving</h2>
           <p className="adm-help"><DraftVia via={draft.via} /> {draft.via === 'ai' ? 'Worded by AI from what you typed' : 'Read from what you typed'}{draft.rateCard ? ' and checked against the rate card' : ' (no rate card loaded)'}. Prices are only ones you typed or a fixed rate-card price. Nothing is saved or sent until you save it.</p>
           {draft.aiNote && <p className="adm-help">{draft.aiNote}</p>}
+          {draft.suggestKind === 'invoice' && <p className="adm-help"><Icon n="info" size={14} /> This sounds like an invoice. <button type="button" className="adm-link-btn" onClick={() => handOff(text, '/admin/invoices/create')}>Make an invoice instead</button></p>}
+          {draft.clientOptions?.length > 0 && (
+            <div className="adm-q-choose"><span>Which client?</span>{draft.clientOptions.map((o) => (
+              <button type="button" key={o.id} className={`adm-btn sm${draft.clientId === o.id ? ' primary' : ''}`} onClick={() => {
+                const c = (billing?.d?.clients || []).find((x) => x.id === o.id);
+                setDraft((v) => ({ ...v, clientId: o.id, company: c ? c.company || c.name : o.name, contact: c && c.company ? c.name : v.contact, email: c?.email || v.email, phone: c?.phone || v.phone, warnings: v.warnings.filter((w) => !w.startsWith('Which client?')) }));
+              }}>{o.name}</button>
+            ))}</div>
+          )}
           {draft.warnings?.length > 0 && <ul className="adm-q-warn">{draft.warnings.map((w) => <li key={w}><Icon n="info" size={14} /> {w}</li>)}</ul>}
         </section>
         <QuoteForm quotes={quotes} billing={billing} initial={draft} submitLabel="Save quotation" onCancel={() => setDraft(null)} cancelLabel="Back to the text"

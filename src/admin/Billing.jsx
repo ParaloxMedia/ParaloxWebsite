@@ -188,27 +188,46 @@ export function DraftVia({ via }) {
 }
 
 const SOURCE_TEXT = { typed: 'as typed', previous: 'from the previous invoice', rate_card: 'rate card' };
+/** Text handed between Create invoice and Create quotation when the team picks the other one. */
+export const HANDOFF_KEY = 'plx-assist-text';
+export const takeHandoff = () => { try { return sessionStorage.getItem(HANDOFF_KEY) || ''; } catch { return ''; } };
+export const clearHandoff = () => { try { sessionStorage.removeItem(HANDOFF_KEY); } catch { /* private mode */ } };
+export const handOff = (text, to) => { try { sessionStorage.setItem(HANDOFF_KEY, text); } catch { /* private mode */ } go(to); };
 
 export function InvoiceCreate({ billing, offline }) {
   const { d, actions } = billing;
-  const [text, setText] = useState('');
+  const [text, setText] = useState(takeHandoff);
   const [reading, setReading] = useState(false);
   const [draft, setDraft] = useState(null);
   const [clientId, setClientId] = useState('');
+  // Opened from a client's page: that client is used when the text doesn't name one ("for this client").
+  const [hint] = useState(() => new URLSearchParams(window.location.search).get('client') || '');
+  useEffect(clearHandoff, []);
   const [err, setErr] = useState('');
   const [n, setN] = useState(0);
   if (offline) return <Empty icon="info" title="Creating invoices needs the live Hub" />;
   if (!d) return <div className="adm-loading"><span /><span /><span /></div>;
   const read = async () => {
     setReading(true); setErr('');
-    try { const r = await api('billing/invoices/draft', { method: 'POST', body: { text } }); setDraft(r.draft); setClientId(r.draft.clientId || ''); setN((x) => x + 1); } catch (e) { setErr(e.message); }
+    try { const r = await api('billing/invoices/draft', { method: 'POST', body: { text, clientId: hint || undefined } }); setDraft(r.draft); setClientId(r.draft.clientId || ''); setN((x) => x + 1); } catch (e) { setErr(e.message); }
     setReading(false);
   };
   const clients = [...d.clients].sort((a, b) => (a.company || a.name).localeCompare(b.company || b.name));
   if (draft) {
     const brands = [...new Set(d.invoices.filter((i) => i.clientId === clientId).map((i) => i.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const initial = { title: draft.title, brand: draft.brand, po: draft.po, currency: draft.currency, issueDate: draft.issueDate, dueDate: draft.dueDate, notes: '', doc: draft.doc };
-    const priced = draft.lines.filter((l) => l.title && (l.note || l.source));
+    const priced = draft.lines.map((l, i) => ({ ...l, i })).filter((l) => l.title && (l.note || l.source || l.options?.length));
+    // Choosing a rate-card item for a line: its name and its one fixed price. The form is refreshed with it.
+    const pickOption = (i, o) => {
+      setDraft((v) => ({
+        ...v,
+        doc: { ...v.doc, items: v.doc.items.map((it, n) => (n === i ? { ...it, title: o.name, rate: o.lkr } : it)) },
+        lines: v.lines.map((l, n) => (n === i ? { ...l, title: o.name, source: 'rate_card', note: `From the rate card: ${o.name}, ${o.text}.`, options: [] } : l)),
+        warnings: v.warnings.filter((w) => !/still needs? a price/.test(w)),
+      }));
+      setN((x) => x + 1);
+    };
+    const curName = (id) => { const c = d.clients.find((x) => x.id === id); return c ? c.company || c.name : ''; };
     return (
       <div className="adm-stack">
         <section className="adm-card adm-q-review">
@@ -216,9 +235,19 @@ export function InvoiceCreate({ billing, offline }) {
           <p className="adm-help"><DraftVia via={draft.via} /> {draft.basedOn ? `Lines repeated from ${draft.basedOn.number}${draft.basedOn.period ? ` (${draft.basedOn.period})` : ''} and moved to ${draft.doc.period}, with the same prices.` : 'Made from what you typed.'} Nothing is saved or sent until you add it.</p>
           {draft.aiNote && <p className="adm-help">{draft.aiNote}</p>}
           {draft.warnings?.length > 0 && <ul className="adm-q-warn">{draft.warnings.map((w) => <li key={w}><Icon n="info" size={14} /> {w}</li>)}</ul>}
-          {priced.length > 0 && <ul className="adm-q-lines">{priced.map((l, i) => <li key={i}><b>{l.title}</b>{l.source && <Pill tone={l.source === 'rate_card' ? 'amber' : 'green'}>{SOURCE_TEXT[l.source]}</Pill>}{l.note && <small>{l.note}</small>}</li>)}</ul>}
+          {draft.suggestKind === 'quotation' && <p className="adm-help"><Icon n="info" size={14} /> This sounds like a quotation. <button type="button" className="adm-link-btn" onClick={() => handOff(text, '/admin/quotations/new')}>Make a quotation instead</button></p>}
+          {draft.clientOptions?.length > 0 && (
+            <div className="adm-q-choose"><span>Which client?</span>{draft.clientOptions.map((c) => <button type="button" key={c.id} className={`adm-btn sm${clientId === c.id ? ' primary' : ''}`} onClick={() => setClientId(c.id)}>{c.name}</button>)}</div>
+          )}
+          {priced.length > 0 && <ul className="adm-q-lines">{priced.map((l) => (
+            <li key={l.i}><b>{l.title}</b>{l.source && <Pill tone={l.source === 'rate_card' ? 'amber' : 'green'}>{SOURCE_TEXT[l.source]}</Pill>}{l.note && <small>{l.note}</small>}
+              {l.options?.length > 0 && <span className="adm-q-opts">{l.options.map((o) => (o.lkr != null
+                ? <button type="button" key={o.ref} className="adm-btn sm" onClick={() => pickOption(l.i, o)}>Use {o.name} · {fmtMoney('LKR', o.lkr)}{o.unit ? ` ${o.unit}` : ''}</button>
+                : <span key={o.ref} className="adm-q-opt-text">{o.name}: {o.text}</span>))}</span>}
+            </li>
+          ))}</ul>}
           <div className="adm-form" style={{ marginTop: 14 }}>
-            <Input label={<>Client<i> *</i></>} help={draft.clientId && clientId !== draft.clientId ? 'The lines were made for the client first found: check them.' : ''}>
+            <Input label={<>Client<i> *</i></>} help={draft.clientId && clientId !== draft.clientId ? `The lines were made for ${curName(draft.clientId)}: check them.` : ''}>
               <select value={clientId} onChange={(e) => setClientId(e.target.value)}>
                 <option value="">Choose the client…</option>
                 {clients.map((c) => <option key={c.id} value={c.id}>{c.company || c.name}{c.company ? ` (${c.name})` : ''}</option>)}
@@ -241,7 +270,7 @@ export function InvoiceCreate({ billing, offline }) {
   return (
     <section className="adm-card">
       <h2>Create invoice</h2>
-      <p className="adm-help">Say who it’s for and which month. With no lines typed, the client’s last invoice is repeated for that month at the same prices. Add lines with prices for new work. Nothing is priced from a guess, and nothing is saved or sent until you check it.{d.ai ? ' AI (Gemini free tier) helps read it and word the subject.' : ''}</p>
+      <p className="adm-help">Type the work and who it’s for in your own words, e.g. “we did three static posts for WPP Media, give an invoice”{hint ? ` (or “for this client”: ${d.clients.find((c) => c.id === hint)?.company || d.clients.find((c) => c.id === hint)?.name || 'this client'})` : ''}. With no work typed, the client’s last invoice is repeated for the month at the same prices. Prices are only ones you typed, one fixed rate-card price or the previous invoice: nothing is guessed, and nothing is saved or sent until you check it.{d.ai ? ' AI (Gemini free tier) reads it and words the lines.' : ' Read by the built-in reader (AI is not switched on).'}</p>
       {err && <div className="adm-alert"><Icon n="info" /> <span>{err}</span></div>}
       <textarea className="adm-q-text" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={INVOICE_EXAMPLE} aria-label="Who the invoice is for" />
       <div className="adm-row end">
@@ -522,6 +551,7 @@ export function ClientDetail({ billing, id, offline }) {
           <div className="adm-row between"><h3 className="adm-h3" style={{ margin: 0 }}>Invoices</h3>
             {!adding && <span className="adm-row">
               <button type="button" className="adm-btn sm" onClick={() => setUploading(true)} disabled={offline}><Icon n="upload" size={16} /> Upload PDF</button>
+              <button type="button" className="adm-btn sm" onClick={() => go(`/admin/invoices/create?client=${c.id}`)} disabled={offline}><Icon n="pen" size={16} /> Create with AI</button>
               <button type="button" className="adm-btn primary sm" onClick={() => setAdding(true)} disabled={offline}><Icon n="plus" size={16} /> Create invoice</button>
             </span>}
           </div>

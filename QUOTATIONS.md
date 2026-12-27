@@ -30,6 +30,18 @@ Prepare a quotation from what a client asked for, check it against the private r
 - Anything else is dropped, and the draft tells you how many were dropped.
 - Every draft is checked by you before saving. Nothing is ever sent.
 
+## Free-form requests ("we did three static for this client; give an invoice")
+
+Both **Create invoice** and **Create quotation** take the work in your own words.
+- **With AI on:** Gemini reads the sentence. It understands agency shorthand ("static" means a static social media post, "reel", "carousel") and writes the line wording. It also picks a rate-card item only when exactly one clearly fits.
+- **With AI off, or if it fails:** the built-in reader does the same more simply. It handles number words ("three"), "x3", prices like "LKR 200,000" or "30k each", and leaves out filler words, months and the client's name.
+- **"For this client":** use **Create with AI** on a client's page, and that client is used when the sentence names none.
+- **Unclear client:** "Elite" when you have Elite Holdings and Elite Motors gives **Which client?** buttons. Nothing is picked for you.
+- **Unclear work:** "static" fits a static post and a static web banner at different prices. Each fitting item shows as **Use … · LKR x**, and the line stays unpriced until you choose.
+- **Prices:** starting prices ("+"), ranges and "request a quote" are never used as an amount.
+- **Wrong page:** if the sentence asks for the other document ("…give a quotation" on Create invoice), a link moves the text across.
+- **Manual forms stay:** **Create invoice** on a client's page (the form), and **Start blank** on Create quotation.
+
 ## Create invoice (Hub → Invoices → Create invoice)
 
 1. Type who it's for and the month, for example `For Elite Holdings, this month's invoice`.
@@ -102,7 +114,7 @@ Prepare a quotation from what a client asked for, check it against the private r
 
 ## Tests
 
-`node --test tests/quotations.test.mjs tests/billing-ai.test.mjs` uses a **synthetic** rate card (`tests/fixtures/rate-card.fixture.json`, made-up prices, not the real card). It covers:
+`node --test tests/quotations.test.mjs tests/billing-ai.test.mjs tests/billing-freeform.test.mjs` uses a **synthetic** rate card (`tests/fixtures/rate-card.fixture.json`, made-up prices, not the real card). It covers:
 - reading instructions, prices and quantities;
 - the "never an invented price" rules;
 - USD handling, and recognising existing clients;

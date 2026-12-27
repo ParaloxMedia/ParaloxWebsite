@@ -755,3 +755,9 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-bc-runs{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
 .adm-bc-runs li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:8px}
 .adm-bc-runs li.on{background:var(--p1,#f3efff)}
+
+/* Create invoice / quotation: choosing a client or a rate-card item */
+.adm-q-choose{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:.9rem}
+.adm-q-choose span{font-weight:600}
+.adm-q-opts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.adm-q-opt-text{font-size:.82rem;color:var(--ink3);padding:4px 0}

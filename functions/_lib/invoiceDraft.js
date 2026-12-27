@@ -5,8 +5,7 @@
 //   3. a line naming one fixed rate-card item may take that price, flagged to check.
 // No price is ever made up. AI (Gemini free tier) only helps read the sentence and word the
 // subject; without it the built-in reader below does the same job more simply.
-import { matchItems } from './rateCard.js';
-import { readItem, readPrice } from './quotations.js';
+import { cardChoice, clientCandidates, companyPhrase, detectKind, optionOf, readWorkItems } from './workText.js';
 import { AI_FALLBACK_TEXT, BillingAiError, ITEM_SCHEMA, PRICE_RULES, STYLE_RULES, askGemini, block, cardLines, clientLines, oneLine, takeTyped, typedAmounts } from './billingAi.js';
 
 export const TERMS_DAYS = { 'Due on receipt': 0, 'Net 7': 7, 'Net 15': 15, 'Net 30': 30 };
@@ -106,7 +105,7 @@ export function buildInvoiceDraft({ text, intent, clients = [], invoices = [], c
     if (!title) return null;
     const q = Number(it?.qty);
     const qty = Number.isFinite(q) && q > 0 && q <= 1e6 ? round2(q) : 1;
-    const line = { title, details: block(it?.details, 1500), qty, rate: '', source: null, note: '' };
+    const line = { title, details: block(it?.details, 1500), qty, rate: '', source: null, note: '', options: [] };
     if (Number(it?.price) > 0) {
       if (takeTyped(pool, it.price)) {
         const cur = ['LKR', 'USD'].includes(it.priceCurrency) ? it.priceCurrency : null;
@@ -119,11 +118,18 @@ export function buildInvoiceDraft({ text, intent, clients = [], invoices = [], c
       dropped++;
     }
     const ref = card && it?.cardRef ? card.find((c) => c.ref === oneLine(it.cardRef, 80)) : null;
-    const best = ref || (card ? matchItems(title, card)[0]?.item : null);
     if (ref && ref.kind === 'fixed' && (currency || 'LKR') === 'LKR') {
       line.rate = ref.lkr; line.source = 'rate_card'; line.note = `From the rate card: ${ref.name}, ${ref.text}. Check it fits.`;
-    } else if (best) line.note = `Rate card: ${best.name}, ${best.text}. Enter the price.`;
-    else line.note = 'No price typed: enter the price.';
+      return line;
+    }
+    if (ref) { line.note = `Rate card: ${ref.name}, ${ref.text}. Enter the price.`; return line; }
+    // Not clearly one item: offer the items that fit, priced only when the team picks one.
+    const choice = cardChoice(title, card);
+    const opts = choice.options || (choice.item ? [choice.item] : []);
+    line.options = opts.slice(0, 5).map(optionOf);
+    line.note = opts.length > 1 ? 'Several rate-card items fit: choose one, or enter the price.'
+      : opts.length === 1 ? `Rate card suggestion: ${opts[0].name}, ${opts[0].text}. Use it if it fits.`
+      : 'No price typed, and nothing on the rate card fits: enter the price.';
     return line;
   }).filter(Boolean);
 
@@ -153,7 +159,8 @@ export function buildInvoiceDraft({ text, intent, clients = [], invoices = [], c
   if (!terms) terms = 'Net 7';
   const due = terms in TERMS_DAYS ? addDays(today, TERMS_DAYS[terms]) : addDays(today, 7);
 
-  if (!client) warnings.unshift('Choose the client: none was clearly named.');
+  const options = (intent.clientOptions || []).map((id) => clients.find((c) => c.id === id)).filter(Boolean);
+  if (!client) warnings.unshift(options.length > 1 ? `Which client? ${options.map((c) => c.company || c.name).join(' or ')}: choose one.` : 'Choose the client: none was clearly named.');
   const already = mine.find((r) => { const { doc } = docOf(r); return doc?.period?.toLowerCase() === label.toLowerCase() && (!brand || docOf(r).brand.toLowerCase() === brand.toLowerCase()); });
   if (already) warnings.push(`${client.company || client.name} already has an invoice for ${label} (${already.number}). Check this isn’t a duplicate.`);
   if (dropped) warnings.push(`The AI suggested ${dropped === 1 ? 'a price' : `${dropped} prices`} you didn’t type, so ${dropped === 1 ? 'it was' : 'they were'} left out.`);
@@ -165,20 +172,32 @@ export function buildInvoiceDraft({ text, intent, clients = [], invoices = [], c
     title: title.slice(0, 300), brand: brand || (basedOn && prev ? prev.brand : ''), po,
     currency, issueDate: today, dueDate: due,
     doc: { period: label, terms, note: note || defaultNote || '', items: items.map((it) => ({ title: it.title, details: it.details, qty: it.qty, rate: it.rate })) },
-    lines: items.map((it) => ({ title: it.title, source: it.source, note: it.note })),
+    lines: items.map((it) => ({ title: it.title, source: it.source, note: it.note, options: it.options || [] })),
+    clientOptions: client ? [] : options.map((c) => ({ id: c.id, name: c.company || c.name })),
+    suggestKind: detectKind(text) === 'quotation' ? 'quotation' : null,
     basedOn, warnings, via,
   };
 }
 
-/** The built-in reader: client and month from the sentence, and any lines typed with prices. */
-export function readInvoiceText(text, clients = [], today = todayColombo()) {
-  const client = findClientInText(text, clients);
-  const items = String(text || '').split('\n').map((l) => l.trim()).filter((l) => l && readPrice(l)).map((l) => {
-    const it = readItem(l);
-    return { title: it.title, details: '', qty: it.qty, price: it.price?.amount || 0, priceCurrency: it.price?.currency || 'NONE', cardRef: '' };
-  }).filter((it) => it.title);
+/** Who the sentence means: { clientId, clientOptions } (the page's client when none is named). */
+export function pickClient(text, clients, hint = '') {
+  const cc = clientCandidates(text, clients);
+  if (cc.exact) return { clientId: cc.exact.id, clientOptions: [] };
+  if (cc.clients.length === 1) return { clientId: cc.clients[0].id, clientOptions: [] };
+  if (cc.clients.length > 1) return { clientId: '', clientOptions: cc.clients.map((c) => c.id) };
+  return { clientId: clients.some((c) => c.id === hint) ? hint : '', clientOptions: [] };
+}
+
+/** The built-in reader: client, month and the work described ("three static", "logo LKR 40,000"). */
+export function readInvoiceText(text, clients = [], today = todayColombo(), { cardItems = null, clientHint = '' } = {}) {
+  const who = pickClient(text, clients, clientHint);
+  const names = clients.filter((c) => c.id === who.clientId || who.clientOptions.includes(c.id)).flatMap((c) => [c.company, c.name]);
+  const items = readWorkItems(text, { clientNames: [...names, companyPhrase(text)] }).map((it) => {
+    const ch = cardChoice(it.title, cardItems);
+    return { title: ch.item && !it.price ? ch.item.name : it.title, details: '', qty: it.qty, price: it.price?.amount || 0, priceCurrency: it.price?.currency || 'NONE', cardRef: ch.item && !it.price ? ch.item.ref : '' };
+  });
   const cur = /\b(usd|us\$)|\$\s?\d/i.test(text) ? 'USD' : '';
-  return { clientId: client?.id || '', period: readMonth(text, today) || '', brand: '', po: '', subject: '', currency: cur, note: '', items };
+  return { ...who, period: readMonth(text, today) || '', brand: '', po: '', subject: '', currency: cur, note: '', items };
 }
 
 const SCHEMA = {
@@ -197,29 +216,34 @@ const SCHEMA = {
 
 const SYSTEM = `You prepare invoice drafts for Paralox Media, a creative and technology agency in Colombo, Sri Lanka. Many clients are agencies billed for their brands.
 From the team's short instruction, work out which client, which month, and any work they described.
-- clientId: only when the client clearly is one in the list; never guess between two.
+- clientId: only when the client clearly is one in the list; never guess between two. "This client" means the client the page was opened from, when given.
+- Agency shorthand: "static" or "statics" is a static social media post; "reel" a short vertical video; "carousel" a multi-image post. Use the team's quantity ("three static" is qty 3).
+- cardRef: only when exactly one rate-card item clearly fits; if several could (e.g. a reel edit or a full production), leave it empty.
 - period: "this month" is today's month; "last month" the one before; a month name means the nearest such month.
 - items: only the work the person described. If they just ask for the client's monthly invoice ("for Elite, this month's invoice"), return no items: the Hub repeats the client's previous invoice.
 ${PRICE_RULES}
 ${STYLE_RULES}`;
 
 /** The invoice draft: AI reads the sentence when it's on; the built-in reader otherwise or on failure. */
-export async function draftInvoice(env, text, { clients = [], loadInvoices, cardItems = null, defaultNote = '', today = todayColombo() } = {}, opts = {}) {
+export async function draftInvoice(env, text, { clients = [], loadInvoices, cardItems = null, defaultNote = '', today = todayColombo(), clientHint = '' } = {}, opts = {}) {
   let intent, via = 'rules', aiNote = '';
+  const hint = clients.find((c) => c.id === clientHint);
   try {
     const prompt = [
       `Today: ${today}`,
+      hint ? `Opened from client: ${hint.id} | ${oneLine(hint.company || hint.name, 120)}` : '',
       `Client list (id | company | contact):\n${clientLines(clients)}`,
       cardItems?.length ? `Rate card items (ref | name | section), without prices:\n${cardLines(cardItems)}` : '',
       `The team's instruction:\n"""\n${String(text).slice(0, 3000)}\n"""`,
     ].filter(Boolean).join('\n\n');
     const out = await askGemini(env, { system: SYSTEM, prompt, schema: SCHEMA, maxTokens: 3072 }, opts);
-    intent = { ...out, clientId: clients.some((c) => c.id === out.clientId) ? out.clientId : (findClientInText(text, clients)?.id || '') };
+    const who = clients.some((c) => c.id === out.clientId) ? { clientId: out.clientId, clientOptions: [] } : pickClient(text, clients, clientHint);
+    intent = { ...out, ...who };
     via = 'ai';
   } catch (e) {
     if (!(e instanceof BillingAiError)) throw e;
     aiNote = AI_FALLBACK_TEXT[e.reason] || '';
-    intent = readInvoiceText(text, clients, today);
+    intent = readInvoiceText(text, clients, today, { cardItems, clientHint });
   }
   const invoices = intent.clientId && loadInvoices ? await loadInvoices(intent.clientId) : [];
   return { ...buildInvoiceDraft({ text, intent, clients, invoices, cardItems, defaultNote, today, via }), ...(aiNote ? { aiNote } : {}) };

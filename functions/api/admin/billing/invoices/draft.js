@@ -1,5 +1,6 @@
-// POST /api/admin/billing/invoices/draft { text } → an invoice draft to review, e.g. from
-// "For Elite, this month's invoice". Saves nothing and sends nothing.
+// POST /api/admin/billing/invoices/draft { text, clientId? } → an invoice draft to review, e.g. from
+// "For Elite, this month's invoice" or "we did three static for this client" (clientId: the client
+// page it was opened from, used when no client is named). Saves nothing and sends nothing.
 // Lines are what was typed (typed prices), or the client's previous invoice repeated for the new
 // month (its own prices), never invented. Gemini (free tier) helps read the sentence only when
 // BILLING_AI_FREE_TIER_OK=yes and GEMINI_API_KEY are set; invoice amounts are never sent to it.
@@ -23,6 +24,7 @@ export async function onRequestPost({ request, env }) {
     `SELECT id, client_id, number, title, currency, amount, issue_date, status, data, created_at FROM invoices
      WHERE client_id = ? ORDER BY COALESCE(issue_date, substr(created_at, 1, 10)) DESC, created_at DESC LIMIT 60`,
   ).bind(clientId).all()).results || [];
-  const draft = await draftInvoice(env, text, { clients, loadInvoices, cardItems: card?.items || null, defaultNote: settings.note || '' });
+  const clientHint = typeof body?.clientId === 'string' ? body.clientId.slice(0, 80) : '';
+  const draft = await draftInvoice(env, text, { clients, loadInvoices, cardItems: card?.items || null, defaultNote: settings.note || '', clientHint });
   return json({ draft });
 }
