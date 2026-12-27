@@ -97,7 +97,7 @@ test('AI quotation: card prices, emails and phones are never sent to the AI', as
   assert.equal(d.via, 'ai'); assert.equal(d.items[0].rate, 44400);
   const sent = JSON.stringify(g.calls[0].body);
   for (const secret of ['44400', '44,400', '111000', '7700', '88800', 'nimali@wpp.example', '0770000001']) assert.ok(!sent.includes(secret), secret);
-  assert.ok(sent.includes('Logo design')); assert.ok(sent.includes('50% advance.'));
+  assert.ok(sent.includes('Logo design')); assert.ok(!sent.includes('50% advance.')); assert.equal(d.terms, '50% advance.');
 });
 
 test('AI quotation: when the AI fails or is off, the built-in reader still makes the draft', async () => {
@@ -110,6 +110,7 @@ test('AI quotation: when the AI fails or is off, the built-in reader still makes
   assert.equal(b.via, 'rules'); assert.equal(off.calls.length, 0); assert.ok(!b.aiNote);
   assert.equal(b.title, 'Logo design and Website'); // a plain subject when none was typed
 });
+test('standard terms survive fallback drafts without truncation', async () => { const terms = ['First clause '.repeat(60), 'Second clause']; const quota = fakeGemini({}, { status: 429 }); const options = { items: ITEMS, terms, today: TODAY }; assert.equal((await draftQuote({}, 'Logo design', options)).terms, terms.join('\n')); assert.equal((await draftQuote(AI_ENV, 'Logo design', options, { fetchImpl: quota.fetchImpl })).terms, terms.join('\n')); assert.equal((await draftQuote({}, 'Logo design', { items: ITEMS, today: TODAY })).terms, ''); });
 
 /* ---------- Invoices ---------- */
 

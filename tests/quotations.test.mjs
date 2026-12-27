@@ -220,6 +220,10 @@ test('Hub: upload the card, read an instruction, review, save, edit, mark sent, 
   const saved = await j(await createPost({ request: req(body), env, data: { admin: finance } }));
   assert.equal(saved.status, 200);
   const q = saved.body.quotation;
+  const longTerms = 'Synthetic clause '.repeat(40) + '\nLast clause';
+  const termEdit = await j(await onePatch({ request: req({ terms: longTerms }, 'PATCH'), env, params: { id: q.id }, data: { admin: finance } }));
+  assert.equal(termEdit.status, 200); assert.equal(termEdit.body.quotation.terms, longTerms);
+  assert.equal((await j(await onePatch({ request: req({ terms: 'x'.repeat(20001) }, 'PATCH'), env, params: { id: q.id }, data: { admin: finance } }))).status, 400);
   assert.equal(q.number, 'Q-2026-001'.replace('2026', String(new Date().getUTCFullYear())));
   assert.equal(q.amount, 40000 + 3 * 7700);
   assert.equal(q.status, 'draft'); assert.ok(q.token.length >= 20);
@@ -250,7 +254,7 @@ test('Hub: upload the card, read an instruction, review, save, edit, mark sent, 
   // The client's link: the quotation, without private fields.
   const pub = await j(await publicGet({ env, params: { token: q.token } }));
   assert.equal(pub.status, 200);
-  assert.equal(pub.body.quotation.number, q.number);
+  assert.equal(pub.body.quotation.number, q.number); assert.equal(pub.body.quotation.terms, longTerms);
   const raw = JSON.stringify(pub.body);
   for (const secret of ['price sensitive', 'Catering for 40 people\\n', 'instruction', 'notes', 'ravi@', 'source', 'ref', 'rate_card', 'typed']) assert.ok(!raw.includes(secret), secret);
   assert.deepEqual(Object.keys(pub.body.quotation.items[0]).sort(), ['details', 'qty', 'rate', 'title', 'unit']);
@@ -314,9 +318,10 @@ test('the quotation sheet: unpriced lines say "To be confirmed", no bank details
       bundle: true, format: 'cjs', platform: 'node', outfile, jsx: 'automatic', loader: { '.js': 'jsx', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
     });
     const m = createRequire(import.meta.url)(outfile);
-    const q = { number: 'Q-2026-001', company: 'Acme Holdings', contact: 'Ravi Perera', title: 'Website', currency: 'LKR', amount: 63100, issueDate: '2026-12-27', validUntil: '2027-01-10', status: 'sent', note: 'Ad spend not included.', terms: '50% upfront',
+    const q = { number: 'Q-2026-001', company: 'Acme Holdings', contact: 'Ravi Perera', title: 'Website', currency: 'LKR', amount: 63100, issueDate: '2026-12-27', validUntil: '2027-01-10', status: 'sent', note: 'Ad spend not included.', terms: 'Synthetic clause one\nSynthetic clause two',
       items: [{ title: 'Logo design', qty: 1, rate: 40000, unit: '' }, { title: 'Post design', qty: 3, rate: 7700, unit: 'per post' }, { title: 'Company website', qty: 1, rate: null, unit: '' }] };
     const html = m.renderToStaticMarkup(m.createElement(m.QuoteDoc, { q, company: { legal: 'Test Co' } }));
+    assert.match(html, /Terms and conditions/); assert.match(html, /white-space:pre-wrap/); assert.ok(html.includes('Synthetic clause one\nSynthetic clause two'));
     assert.match(html, /QUOTATION/); assert.match(html, /Q-2026-001/); assert.match(html, /Prepared For/);
     assert.match(html, /To be confirmed/); assert.match(html, /not included in the total/);
     assert.match(html, /LKR 63,100\.00/); assert.match(html, /Valid Until/); assert.match(html, /nothing is payable/);

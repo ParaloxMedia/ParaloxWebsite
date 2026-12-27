@@ -48,7 +48,6 @@ export default function QuoteDoc({ q, company = {} }) {
         <dl className="iv-dates">
           {q.issueDate && <div><dt>Quotation Date :</dt><dd>{date(q.issueDate)}</dd></div>}
           {q.validUntil && <div><dt>Valid Until :</dt><dd>{date(q.validUntil)}</dd></div>}
-          {q.terms && <div><dt>Terms :</dt><dd>{q.terms}</dd></div>}
         </dl>
       </section>
 
@@ -76,6 +75,7 @@ export default function QuoteDoc({ q, company = {} }) {
       </dl>
       {open && <p className="iv-q-open">Lines marked “To be confirmed” are not included in the total.</p>}
 
+      {q.terms && <section className="iv-notes"><h2>Terms and conditions</h2><p style={{ whiteSpace: 'pre-wrap' }}>{q.terms}</p></section>}
       <section className="iv-notes">
         <h2>Notes</h2>
         {q.note && <p>{q.note}</p>}

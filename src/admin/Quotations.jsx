@@ -241,7 +241,7 @@ function QuoteForm({ quotes, billing, initial, onSubmit, onCancel, submitLabel, 
         <Input label="Title" help="What the quotation is for."><input value={f.title} onChange={set('title')} placeholder="Website and branding" /></Input>
         <Input label="Quotation date"><input type="date" value={f.issueDate} onChange={set('issueDate')} /></Input>
         <Input label="Valid until"><input type="date" value={f.validUntil} onChange={set('validUntil')} /></Input>
-        <Input label="Terms" help="Optional, e.g. 50% upfront."><input value={f.terms} onChange={set('terms')} /></Input>
+        <Input label="Terms and conditions" help="Review and edit before sharing."><textarea rows={5} value={f.terms} onChange={set('terms')} /></Input>
       </div>
 
       <RatePicker quotes={quotes} currency={f.currency} onPick={(line) => setF((v) => ({ ...v, items: [...v.items.filter((it) => it.title.trim() || it.rate !== ''), line] }))} />

@@ -16,7 +16,7 @@ const SCHEMA = {
     subject: { type: 'STRING', description: 'A professional quotation subject, under 90 characters' },
     currency: { type: 'STRING', enum: ['LKR', 'USD'] },
     validDays: { type: 'INTEGER', description: 'Validity in days if the person gave one, else 0' },
-    terms: { type: 'STRING', description: 'Short payment terms for the quotation, under 120 characters, only from the person or the standard terms' },
+    terms: { type: 'STRING', description: 'Leave empty; standard terms are applied separately' },
     note: { type: 'STRING', description: 'A short, professional note to the client (2 sentences at most), or empty' },
     items: { type: 'ARRAY', items: ITEM_SCHEMA },
   },
@@ -31,7 +31,7 @@ From the team's short request, write a professional quotation: who it is for, a 
 - subject: specific and professional, e.g. "Corporate Brand Video Production" or "Social Media Content Production – Sunsilk". No company name unless it is the end brand.
 - One line per distinct service the person asked for. Do not add services they did not ask for.
 - currency: USD only if the person typed USD or $; otherwise LKR.
-- terms: when the person gives none, use "50% advance, balance before final delivery" if the standard terms say so, else empty.
+- terms: leave empty; standard terms are applied separately.
 ${PRICE_RULES}
 ${STYLE_RULES}`;
 
@@ -125,19 +125,20 @@ export function rulesQuote(text, { items = null, clients = [], today = todayColo
  * explains a fallback.
  */
 export async function draftQuote(env, text, { items = null, terms = [], clients = [], today = todayColombo() } = {}, opts = {}) {
-  const rules = () => rulesQuote(text, { items, clients, today });
+  const standardTerms = (Array.isArray(terms) ? terms : []).filter((t) => typeof t === 'string' && t.trim()).join('\n');
+  const withTerms = (draft) => ({ ...draft, terms: standardTerms });
+  const rules = () => withTerms(rulesQuote(text, { items, clients, today }));
   try {
     const prompt = [
       `Today: ${today}`,
       `Client list (id | company | contact):\n${clientLines(clients)}`,
       items?.length ? `Rate card items (ref | name | section), without prices:\n${cardLines(items)}` : 'There is no rate card.',
-      terms?.length ? `Standard terms:\n${terms.slice(0, 12).map((t) => `- ${oneLine(t, 200)}`).join('\n')}` : '',
       `The team's request:\n"""\n${String(text).slice(0, 5000)}\n"""`,
     ].filter(Boolean).join('\n\n');
     const out = await askGemini(env, { system: SYSTEM, prompt, schema: SCHEMA }, opts);
     const draft = shapeAiQuote(out, text, { items, clients, today });
     if (!draft.items.length) return { ...rules(), aiNote: AI_FALLBACK_TEXT.bad_output };
-    return draft;
+    return withTerms(draft);
   } catch (e) {
     if (!(e instanceof BillingAiError)) throw e;
     return { ...rules(), aiNote: AI_FALLBACK_TEXT[e.reason] || '' };

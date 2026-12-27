@@ -281,7 +281,7 @@ export function cleanQuote(body, { partial = false } = {}) {
     f.amount = round2(items.reduce((t, it) => t + (it.rate === null ? 0 : round2(it.qty * it.rate)), 0));
   }
   if (body.note !== undefined) f.note = str(body.note, 2000);
-  if (body.terms !== undefined) f.terms = str(body.terms, 500);
+  if (body.terms !== undefined) { const terms = String(body.terms ?? '').trim(); if (terms.length > 20000) return { error: bad('Terms must be at most 20000 characters') }; f.terms = terms; }
   if (f.number === '') return { error: bad('Quotation number is required') };
   if (f.company === '' && !f.client_id) return { error: bad('Add who the quotation is for') };
   if (!partial) {
