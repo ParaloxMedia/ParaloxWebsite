@@ -81,7 +81,7 @@ test('input validation', async () => {
   assert.equal(await run(body({ about: 42 })), 400);
   assert.equal(await run(body({ about: 'x'.repeat(ABOUT_MAX * 2 + 1) })), 400);
   assert.equal(await run('{'), 400);
-  assert.equal(await run('x'.repeat(5000)), 413);
+  assert.equal(await run('x'.repeat(9000)), 413);
   assert.equal(await run(body(), { Origin: 'https://evil.test' }), 403);
   assert.equal(await run(body(), { 'Content-Type': 'text/plain' }), 415);
   assert.equal(cleanAbout('a\u0000b <script>' + 'x'.repeat(400)).length, ABOUT_MAX);

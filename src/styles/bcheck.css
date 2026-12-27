@@ -474,3 +474,14 @@
 .bc-worded{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 0;color:#CDB4FF;font-size:.82rem;letter-spacing:.01em}
 .bc .bc-cta[disabled]{cursor:progress;opacity:.92}
 .bc-cta .bc-dots i{background:#fff}
+
+/* Step 3: business name, location and optional contact */
+.bc-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-top:22px}
+.bc-field{display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:var(--tx2)}
+.bc-field i{font-style:normal;opacity:.75;font-size:.8rem;margin-left:4px}
+.bc-field input{width:100%;padding:14px 16px;border-radius:14px;border:1px solid rgba(241,238,255,.22);background:rgba(20,16,32,.78);color:var(--tx);font:inherit;font-size:1rem;box-sizing:border-box}
+.bc-field input::placeholder{color:#8f8aa3}
+.bc-field input:focus{outline:2px solid var(--acc);outline-offset:2px;border-color:transparent}
+.bc-fields-sub,.bc-fields .bc-about-note,.bc-fields .bc-actions{grid-column:1/-1}
+.bc-fields-sub{margin:8px 2px 0;color:var(--tx);font-weight:600;font-size:.95rem}
+@media (max-width:640px){.bc-fields{grid-template-columns:1fr}}

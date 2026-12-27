@@ -11,6 +11,7 @@ import { Billing, BillingSettings, ClientDetail, ClientNew, InvoiceCreate, useBi
 import Access from './Access';
 import { Expenses, ProfitLoss, useExpenses } from './Expenses';
 import { QuoteDetail, QuoteNew, QuotePrint, Quotations, useQuotations } from './Quotations';
+import { BusinessCheckDetail, BusinessChecks, useBusinessChecks } from './BusinessChecks';
 import './admin.css';
 
 /* ---------- Routing inside /admin ---------- */
@@ -61,6 +62,7 @@ const NAV = [
     { view: 'dashboard', label: 'Dashboard', icon: 'home' },
     { view: 'applications', label: 'Applications', icon: 'inbox', badge: 'new' },
     { view: 'leads', label: 'Leads', icon: 'star', badge: 'leads' },
+    { view: 'business-checks', label: 'Business Checks', icon: 'pulse' },
     { view: 'lead-rules', label: 'Potential rules', icon: 'settings' },
   ] },
   { title: 'Finance', items: [
@@ -621,7 +623,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
 
 /* ---------- App ---------- */
 
-const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'lead-rules': 'Potential rules', invoices: 'Invoices', quotations: 'Quotations', 'billing-settings': 'Payment settings', expenses: 'Expenses', 'profit-loss': 'Profit & loss', access: 'Team access', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
+const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'business-checks': 'Business Checks', 'lead-rules': 'Potential rules', invoices: 'Invoices', quotations: 'Quotations', 'billing-settings': 'Payment settings', expenses: 'Expenses', 'profit-loss': 'Profit & loss', access: 'Team access', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
 
 export default function Admin() {
   const route = useAdminRoute();
@@ -653,6 +655,7 @@ export default function Admin() {
   const billingData = useBilling(say, !loading && !offline && can.billing);
   const billing = { ...billingData, say };
   const quotesData = useQuotations(say, !loading && !offline && can.billing && route.view === 'quotations');
+  const checksData = useBusinessChecks(say, !loading && !offline && route.view === 'business-checks');
   const expensesData = useExpenses(say, !loading && !offline && (route.view === 'expenses' || (route.view === 'profit-loss' && can.billing)));
 
   const loadPublish = useCallback(() => api('publish').then(setPublish).catch(() => {}), []);
@@ -805,6 +808,7 @@ export default function Admin() {
     : view === 'leads' && route.id === 'new' ? 'New lead'
     : view === 'invoices' && route.id === 'new' ? 'New client'
     : view === 'invoices' && route.id === 'create' ? 'Create invoice'
+    : view === 'business-checks' && route.id ? (checksData.d?.checks.find((x) => x.id === route.id)?.businessName || 'Check')
     : view === 'quotations' && route.id === 'new' ? 'Create quotation'
     : view === 'quotations' && route.id ? (quotesData.d?.quotations.find((x) => x.id === route.id)?.number || 'Quotation')
     : view === 'invoices' && route.id ? (() => { const c = billingData.d?.clients.find((x) => x.id === route.id); return c ? c.company || c.name : 'Client'; })()
@@ -830,6 +834,8 @@ export default function Admin() {
     : route.id === 'create' ? <InvoiceCreate billing={billing} offline={readOnly} />
     : route.id ? <ClientDetail billing={billing} id={route.id} offline={readOnly} />
     : <Billing billing={billing} offline={readOnly} />;
+  else if (view === 'business-checks') page = readOnly ? <Empty icon="info" title="Business Checks need the live Hub" />
+    : route.id ? <BusinessCheckDetail checks={checksData} id={route.id} offline={readOnly} /> : <BusinessChecks checks={checksData} />;
   else if (view === 'quotations') page = route.id === 'new' ? <QuoteNew quotes={quotesData} billing={billing} offline={readOnly} />
     : route.id ? <QuoteDetail quotes={quotesData} billing={billing} id={route.id} offline={readOnly} />
     : <Quotations quotes={quotesData} offline={readOnly} />;

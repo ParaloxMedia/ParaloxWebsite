@@ -87,6 +87,9 @@ const areaWord = (n) => (n >= 75 ? 'Strong' : n >= 45 ? 'Room to grow' : 'Needs 
 const SWIPE_SAID = { yes: 'True', no: 'Not true', unsure: 'Not sure' };
 const PROGRESS_KEY = 'plx-check-progress'; // answers kept in this tab while the check is open
 const newSeed = () => 1 + Math.floor(Math.random() * 2 ** 31);
+// One id per completed check, so a reload updates the same saved check instead of adding another.
+const newCheckId = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[b % 56]).join('');
+const ID_MAX = 120;
 const buzz = () => { try { navigator.vibrate?.(12); } catch { /* not supported */ } };
 
 // The example on the landing page and behind "View sample report": a real result, worked out
@@ -327,7 +330,7 @@ const FAQS = [
   { key: 'pax', title: 'Who is PAX?', a: 'PAX is the Paralox AI business consultant. PAX scores your answers with rules our team wrote, then an AI agent studies your answers and what you tell us about your business to write your take, your plan and the steps for your business. When the AI is busy, PAX uses the advice our team wrote for your kind of business.' },
   { key: 'score', title: 'How is my score calculated?', a: 'Each answer scores 0, 40, 70 or 100. Each area is the average of its questions, with the gaps that cost a business most counting more. Your score is the average of the five areas.' },
   { key: 'free', title: 'Can I see my results for free?', a: 'Yes. Your score, top three fixes and four-week plan appear straight away. No sign-up and no email.' },
-  { key: 'data', title: 'What happens to my answers?', a: 'To write your report, your answers and description are sent to our server and processed by a third-party AI service, with phone numbers, emails and links removed. That service may use them to improve its products. We don’t store them unless you send them to us with a consultation request.' },
+  { key: 'data', title: 'What happens to my answers?', a: 'To write your report, your answers and description are sent to our server and processed by a third-party AI service, with phone numbers, emails and links removed. That service may use them to improve its products. Paralox Media saves your business name, location, any contact details you choose to give, your answers and your report, so our team can follow up and prepare for a consultation. Your name, location and contact details are never sent to the AI service, and we don’t share them. To have your check deleted, email info@paraloxmedia.com.' },
 ];
 
 const HOW = [
@@ -542,13 +545,15 @@ function Results({ result, sample, biz, bizKey, about, team, answers, tailored, 
 }
 
 export function BusinessCheck() {
-  const [view, setViewRaw] = useState('home'); // home | business | team | q | result | sample
+  const [view, setViewRaw] = useState('home'); // home | business | team | name | about | q | result | sample
   const [dir, setDir] = useState('fwd');
   const [modal, setModal] = useState(null); // how | faq | score
   const [i, setI] = useState(0);
   // wording: the AI's version of each question for this business (wordingFor: the description it
   // was made from); seed: this visit's question order.
-  const [profile, setProfile] = useState({ business: null, team: null, about: '', aboutDone: false, wording: null, wordingFor: '', seed: null });
+  // businessName, location (asked) and contactName, phone, email (optional) are saved with the check for
+  // the Paralox team and never sent to the AI. checkId: this check's id.
+  const [profile, setProfile] = useState({ business: null, team: null, businessName: '', location: '', contactName: '', phone: '', email: '', nameDone: false, about: '', aboutDone: false, wording: null, wordingFor: '', seed: null, checkId: null });
   const [tailoring, setTailoring] = useState(false);
   const [tailored, setTailored] = useState(null); // { key, loading, report }
   const [answers, setAnswers] = useState({});
@@ -559,7 +564,7 @@ export function BusinessCheck() {
   const done = QS.filter((q) => answers[q.id]).length;
   const result = useMemo(() => (view === 'result' ? scoreCheck(answers, profile.business) : null), [view, answers, profile.business]);
   const biz = BUSINESS_TYPES[profile.business] || BUSINESS_TYPES.other;
-  const ORDER = ['home', 'sample', 'business', 'team', 'about', 'q', 'result'];
+  const ORDER = ['home', 'sample', 'business', 'team', 'name', 'about', 'q', 'result'];
 
   const setView = (to) => {
     setDir(ORDER.indexOf(to) < ORDER.indexOf(view) ? 'back' : 'fwd');
@@ -582,6 +587,7 @@ export function BusinessCheck() {
   const start = () => {
     if (!profile.business) return setView('business');
     if (!profile.team) return setView('team');
+    if (!profile.nameDone) return setView('name');
     if (!profile.aboutDone) return setView('about');
     const next = QS.findIndex((q) => !answers[q.id]);
     if (next === -1) return setView('result');
@@ -601,7 +607,7 @@ export function BusinessCheck() {
   const prev = () => {
     if (i > 0) { setDir('back'); setI(i - 1); } else setView('about');
   };
-  const retake = () => { setAnswers({}); setTailored(null); setProfile((p) => ({ ...p, seed: newSeed() })); setI(0); setView('q'); };
+  const retake = () => { setAnswers({}); setTailored(null); setProfile((p) => ({ ...p, seed: newSeed(), checkId: newCheckId() })); setI(0); setView('q'); };
   const toPlan = () => {
     try { sessionStorage.setItem(CHECK_KEY, JSON.stringify({ answers, services: result?.services || [], business: profile.business, team: profile.team, about: cleanAbout(profile.about) })); } catch { /* private mode */ }
     navigate('/start-project');
@@ -622,12 +628,12 @@ export function BusinessCheck() {
 
   const pickBiz = (k) => choose(k, () => {
     if (profile.business !== k) setAnswers({});
-    setProfile((p) => (p.business === k && p.seed ? p : { ...p, business: k, wording: null, wordingFor: '', seed: newSeed() }));
+    setProfile((p) => (p.business === k && p.seed ? p : { ...p, business: k, wording: null, wordingFor: '', seed: newSeed(), checkId: newCheckId() }));
     setView('team');
   });
   const pickTeam = (k) => choose(k, () => {
     setProfile((p) => ({ ...p, team: k }));
-    setView('about');
+    setView('name');
   });
   const toQuestions = () => {
     const next = QS.findIndex((q) => !answers[q.id]);
@@ -668,12 +674,17 @@ export function BusinessCheck() {
     if (!reportKey || tailored?.key === reportKey) return undefined;
     const local = fallbackReport({ result, type: profile.business, team: profile.team, about: profile.about });
     setTailored({ key: reportKey, loading: true, report: local });
+    const checkId = profile.checkId || newCheckId();
+    if (!profile.checkId) setProfile((p) => ({ ...p, checkId }));
     const ctrl = new AbortController();
     const stop = setTimeout(() => ctrl.abort(), 20000);
     const done = (report) => setTailored((t) => (t?.key === reportKey ? { key: reportKey, report } : t));
     fetch('/api/business-check/report', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-      body: JSON.stringify({ business: profile.business, team: profile.team, answers, about: profile.about }),
+      body: JSON.stringify({
+        checkId, business: profile.business, team: profile.team, answers, about: profile.about, wording: profile.wording || undefined,
+        businessName: profile.businessName, location: profile.location, contactName: profile.contactName, phone: profile.phone, email: profile.email,
+      }),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => done(d?.report?.solutions ? d.report : local))
@@ -729,8 +740,8 @@ export function BusinessCheck() {
   } else if (view === 'business') {
     body = (
       <div className="bc-wrap bc-quiz wide">
-        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>1</b> of 3</span></div>
-        <div className="bc-segs two" aria-hidden="true"><i className="now" /><i /><i /></div>
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>1</b> of 4</span></div>
+        <div className="bc-segs two" aria-hidden="true"><i className="now" /><i /><i /><i /></div>
         <h2 className="bc-q">What kind of business do you run?</h2>
         <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>Pick the one closest to you. I’ll word the questions for your kind of business.</p></div>
         <div className="bc-biz">
@@ -751,8 +762,8 @@ export function BusinessCheck() {
   } else if (view === 'team') {
     body = (
       <div className="bc-wrap bc-quiz">
-        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>2</b> of 3</span></div>
-        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="now" /><i /></div>
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>2</b> of 4</span></div>
+        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="now" /><i /><i /></div>
         <h2 className="bc-q">How big is your team?</h2>
         <div className="bc-answers">
           {Object.entries(TEAM_SIZES).map(([k, l], n) => {
@@ -767,12 +778,36 @@ export function BusinessCheck() {
         <div className="bc-q-nav"><button type="button" onClick={() => setView('business')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
       </div>
     );
+  } else if (view === 'name') {
+    const field = (k) => (e) => setProfile((p) => ({ ...p, [k]: e.target.value.slice(0, ID_MAX) }));
+    const ready = profile.businessName.trim().length >= 2 && profile.location.trim().length >= 2;
+    const submitName = (e) => { e.preventDefault(); if (!ready) return; setProfile((p) => ({ ...p, businessName: p.businessName.trim(), location: p.location.trim(), nameDone: true })); setView('about'); };
+    body = (
+      <div className="bc-wrap bc-quiz">
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>3</b> of 4</span></div>
+        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="done" /><i className="now" /><i /></div>
+        <h2 className="bc-q">What’s your {biz.noun} called, and where is it?</h2>
+        <form className="bc-fields" onSubmit={submitName}>
+          <label className="bc-field"><span>Business name</span><input required autoComplete="organization" value={profile.businessName} onChange={field('businessName')} placeholder="e.g. Ocean Spice Restaurant" maxLength={ID_MAX} /></label>
+          <label className="bc-field"><span>Location</span><input required autoComplete="address-level2" value={profile.location} onChange={field('location')} placeholder="Town or city, e.g. Negombo" maxLength={ID_MAX} /></label>
+          <p className="bc-fields-sub">Want us to send tips or talk it through? Optional:</p>
+          <label className="bc-field"><span>Your name <i>optional</i></span><input autoComplete="name" value={profile.contactName} onChange={field('contactName')} maxLength={80} /></label>
+          <label className="bc-field"><span>Phone / WhatsApp <i>optional</i></span><input type="tel" autoComplete="tel" inputMode="tel" value={profile.phone} onChange={field('phone')} placeholder="07X XXX XXXX" maxLength={30} /></label>
+          <label className="bc-field"><span>Email <i>optional</i></span><input type="email" autoComplete="email" value={profile.email} onChange={field('email')} maxLength={200} /></label>
+          <p className="bc-about-note ai"><Ico n="shield" size={15} /> Paralox Media saves these details with your answers and report so our team can follow up and prepare for a consultation. They’re never sent to the AI service, and we don’t share them.</p>
+          <div className="bc-actions">
+            <button type="submit" className="bc-cta" disabled={!ready}><Ico n="spark" size={20} /> Continue</button>
+          </div>
+        </form>
+        <div className="bc-q-nav"><button type="button" onClick={() => setView('team')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
+      </div>
+    );
   } else if (view === 'about') {
     const left = ABOUT_MAX - profile.about.length;
     body = (
       <div className="bc-wrap bc-quiz">
-        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>3</b> of 3 · optional</span></div>
-        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="done" /><i className="now" /></div>
+        <div className="bc-q-top"><span className="bc-area" style={{ '--c': '#BE9BFF' }}><Ico n="case" size={20} /> About you</span><span className="bc-count">Step <b>4</b> of 4 · optional</span></div>
+        <div className="bc-segs two" aria-hidden="true"><i className="done" /><i className="done" /><i className="done" /><i className="now" /></div>
         <h2 className="bc-q">What does your {biz.noun} do?</h2>
         <div className="bc-guide"><img src="/brand/pax-button.webp" alt="" width="48" height="48" /><p>Tell me what you do and I’ll study it with your answers to build your plan. For example: “Seafood restaurant in Negombo, busy weekends, quiet weekdays.”</p></div>
         <label className="bc-about">
@@ -787,7 +822,7 @@ export function BusinessCheck() {
           </button>
           {!tailoring && <button type="button" className="bc-link" onClick={() => aboutNext(true)}>Skip this step</button>}
         </div>
-        <div className="bc-q-nav"><button type="button" onClick={() => setView('team')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
+        <div className="bc-q-nav"><button type="button" onClick={() => setView('name')}>Previous question</button><button type="button" onClick={() => setView('home')}>Exit check</button></div>
       </div>
     );
   } else {
