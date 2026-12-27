@@ -36,7 +36,7 @@ export async function onRequestPatch({ request, env, params, data }) {
   if (f.status === 'due') { sets.push('fee = ?'); vals.push(null); }
   if (f.doc || f.tags) {
     const d = JSON.parse(inv.data || '{}');
-    if (f.doc) d.doc = f.doc;
+    if (f.doc) { if (body.conditions === undefined && d.doc?.conditions !== undefined) f.doc.conditions = d.doc.conditions; d.doc = f.doc; }
     for (const [k, v] of Object.entries(f.tags || {})) { if (v) d[k] = v; else delete d[k]; }
     sets.push('data = ?'); vals.push(JSON.stringify(d));
   }

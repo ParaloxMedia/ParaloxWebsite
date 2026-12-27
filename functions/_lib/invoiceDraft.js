@@ -83,7 +83,7 @@ function periodOf(inv, doc) {
  *   intent: { clientId, period (YYYY-MM|''), brand, po, subject, currency, note, items: [{ title, details, qty, price, priceCurrency, cardRef }] }
  *   invoices: that client's invoices (rows), newest first
  */
-export function buildInvoiceDraft({ text, intent, clients = [], invoices = [], cardItems = null, defaultNote = '', today = todayColombo(), via = 'rules' }) {
+export function buildInvoiceDraft({ text, intent, clients = [], invoices = [], cardItems = null, cardTerms = [], defaultNote = '', today = todayColombo(), via = 'rules' }) {
   const client = clients.find((c) => c.id === intent.clientId) || null;
   const period = YM_RE.test(intent.period || '') ? intent.period : (readMonth(text, today) || today.slice(0, 7));
   const label = monthLabel(period);
@@ -171,7 +171,7 @@ export function buildInvoiceDraft({ text, intent, clients = [], invoices = [], c
     clientId: client?.id || null,
     title: title.slice(0, 300), brand: brand || (basedOn && prev ? prev.brand : ''), po,
     currency, issueDate: today, dueDate: due,
-    doc: { period: label, terms, note: note || defaultNote || '', items: items.map((it) => ({ title: it.title, details: it.details, qty: it.qty, rate: it.rate })) },
+    doc: { period: label, terms, conditions: basedOn && prev?.doc?.conditions != null ? prev.doc.conditions : (Array.isArray(cardTerms) ? cardTerms.filter(t => typeof t === 'string' && t.trim()).join('\n') : ''), note: note || defaultNote || '', items: items.map((it) => ({ title: it.title, details: it.details, qty: it.qty, rate: it.rate })) },
     lines: items.map((it) => ({ title: it.title, source: it.source, note: it.note, options: it.options || [] })),
     clientOptions: client ? [] : options.map((c) => ({ id: c.id, name: c.company || c.name })),
     suggestKind: detectKind(text) === 'quotation' ? 'quotation' : null,
@@ -225,7 +225,7 @@ ${PRICE_RULES}
 ${STYLE_RULES}`;
 
 /** The invoice draft: AI reads the sentence when it's on; the built-in reader otherwise or on failure. */
-export async function draftInvoice(env, text, { clients = [], loadInvoices, cardItems = null, defaultNote = '', today = todayColombo(), clientHint = '' } = {}, opts = {}) {
+export async function draftInvoice(env, text, { clients = [], loadInvoices, cardItems = null, cardTerms = [], defaultNote = '', today = todayColombo(), clientHint = '' } = {}, opts = {}) {
   let intent, via = 'rules', aiNote = '';
   const hint = clients.find((c) => c.id === clientHint);
   try {
@@ -246,5 +246,5 @@ export async function draftInvoice(env, text, { clients = [], loadInvoices, card
     intent = readInvoiceText(text, clients, today, { cardItems, clientHint });
   }
   const invoices = intent.clientId && loadInvoices ? await loadInvoices(intent.clientId) : [];
-  return { ...buildInvoiceDraft({ text, intent, clients, invoices, cardItems, defaultNote, today, via }), ...(aiNote ? { aiNote } : {}) };
+  return { ...buildInvoiceDraft({ text, intent, clients, invoices, cardItems, cardTerms, defaultNote, today, via }), ...(aiNote ? { aiNote } : {}) };
 }

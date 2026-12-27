@@ -25,6 +25,6 @@ export async function onRequestPost({ request, env }) {
      WHERE client_id = ? ORDER BY COALESCE(issue_date, substr(created_at, 1, 10)) DESC, created_at DESC LIMIT 60`,
   ).bind(clientId).all()).results || [];
   const clientHint = typeof body?.clientId === 'string' ? body.clientId.slice(0, 80) : '';
-  const draft = await draftInvoice(env, text, { clients, loadInvoices, cardItems: card?.items || null, defaultNote: settings.note || '', clientHint });
+  const draft = await draftInvoice(env, text, { clients, loadInvoices, cardItems: card?.items || null, cardTerms: Array.isArray(card?.card?.terms) ? card.card.terms : [], defaultNote: settings.note || '', clientHint });
   return json({ draft });
 }

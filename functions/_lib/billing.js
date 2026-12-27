@@ -213,7 +213,8 @@ export function cleanInvoice(body, { partial = false } = {}) {
     const total = round2(items.reduce((t, it) => t + round2(it.qty * it.rate), 0));
     if (!(total > 0)) return { error: bad('The invoice total must be more than 0') };
     f.amount = total;
-    f.doc = { items, period: String(body.period ?? '').trim().slice(0, 60), terms: String(body.terms ?? '').trim().slice(0, 40), note: String(body.note ?? '').trim().slice(0, 1000) };
+    const conditions = String(body.conditions ?? '').trim(); if (conditions.length > 20000) return { error: bad('Conditions must be at most 20000 characters') };
+    f.doc = { items, conditions, period: String(body.period ?? '').trim().slice(0, 60), terms: String(body.terms ?? '').trim().slice(0, 40), note: String(body.note ?? '').trim().slice(0, 1000) };
   }
   for (const [k, max] of [['brand', 120], ['po', 80]]) {
     if (body[k] === undefined) continue;

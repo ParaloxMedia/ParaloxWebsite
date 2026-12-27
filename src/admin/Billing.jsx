@@ -339,12 +339,12 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
   // An uploaded-PDF invoice keeps its PDF: edit only its details, not line items.
   const simple = !!initial && !initial.doc && !!initial.pdfName;
   const [f, setF] = useState(() => {
-    const start = { number: suggest || '', title: '', brand: '', po: '', currency: 'LKR', issueDate: today(), dueDate: addDays(today(), 7), terms: 'Net 7', period: monthName(today()), note: defaultNote || '', notes: '', items: [blankItem()] };
+    const start = { number: suggest || '', title: '', brand: '', po: '', currency: 'LKR', issueDate: today(), dueDate: addDays(today(), 7), terms: 'Net 7', period: monthName(today()), note: defaultNote || '', conditions: '', notes: '', items: [blankItem()] };
     if (!initial) return start;
     const doc = initial.doc;
     return {
       ...start, ...initial,
-      terms: doc?.terms ?? '', period: doc?.period ?? '', note: doc?.note ?? '',
+      terms: doc?.terms ?? '', period: doc?.period ?? '', note: doc?.note ?? '', conditions: doc?.conditions ?? '',
       brand: initial.brand || '', po: initial.po || '',
       amount: initial.amount != null ? String(initial.amount) : '',
       items: (doc?.items?.length ? doc.items : [{ title: initial.title || 'Services', details: '', qty: 1, rate: initial.amount }]).map((it) => ({ title: it.title, details: it.details || '', qty: String(it.qty), rate: String(it.rate) })),
@@ -361,7 +361,7 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
     e.preventDefault(); setSaving(true);
     const base = { number: f.number, title: f.title, currency: f.currency, issueDate: f.issueDate || null, dueDate: f.dueDate || null, notes: f.notes, brand: f.brand, po: f.po };
     const ok = await onSubmit(simple ? { ...base, amount: Number(f.amount) } : {
-      ...base, period: f.period, terms: f.terms, note: f.note, items: lines.map((it) => ({ title: it.title, details: it.details, qty: Number(it.qty), rate: Number(it.rate) })),
+      ...base, period: f.period, terms: f.terms, note: f.note, conditions: f.conditions, items: lines.map((it) => ({ title: it.title, details: it.details, qty: Number(it.qty), rate: Number(it.rate) })),
     });
     setSaving(false);
     if (ok && !initial) setF((v) => ({ ...v, number: '', title: '', items: [blankItem()], notes: '' }));
@@ -424,6 +424,7 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
         </div>
   
         <div className="adm-form">
+          <Input label="Terms and conditions" wide help="Review and edit before sharing."><textarea rows={5} value={f.conditions} onChange={set('conditions')} /></Input>
           <Input label="Notes on the invoice" wide help="The client sees this, e.g. what isn’t included."><textarea rows={2} value={f.note} onChange={set('note')} placeholder="Meta ad spend is not included in this retainer and is billed separately at actuals.&#10;Thank you for your business." /></Input>
           <Input label="Private note" wide help="Only your team sees this."><input value={f.notes} onChange={set('notes')} /></Input>
         </div>

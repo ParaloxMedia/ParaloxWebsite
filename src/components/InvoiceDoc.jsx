@@ -86,6 +86,7 @@ export default function InvoiceDoc({ inv, client, company = {}, bank = '', fallb
         <div className="due"><dt>Balance Due</dt><dd>{inv.currency} {num(balance)}</dd></div>
       </dl>
 
+      {doc.conditions && <section className="iv-notes"><h2>Terms and conditions</h2><p>{doc.conditions}</p></section>}
       {note && (
         <section className="iv-notes">
           <h2>Notes</h2>
