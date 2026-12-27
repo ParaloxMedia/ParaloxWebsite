@@ -37,6 +37,7 @@ function makeDrive() {
       setDescription(d) { if (this.fresh && hooks.failMarkOnce) { hooks.failMarkOnce = false; this.fresh = false; throw new Error('Service error: Drive'); } this.fresh = false; this.description = d; return this; },
       getParents() { return iter(this.parentId ? [folders.get(this.parentId)] : []); },
       getFolders() { return iter([...folders.values()].filter((x) => x.parentId === this.id)); },
+      getFiles() { return iter([...files.values()].filter((x) => x.parentId === this.id)); },
       getFilesByName(nm) { return iter([...files.values()].filter((x) => x.parentId === this.id && x.name === nm && !x.trashed)); },
       createFolder(nm) { const c = folder(`FOLDER${String(++n).padStart(8, '0')}`, nm, this.id); folders.set(c.id, c); return c; },
       createFile(nm, content, type) { const c = file(`FILE${String(++n).padStart(10, '0')}`, nm, content, type, this.id); files.set(c.id, c); return c; },
@@ -49,6 +50,7 @@ function makeDrive() {
     getId() { return this.id; }, getName() { return this.name; }, isTrashed() { return this.trashed; },
     getParents() { return iter([folders.get(this.parentId)]); }, getLastUpdated() { return new Date(this.updated); },
     setContent(c) { this.content = c; this.updated = Date.now(); return this; },
+    getBlob() { return { getDataAsString: () => this.content }; },
     setTrashed: nope, moveTo: nope, setName: nope, setSharing: nope, addEditor: nope,
   });
   folders.set(PARENT, folder(PARENT, 'Business Checks', null));
@@ -107,7 +109,7 @@ test('the folder: made once in the parent, with the report; a reload updates the
   assert.equal(res.status, 200);
   assert.equal(drive.kids().length, 1);
   const [f] = drive.kids();
-  assert.match(f.name, /^Synthetic Studio - Testtown \[\d{4}-\d{2}-\d{2}\] \(1111bbbb\)$/);
+  assert.match(f.name, /^Synthetic Studio - Testtown \[\d{4}-\d{2}-\d{2}\]/); assert.ok(f.name.endsWith(' (BC-' + ID + ')'));
   assert.deepEqual(JSON.parse(f.description).checkId, ID);
   const names = drive.filesIn(f.id).map((x) => x.name).sort();
   assert.deepEqual(names, ['Business Check report.txt', 'check.json']);
@@ -121,8 +123,8 @@ test('the folder: made once in the parent, with the report; a reload updates the
   // The same check reported again (reload): same folder, same two files, report updated.
   await report({ request: req(visit({ about: 'Synthetic agency, updated', contactName: 'Synthetic Person' })), env }, { driveFetch: s.fetchImpl });
   assert.equal(drive.kids().length, 1);
-  assert.equal(drive.filesIn(f.id).length, 2);
-  assert.match(reportOf(drive)[0].content, /About the business: Synthetic agency, updated/);
+  assert.equal(drive.filesIn(f.id).length, 4);
+  assert.match(reportOf(drive).at(-1).content, /About the business: Synthetic agency, updated/);
   assert.equal(env.DB.db.prepare('SELECT runs FROM business_checks').get().runs, 2);
 });
 
@@ -159,6 +161,11 @@ test('a retry after the folder was made but its marker write failed adopts that 
   s.call({ secret: SECRET, action: 'folder', check: { id: 'NewCheck00001111bbbb', businessName: 'Second' }, report: 'r', data: {} });
   assert.equal(JSON.parse(other.description).checkId, 'SomeOtherCheck0000ZZ');
   assert.equal(drive.kids().length, 3);
+  const ambId = 'AmbiguousCheck00112233'; const a = drive.parent.createFolder('A (BC-' + ambId + ')'); const b = drive.parent.createFolder('B (BC-' + ambId + ')'); const ambiguous = s.call({ secret: SECRET, action: 'folder', check: { id: ambId, businessName: 'A', report: 'r', data: {} } }); assert.equal(ambiguous.ok, false); assert.equal(a.description, ''); assert.equal(b.description, ''); assert.equal(drive.filesIn(a.id).length + drive.filesIn(b.id).length, 0);
+  const occupiedId = 'OccupiedCheck00112233'; const occupied = drive.parent.createFolder('O (BC-' + occupiedId + ')');
+  occupied.createFile('notes.txt', 'keep', 'text/plain');
+  const denied = s.call({ secret: SECRET, action: 'folder', check: { id: occupiedId, businessName: 'O', report: 'r', data: {} } });
+  assert.equal(denied.ok, false); assert.equal(occupied.description, ''); assert.equal(drive.filesIn(occupied.id)[0].content, 'keep');
 });
 
 test('files someone else added or edited with the same name are never overwritten', async () => {
@@ -171,13 +178,12 @@ test('files someone else added or edited with the same name are never overwritte
   const theirs = drive.folders.get(fid).createFile('Business Check report.txt', 'MY OWN NOTES', 'text/plain');
   // And edits the script's own data file in Drive after the script wrote it.
   const ours = drive.filesIn(fid).find((x) => x.name === 'check.json');
-  ours.content = 'EDITED BY A PERSON'; ours.updated = Date.now() + 60000;
+  ours.content = 'EDITED BY A PERSON'; // Immediate edit, even with unchanged modification time.
   s.call(body('REPORT TWO', '2026-12-27T11:00:00.000Z'));
   assert.equal(theirs.content, 'MY OWN NOTES');
   assert.equal(ours.content, 'EDITED BY A PERSON');
   const reports = reportOf(drive).filter((x) => x.id !== theirs.id);
-  assert.equal(reports.length, 1, 'the script still updates its own report file');
-  assert.equal(reports[0].content, 'REPORT TWO');
+  assert.equal(reports.length, 2); assert.equal(reports[0].content, 'REPORT ONE'); assert.equal(reports[1].content, 'REPORT TWO');
   const datas = drive.filesIn(fid).filter((x) => x.name.startsWith('check'));
   assert.equal(datas.length, 2, 'a new data file next to the edited one');
   assert.match(datas.find((x) => x.id !== ours.id).name, /^check \d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}\.json$/);
@@ -253,9 +259,9 @@ test('older checks and databases: kept as they are, a folder made on request fro
   assert.equal(pre.DB.db.prepare('SELECT COUNT(*) n FROM business_checks').get().n, 1);
   const listedPre = (await (await listGet({ env: pre })).json()).checks[0];
   assert.equal(listedPre.drive.available, false);
-  // The folder itself was still made (Hub just can't remember it yet); after 0013 a retry finds it.
-  assert.equal(drive.kids().length, 1);
-  const r409 = await retry({ env: pre, params: { id: ID } }, { fetchImpl: s.fetchImpl });
+  // Without the migration, no Drive request or folder is made.
+  assert.equal(drive.kids().length, 0);
+    const r409 = await retry({ env: pre, params: { id: ID } }, { fetchImpl: s.fetchImpl });
   assert.equal(r409.status, 409); assert.match((await r409.json()).error, /0013/);
   // Drive not set up: Hub says so; nothing is sent.
   const off = { DB: makeD1() };
@@ -268,9 +274,9 @@ test('older checks and databases: kept as they are, a folder made on request fro
   const before = (await (await oneGet({ env, params: { id: 'OldCheck000000112233' } })).json()).check;
   assert.deepEqual([before.drive.available, before.drive.status, before.drive.url], [true, '', '']);
   await retry({ env, params: { id: 'OldCheck000000112233' } }, { fetchImpl: s.fetchImpl });
-  assert.equal(drive.kids().length, 2);
+  assert.equal(drive.kids().length, 1);
   const f = drive.kids().find((x) => x.name.startsWith('Old'));
-  assert.match(f.name, /^Old Synthetic Shop \[2026-03-01\] \(00112233\)$/);
+  assert.equal(f.name, 'Old Synthetic Shop [2026-03-01] (BC-OldCheck000000112233)');
   const text = drive.filesIn(f.id).find((x) => x.name === 'Business Check report.txt').content;
   assert.match(text, /Our logo is the same everywhere\. → True/); assert.match(text, /Old headline/);
   assert.doesNotMatch(text, /^(Person|Phone|Email|Location):/m);

@@ -266,6 +266,7 @@ export async function makeDriveFolder(env, c, deps = {}) {
   const now = () => new Date().toISOString();
   const attempt = `${Date.now().toString(36)}-${crypto.randomUUID()}`;
   const started = await markDrive(env, c.id, { drive_status: 'pending', drive_error: '', drive_attempt: attempt }, now());
+  if (!started) return { ok: false, error: 'Drive status could not be recorded; check migration 0013 and the saved check.', recorded: false };
   const r = await sendToDrive(env, { ...c, folderId: c.drive?.folderId || '' }, deps);
   let recorded = false;
   if (started) {

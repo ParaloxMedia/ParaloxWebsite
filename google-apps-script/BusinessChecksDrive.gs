@@ -7,15 +7,10 @@
  * Paralox Hub POSTs { secret, action: 'folder', check: { id, createdAt, businessName, location,
  * folderId?, version }, report: '<text>', data: { ... } } after each check, and again when someone
  * presses "Create Drive folder" / "Try again" in Hub. Safe to repeat:
- *  - The folder is found again by the check id in its description (a marker), or, if a try made the
- *    folder but stopped before writing the marker, by the "(id tag)" at the end of its name. A retry
- *    never makes a second folder.
- *  - The script only updates the files it made itself (their ids are in the marker), and only if
- *    nobody changed them since. A same-named file someone else added or edited is left alone: the
- *    new report goes into a new file next to it.
+ * - A full-ID tag recovers a uniquely empty orphan; conflicts fail closed. Identical files are reused; changed content gets a new file.
  *  - version is when the check was last saved. An older try that arrives late never replaces a
  *    newer report.
- * It only ever creates folders and files inside PARENT_ID and updates its own files: it never
+ * It only creates files and folders inside PARENT_ID and updates folder markers; it never
  * deletes, trashes, moves, renames or shares anything.
  *
  * Script properties (Project Settings → Script properties):
@@ -24,7 +19,6 @@
  */
 var FILES = { report: { name: 'Business Check report', ext: '.txt', type: 'text/plain' }, data: { name: 'check', ext: '.json', type: 'application/json' } };
 var MARK = 'paralox-business-check';
-var EDIT_SLACK_MS = 10000; // Drive's "last updated" can trail our own write by a moment
 
 function doPost(e) {
   var out;
@@ -66,7 +60,7 @@ function doPost(e) {
 }
 
 /** The tag at the end of the folder name: enough of the id to find a folder whose marker is missing. */
-function tagOf(id) { return '(' + String(id).slice(-8) + ')'; }
+function tagOf(id) { return '(BC-' + String(id) + ')'; }
 
 /**
  * This check's folder in the parent: the one Hub remembers, else the one marked with its id, else
@@ -82,7 +76,7 @@ function findFolder(parent, check) {
     if (f.isTrashed()) continue;
     var m = readMark(f);
     if (m.checkId === check.id) return f;
-    if (!orphan && !m.checkId && endsWith(f.getName(), ' ' + tagOf(check.id))) orphan = f;
+    if (!m.checkId && endsWith(f.getName(), ' ' + tagOf(check.id))) { if (orphan || f.getDescription() || f.getFiles().hasNext() || f.getFolders().hasNext()) throw new Error('Ambiguous Business Check folders'); orphan = f; }
   }
   if (orphan) writeMark(orphan, { app: MARK, checkId: check.id });
   return orphan;
@@ -111,16 +105,13 @@ function makeFolder(parent, check) {
 }
 
 /**
- * Write one of the script's own files and return { id, at } for the marker. Updates the file it made
- * last time if it is still in the folder and nobody changed it since; otherwise makes a new file, and
- * if the usual name is taken by someone else's file, a dated name, so nothing of theirs is replaced.
+ * Reuse an identical known file; otherwise create a new dated file without overwriting.
  */
 function putFile(folder, spec, content, known) {
   if (known && known.id) {
     try {
       var f = DriveApp.getFileById(known.id);
-      var untouched = known.at && f.getLastUpdated().getTime() <= Date.parse(known.at) + EDIT_SLACK_MS;
-      if (!f.isTrashed() && inFolder(f, folder) && untouched) { f.setContent(content); return { id: f.getId(), at: new Date().toISOString() }; }
+      if (!f.isTrashed() && inFolder(f, folder) && f.getBlob().getDataAsString() === content) return known;
     } catch (err) { /* gone: make a new one */ }
   }
   var name = spec.name + spec.ext;
