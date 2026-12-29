@@ -30,7 +30,8 @@ test('card charge appears only on the card step, with the total before Pay', asy
     assert.doesNotMatch(list, /103,300|service charge|3\.3%/i, 'the invoice list shows no card charge');
 
     const card = html(m.CardPay, { token: 'tok', inv, client: data.client, feePercent: 3.3, onDone() {} });
-    assert.match(card, /Digital service charge \(3\.3%\)/, 'the charge is shown on the card step');
+    assert.match(card, /Digital service charge</, "the charge is shown on the card step");
+    assert.doesNotMatch(card, /3\.3\s*%/, "no percentage shown");
     assert.match(card, /3,300/);
     assert.match(card, /Total by card/);
     assert.match(card, /Pay LKR[^<]*103,300/, 'the Pay button shows the full card total');

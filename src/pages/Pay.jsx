@@ -81,7 +81,7 @@ export function CardPay({ token, inv, client, feePercent, onDone }) {
     <form className="py-pay" onSubmit={pay}>
       <dl className="py-sum">
         <div><dt>Invoice {inv.number}</dt><dd>{money(inv.currency, inv.amount)}</dd></div>
-        {inv.cardFee > 0 && <div><dt>Digital service charge ({feePercent}%)</dt><dd>{money(inv.currency, inv.cardFee)}</dd></div>}
+        {inv.cardFee > 0 && <div><dt>Digital service charge</dt><dd>{money(inv.currency, inv.cardFee)}</dd></div>}
         <div className="total"><dt>Total by card</dt><dd>{money(inv.currency, inv.cardTotal)}</dd></div>
       </dl>
       {editing ? (
