@@ -72,6 +72,8 @@ export const FOUNDER = {
   },
   // Events, talks and workshops he has run or attended.
   events: [
+    { kind: 'Programme · Trainer', title: 'AI Mastery at Inspire College', meta: 'Inspire College · CPD-certified · 12-week programme', text: 'A CPD-certified programme on practical AI fluency, workflow automation and applied generative AI tools for business problems, trained alongside Nisal De Silva (Cinnamon Hotels & Resorts) and Jethro Fernando (InspireX).', image: '/team/abubakker/web/inspire-ai-mastery.jpg', fit: 'contain', href: 'https://www.inspire.college' },
+    { kind: 'Talk · Guest speaker', title: 'AI, Made Practical: IMISAY Family Weekly Meet', meta: 'IMISAY Family · Online · December 2026', text: 'Turning AI from a buzzword into something that actually moves a business: what works, what does not, and where to start with a small team. Hosted by Imaam Hassan, founder of IMISAY Family.', image: '/team/abubakker/web/imisay-ai-made-practical.jpg', fit: 'contain', href: '/team/abubakker/web/imisay-ai-made-practical.jpg' },
     { kind: 'Workshop · Trainer', title: 'Applied AI Workshop: AI for Creativity', meta: 'Cocoon · BuildrLabs · Session 1 · Hatch Works, Colombo', text: 'Co-led with Lishan Peiris: brand strategy and design, image creation, character-led AI video and choosing the right model, with everyone making their own videos.', image: '/team/abubakker/web/bl1-main.jpg', pos: '50% 40%', thumbs: ['/team/abubakker/web/bl1-room.jpg', '/team/abubakker/web/bl1-talk.jpg', '/team/abubakker/web/bl1-team.jpg'], href: 'https://www.youtube.com/shorts/T0ha4SJjOhk' },
     { kind: 'Workshop · Trainer', title: 'Applied AI Workshop: how generative AI works', meta: 'Cocoon · BuildrLabs · Session 2 · Hatch Works, Colombo', text: 'From how language models turn context into the next word to using them well at work, with a full room of professionals building along.', image: '/team/abubakker/web/bl2-main.jpg', thumbs: ['/team/abubakker/web/bl2-talk.jpg', '/team/abubakker/web/bl2-screen.jpg', '/team/abubakker/web/bl2-room.jpg'], href: 'https://buildrlabs.ai/trainers/' },
     { kind: 'Corporate training · Cocoon', title: 'AI training for WIA Systems', meta: 'Cocoon · corporate team training', text: 'Hands-on workshops for WIA Systems, a leading ERP and enterprise technology provider, on AI for marketing, creative production, workflow automation and development.', image: '/team/abubakker/web/wia-main.jpg', thumbs: ['/team/abubakker/web/wia-room.jpg', '/team/abubakker/web/wia-desk.jpg', '/team/abubakker/web/wia-wide.jpg'], href: 'https://mycocoon.life/trainers' },
@@ -81,6 +83,8 @@ export const FOUNDER = {
   ],
   // Recognition and talks, as hairline rows.
   recognition: [
+    { title: 'Trainer, AI Mastery (CPD-certified)', meta: '2026 · Inspire College', href: 'https://www.inspire.college' },
+    { title: 'Guest speaker, AI, Made Practical', meta: '2026 · IMISAY Family Weekly Meet', href: '#fx-work-h' },
     { title: 'Lecturer, AI for Leadership & Business Productivity', meta: '2026 · Inspire College', href: '#teaching' },
     { title: 'AI Trainer & Consultant', meta: '2026 · Cocoon', href: 'https://mycocoon.life/trainers' },
     { title: 'Applied AI trainer', meta: '2026 · BuildrLabs', href: 'https://buildrlabs.ai/trainers/' },

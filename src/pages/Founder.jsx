@@ -326,7 +326,7 @@ export default function Founder() {
                 const ext = w.href.startsWith('http');
                 return (
                   <a key={w.title} href={w.href} className="fx-shot" data-work={i} {...(ext && { target: '_blank', rel: 'noopener' })}>
-                    <img src={w.src} alt={w.title} loading="lazy" decoding="async" style={w.pos ? { objectPosition: w.pos } : undefined} />
+                    <img src={w.src} alt={w.title} loading="lazy" decoding="async" style={w.fit || w.pos ? { objectFit: w.fit, objectPosition: w.pos } : undefined} />
                     {w.thumbs?.length > 0 && <span className="fx-thumbs" aria-hidden="true">{w.thumbs.map((t) => <img key={t} src={t} alt="" loading="lazy" decoding="async" />)}</span>}
                     <span className="fx-shot-cap"><span><b>{w.title}</b><small>{w.text}</small></span><i className="arr" aria-hidden="true">{ext ? '↗' : '→'}</i></span>
                   </a>
