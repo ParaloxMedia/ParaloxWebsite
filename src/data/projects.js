@@ -6,6 +6,7 @@ import ritzRangeStage from '../assets/projects/ritzbury/range-stage.jpg';
 import ritzRangeSet from '../assets/projects/ritzbury/range-set.jpg';
 import ritzContestants from '../assets/projects/ritzbury/contestants.jpg';
 import ritzCooking from '../assets/projects/ritzbury/cooking.jpg';
+import ritzXmasHero from '../assets/projects/ritzbury/christmas-hero.jpg';
 import pngHero from '../assets/projects/png-embroidery/hero.jpg';
 import aceCover from '../assets/projects/ace-plus/cover.jpg';
 import embraxCover from '../assets/projects/embrax/cover.jpg';
@@ -36,6 +37,45 @@ import ratthiHero from '../assets/projects/ratthi/hero.jpg';
 
 // As written in code. The site uses PROJECTS below.
 export const BASE_PROJECTS = [
+  {
+    id: 'ritzbury-professional-christmas-recipes',
+    client: 'Ritzbury',
+    title: 'Ritzbury Professional Christmas recipe videos',
+    kicker: 'Food video production for Ritzbury Professional',
+    headline: 'Christmas recipes, made with Ritzbury Professional chocolate.',
+    summary: 'Christmas food videos for Ritzbury Professional: chocolate thumbprint cookies, a red velvet chocolate wreath, a chocolate ginger dessert and a white chocolate eggnog, a launch video for Ritzbury Professional Cocoa Powder and a Christmas wishes post. Shot and edited in-house by Paralox Media.',
+    hero: ritzXmasHero,
+    pillar: 'Media',
+    year: '2026',
+    iso: '2026-12-25',
+    facts: [
+      ['Client', 'Ritzbury Professional'],
+      ['Our role', 'Shoot and edit, in-house'],
+      ['Shot by', 'Dilshan'],
+      ['Camera assistant', 'Shuhail'],
+      ['Edited by', 'Abdul Rahman'],
+      ['Platform', 'Instagram and Facebook'],
+    ],
+    story: [
+      'Ritzbury Professional, the cooking chocolate range from Ceylon Biscuits Limited, wanted festive content for the Christmas season: recipes its followers could make at home, each one built around Ritzbury Professional chocolate or cocoa.',
+      'Paralox Media handled the whole job in-house, from the shoot to the final edit. Dilshan shot the videos, with Shuhail assisting on set, and Abdul Rahman edited them.',
+      'Each video takes one Christmas recipe from ingredients to the finished dish: buttery chocolate thumbprint cookies with a gooey dark chocolate centre, a red velvet wreath with white chocolate, cream and strawberries, a layered chocolate and ginger Christmas dessert, and a creamy eggnog made with Ritzbury Professional White Chocolate. The full recipe is written out in each post.',
+      'We also made a launch video for Ritzbury Professional Cocoa Powder, and a Christmas wishes post for the brand’s page.',
+    ],
+    instagram: [
+      { title: 'Christmas recipe videos', text: 'Four festive recipes with Ritzbury Professional chocolate, from ingredients to the finished dish.', posts: ['DhXuyaWj-SW', 'DhU_V6ZCL2X', 'DhGBK4NElkQ', 'DhABo0xmUwX'] },
+      { title: 'Cocoa Powder launch', text: 'Introducing Ritzbury Professional Cocoa Powder.', posts: ['DhP8iKOghaw'] },
+      { title: 'Christmas wishes', text: 'A festive greeting from Ritzbury Professional.', posts: ['DhWL2iyBOjo'] },
+    ],
+    deliverables: [
+      { glyph: 'play', title: 'Recipe videos', text: 'Four vertical Christmas recipe videos, each built around Ritzbury Professional chocolate.' },
+      { glyph: 'camera', title: 'Food shoot', text: 'Shot in-house by Dilshan, with Shuhail assisting.' },
+      { glyph: 'spark', title: 'Product launch video', text: 'A launch video for Ritzbury Professional Cocoa Powder.' },
+      { glyph: 'doc', title: 'Christmas wishes', text: 'A festive greeting post for the brand’s page.' },
+      { glyph: 'check', title: 'Edit', text: 'Edited in-house by Abdul Rahman, cut for Instagram and Facebook.' },
+    ],
+    cta: { label: 'Start a project', href: '/contact' },
+  },
   {
     id: 'nissan-gravite',
     client: 'Nissan',

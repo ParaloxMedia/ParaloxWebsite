@@ -6,6 +6,7 @@ import { applyServices, applyWorksCards } from './cms';
 import wppLogo from '../assets/clients/wpp-media.jpeg';
 import mullenloweLogo from '../assets/clients/mullenlowe.png';
 import ritzburyCard from '../assets/projects/ritzbury/range-set.jpg';
+import ritzXmasCard from '../assets/projects/ritzbury/christmas-card.jpg';
 import pngCard from '../assets/projects/png-embroidery/cover.jpg';
 import aceCard from '../assets/projects/ace-plus/cover.jpg';
 import embraxCard from '../assets/projects/embrax/cover.jpg';
@@ -238,6 +239,7 @@ export const FLOWS = [
 // `home: false` keeps a project on the Works pages only, out of the home page's Selected work.
 // `year` defaults to 2026.
 export const BASE_WORK = [
+  { code: 'Recipe videos', glyph: 'play', meta: 'Media · Shoot and edit', title: 'Ritzbury Professional Christmas recipe videos', pillars: ['media'], text: 'Christmas recipe videos for Ritzbury Professional, from chocolate thumbprint cookies to a white chocolate eggnog, plus a Cocoa Powder launch video and Christmas wishes. Shot and edited in-house.', chips: ['Recipe videos', 'Food shoot', 'Edit'], href: '/work/ritzbury-professional-christmas-recipes', image: ritzXmasCard },
   { code: 'AI creatives', glyph: 'spark', meta: 'Media · AI creative', title: 'Ratthi AI creatives', pillars: ['ai', 'media'], home: false, text: 'AI-generated Sinhala reels and social creatives for Ratthi milk powder and Ratthi 3in1 tea, built on its hari ganata promise: the right cup, every time.', chips: ['AI creative', 'Reels', 'Sinhala'], href: '/work/ratthi-ai-creatives', image: ratthiCard },
   { code: 'AI film', glyph: 'play', meta: 'Media · AI film', title: 'Renault Sri Lanka AI film', pillars: ['media'], text: 'An AI-generated film for Renault in Sri Lanka, made in one day: Sri Lanka’s wild, and the Triber, Kwid, Kiger and Duster unleashed.', chips: ['AI film', 'One-day turnaround', 'Post-production'], href: '/work/renault-ai-tvc', image: renaultCard },
   { code: 'F1 creatives', glyph: 'spark', meta: 'Media · With WPP Media', title: 'DIMO × PETRONAS Formula 1 creatives', pillars: ['media'], home: false, text: 'Social creatives for DIMO, the official distributor of PETRONAS lubricants in Sri Lanka, celebrating Kimi Antonelli’s Italian Grand Prix win and World Championship.', chips: ['Social creatives', 'Formula 1', 'PETRONAS'], href: '/work/dimo-petronas-f1-creatives', image: dimoCard },
