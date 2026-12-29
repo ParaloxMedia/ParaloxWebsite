@@ -103,7 +103,7 @@ export default function About() {
       <section className="ab-team sec lt">
         <div className="wrap">
           <div className="sec-head">
-            <h2 className="d-l">One team,<br />four disciplines<span className="dot">.</span></h2>
+            <h2 className="d-l">Meet the<br />team<span className="dot">.</span></h2>
             <p>A small senior team leads every project, with specialists brought in per brief. The people who plan your work also deliver it.</p>
           </div>
           <div className="team">

@@ -10,6 +10,7 @@ import sanjeewaPhoto from '../assets/team/sanjeewa-priyan.jpg';
 import abdulPhoto from '../assets/team/abdul-rahman.jpg';
 import founderPhoto from '../assets/team/abubakker-square.jpg';
 import rahmathPhoto from '../assets/team/rahmathullah.jpg';
+import zakiyaPhoto from '../assets/team/zakiya.jpg';
 import ritzXmasCard from '../assets/projects/ritzbury/christmas-card.jpg';
 import pngCard from '../assets/projects/png-embroidery/cover.jpg';
 import aceCard from '../assets/projects/ace-plus/cover.jpg';
@@ -345,6 +346,7 @@ export const ABOUT = {
     { g: 'spark', photo: sanjeewaPhoto, role: 'Creative Lead', name: 'Sanjeewa Priyan', text: 'Leads the creative on brand films, AI creatives, campaigns and identity.' },
     { g: 'play', photo: abdulPhoto, role: 'Full-stack Video Editor', name: 'Abdul Rahman', text: 'Edits films and reels from the first cut to the final colour and sound.' },
     { g: 'code', photo: rahmathPhoto, role: 'Forward Deployed Engineer', name: 'Rahmathullah', text: 'Works with clients to build and deploy AI agents, automation and software.' },
+    { g: 'growth', photo: zakiyaPhoto, role: 'GTM Executive', name: 'Zakiya', text: 'Takes our services to market, from outreach to the first conversation with new clients.' },
   ],
   markets: ['Sri Lanka', 'UAE', 'Saudi Arabia', 'Singapore', 'Qatar', 'United Kingdom'],
 };
