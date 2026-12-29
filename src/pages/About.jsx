@@ -104,7 +104,7 @@ export default function About() {
         <div className="wrap">
           <div className="sec-head">
             <h2 className="d-l">Meet the<br />team<span className="dot">.</span></h2>
-            <p>A small senior team leads every project, with specialists brought in per brief. The people who plan your work also deliver it.</p>
+            <p>The main team behind Paralox Media, leading every project, with specialists brought in per brief. The people who plan your work also deliver it.</p>
           </div>
           <div className="team">
             {ABOUT.team.map((m) => (
