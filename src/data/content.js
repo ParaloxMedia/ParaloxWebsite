@@ -7,7 +7,8 @@ import wppLogo from '../assets/clients/wpp-media.jpeg';
 import mullenloweLogo from '../assets/clients/mullenlowe.png';
 import ritzburyCard from '../assets/projects/ritzbury/range-set.jpg';
 import sanjeewaPhoto from '../assets/team/sanjeewa-priyan.jpg';
-import abdurPhoto from '../assets/team/abdur-rahman.jpg';
+import abdulPhoto from '../assets/team/abdul-rahman.jpg';
+import founderPhoto from '../assets/team/abubakker-square.jpg';
 import rahmathPhoto from '../assets/team/rahmathullah.jpg';
 import ritzXmasCard from '../assets/projects/ritzbury/christmas-card.jpg';
 import pngCard from '../assets/projects/png-embroidery/cover.jpg';
@@ -340,9 +341,9 @@ export const ABOUT = {
     { g: 'spark', t: 'Contemporary', p: 'Current tools, uncluttered design.' },
   ],
   team: [
-    { lead: true, initials: 'AB', role: 'Founder & CEO', name: 'Abubakker Bakthathi', text: 'Leads strategy and every client partnership across AI, engineering, media and growth.' },
+    { lead: true, initials: 'AB', photo: founderPhoto, role: 'Founder & CEO', name: 'Abubakker Bakthathi', text: 'Leads strategy and every client partnership across AI, engineering, media and growth.' },
     { g: 'spark', photo: sanjeewaPhoto, role: 'Creative Lead', name: 'Sanjeewa Priyan', text: 'Leads the creative on brand films, AI creatives, campaigns and identity.' },
-    { g: 'play', photo: abdurPhoto, role: 'Full-stack Video Editor', name: 'Abdur Rahman', text: 'Edits films and reels from the first cut to the final colour and sound.' },
+    { g: 'play', photo: abdulPhoto, role: 'Full-stack Video Editor', name: 'Abdul Rahman', text: 'Edits films and reels from the first cut to the final colour and sound.' },
     { g: 'code', photo: rahmathPhoto, role: 'Forward Deployed Engineer', name: 'Rahmathullah', text: 'Works with clients to build and deploy AI agents, automation and software.' },
   ],
   markets: ['Sri Lanka', 'UAE', 'Saudi Arabia', 'Singapore', 'Qatar', 'United Kingdom'],
