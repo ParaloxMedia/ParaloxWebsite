@@ -1,5 +1,6 @@
 // A client's private payment page at /pay/<token>: their invoices from Paralox, payable by card
-// through PAYable (plus the digital service charge) or by bank transfer. The link is made in
+// through PAYable or by bank transfer. The invoice list shows the invoice amount only; the
+// digital service charge is added and shown on the card step, before the client presses Pay. The link is made in
 // Paralox Hub → Invoices. Card payments are confirmed by PAYable's server notice, never by
 // this page, so the page only shows what the server says.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -57,7 +58,7 @@ function Ico({ n, size = 18 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 }
 
-function CardPay({ token, inv, client, feePercent, onDone }) {
+export function CardPay({ token, inv, client, feePercent, onDone }) {
   const [f, setF] = useState(() => ({ name: client.name || '', email: client.email || '', phone: client.phone || '', address: client.address || '', city: client.city || '', country: client.country || 'LKA' }));
   const complete = f.name && f.email && f.phone && f.address && f.city;
   const [editing, setEditing] = useState(!complete);
@@ -83,7 +84,6 @@ function CardPay({ token, inv, client, feePercent, onDone }) {
         {inv.cardFee > 0 && <div><dt>Digital service charge ({feePercent}%)</dt><dd>{money(inv.currency, inv.cardFee)}</dd></div>}
         <div className="total"><dt>Total by card</dt><dd>{money(inv.currency, inv.cardTotal)}</dd></div>
       </dl>
-      {inv.cardFee > 0 && <p className="py-hint">Prefer not to pay the digital service charge? Choose bank transfer instead.</p>}
       {editing ? (
         <div className="py-fields">
           <p className="py-label">Your details, for the card payment and receipt</p>
@@ -152,7 +152,7 @@ function TransferPay({ token, invs, bank, onDone, onReported }) {
   );
 }
 
-function Invoice({ inv, token, data, open, setOpen, reload, selectable, selected, onSelect }) {
+export function Invoice({ inv, token, data, open, setOpen, reload, selectable, selected, onSelect }) {
   const late = inv.status === 'due' && inv.dueDate && inv.dueDate < today();
   const status = inv.status === 'checking' ? ['checking', 'Being checked'] : late ? ['late', 'Overdue'] : ['due', 'To pay'];
   const view = inv.doc ? { href: `/pay/${token}/invoice/${inv.id}` } : inv.pdf ? { href: `/api/pay/${token}/pdf/${inv.id}`, target: '_blank', rel: 'noopener noreferrer' } : null;
@@ -180,10 +180,10 @@ function Invoice({ inv, token, data, open, setOpen, reload, selectable, selected
       {!open && (
         <div className="py-choose">
           {inv.card && <button type="button" className="py-opt" onClick={() => setOpen({ id: inv.id, mode: 'card' })}>
-            <Ico n="card" /><span><b>Pay by card</b><small>{inv.cardFee > 0 ? `Incl. ${data.feePercent}% digital service charge` : 'Visa or Mastercard'}</small></span><em>{money(inv.currency, inv.cardTotal)}</em>
+            <Ico n="card" /><span><b>Pay by card</b><small>Visa or Mastercard</small></span><em>{money(inv.currency, inv.amount)}</em>
           </button>}
           <button type="button" className="py-opt" onClick={() => setOpen({ id: inv.id, mode: 'transfer' })}>
-            <Ico n="bank" /><span><b>{inv.status === 'checking' ? 'Transfer details' : 'Bank transfer'}</b><small>No service charge</small></span><em>{money(inv.currency, inv.amount)}</em>
+            <Ico n="bank" /><span><b>{inv.status === 'checking' ? 'Transfer details' : 'Bank transfer'}</b><small>From your bank</small></span><em>{money(inv.currency, inv.amount)}</em>
           </button>
         </div>
       )}

@@ -624,7 +624,7 @@ export function BillingSettings({ billing, offline }) {
         <section className="adm-card">
           <h3 className="adm-h3">Digital service charge</h3>
           <div className="adm-form">
-            <Input label="Added to card payments (%)" help={`A LKR 100,000 invoice is LKR ${(100000 * (1 + fee / 100)).toLocaleString('en-US', { maximumFractionDigits: 2 })} by card. Bank transfers pay the invoice amount. Set 0 to turn it off.`}>
+            <Input label="Added to card payments (%)" help={`A LKR 100,000 invoice is LKR ${(100000 * (1 + fee / 100)).toLocaleString('en-US', { maximumFractionDigits: 2 })} by card. Clients see it only on the card payment step, before they pay; invoices and the invoice list show the invoice amount. Bank transfers pay the invoice amount. Set 0 to turn it off.`}>
               <input type="number" min="0" max="10" step="0.1" value={f.feePercent} onChange={(e) => setF((v) => ({ ...v, feePercent: e.target.value }))} />
             </Input>
             <Input label="Card payments in USD" help="Only turn on after PAYable confirms your account settles USD.">

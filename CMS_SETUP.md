@@ -92,7 +92,7 @@ Merge the `paraloxcms` branch into the production branch, or deploy it. Then ope
 
 Each billing client gets one private link, `paraloxmedia.com/pay/<token>`, that lists their
 invoices. They pay by card through PAYable (the digital service charge in Payment settings,
-3.3% by default, is added) or by bank transfer. Card payments mark themselves paid when
+3.3% by default, is added on the card step only; invoices and the invoice list show the invoice amount) or by bank transfer. Card payments mark themselves paid when
 PAYable's notice reaches `/api/payable-notify`; transfers show "Check transfer" until you
 confirm them on the client's page.
 
