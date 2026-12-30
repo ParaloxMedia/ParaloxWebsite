@@ -1,7 +1,7 @@
 // PATCH /api/admin/billing/invoices/<id> → edits an invoice or records a payment by hand
 // (status paid + paidMethod transfer/cash/other). DELETE → removes it and its PDF.
 import { bad, json, needBindings, now, readJson } from '../../../../../_lib/util.js';
-import { cleanInvoice, pdfDeleteOp, shapeInvoice } from '../../../../../_lib/billing.js';
+import { cleanInvoice, pdfDeleteOp, shapeInvoice, draftFinalInvoice } from '../../../../../_lib/billing.js';
 
 const COLS = ['number', 'title', 'currency', 'amount', 'issue_date', 'due_date', 'status', 'paid_method', 'paid_amount', 'paid_at', 'transfer_ref', 'notes'];
 
@@ -44,7 +44,9 @@ export async function onRequestPatch({ request, env, params, data }) {
   sets.push('updated_at = ?', 'updated_by = ?'); vals.push(now(), data.admin?.email || null);
   await env.DB.prepare(`UPDATE invoices SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, inv.id).run();
   const row = await env.DB.prepare('SELECT * FROM invoices WHERE id = ?').bind(inv.id).first();
-  return json({ invoice: shapeInvoice(row) });
+  // A proforma just marked paid: its final invoice for the balance is drafted (not sent).
+  const drafted = f.status === 'paid' && inv.status !== 'paid' ? await draftFinalInvoice(env, row, data.admin?.email || null).catch(() => null) : null;
+  return json({ invoice: shapeInvoice(row), ...(drafted ? { drafted: shapeInvoice(drafted) } : {}) });
 }
 
 export async function onRequestDelete({ env, params }) {

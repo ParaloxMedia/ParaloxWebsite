@@ -11,7 +11,7 @@ export const ENTITIES = {
   media: { name: 'Paralox Media', env: 'MEDIA' },
 };
 export const CURRENCIES = ['LKR', 'USD'];
-export const INVOICE_STATUSES = ['due', 'checking', 'paid', 'refunded', 'void'];
+export const INVOICE_STATUSES = ['draft', 'due', 'checking', 'paid', 'refunded', 'void']; // draft: made by the Hub, not sent: the client can't see it
 export const PAID_METHODS = ['card', 'transfer', 'cash', 'other'];
 export const COUNTRIES = { LKA: 'Sri Lanka', ARE: 'United Arab Emirates', AUS: 'Australia', CAN: 'Canada', GBR: 'United Kingdom', IND: 'India', MDV: 'Maldives', QAT: 'Qatar', SAU: 'Saudi Arabia', SGP: 'Singapore', USA: 'United States' };
 
@@ -271,6 +271,36 @@ export function cleanInvoice(body, { partial = false } = {}) {
 export const PDF_MAX = 10 * 1024 * 1024;
 
 export { isPdfBytes } from '../../src/data/pdfBytes.js';
+import { nextNumber } from '../../src/data/invoiceNumbers.js';
+
+/**
+ * When a proforma is paid (card or marked by hand), its final invoice for the balance is drafted at
+ * once: the proforma's lines and discount, less the advance it billed, with the next invoice number.
+ * It stays a draft (the client can't see or pay it) until the team sends it on delivery.
+ * Nothing is made when the proforma isn't one, when its final invoice already exists, or when the
+ * advance covered everything. Returns the new row, or null.
+ */
+export async function draftFinalInvoice(env, inv, by = null) {
+  const parse = (t) => { try { return JSON.parse(t || '{}'); } catch { return {}; } };
+  const d = parse(inv.data), doc = d.doc;
+  if (!doc || doc.kind !== 'proforma' || !Array.isArray(doc.items) || !doc.items.length) return null;
+  const { results } = await env.DB.prepare('SELECT client_id, number, data FROM invoices').all();
+  const rows = results.map((r) => ({ ...r, doc: parse(r.data).doc }));
+  if (rows.some((r) => r.client_id === inv.client_id && r.doc?.advance?.ref === inv.number)) return null;
+  const number = nextNumber(rows.filter((r) => r.doc?.kind !== 'proforma'));
+  const { fields: f, error } = cleanInvoice({
+    number, title: inv.title || '', currency: inv.currency, items: doc.items, discount: doc.discount, quoteRef: doc.quoteRef,
+    advance: { amount: inv.amount, ref: inv.number, paidAt: String(inv.paid_at || '').slice(0, 10) }, terms: 'Net 7', period: '', note: '', conditions: '',
+  });
+  if (error) return null; // e.g. the advance was the whole amount: nothing left to bill
+  const id = newInvoiceId(), at = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO invoices (id, client_id, created_at, updated_at, updated_by, number, title, currency, amount, issue_date, due_date, status, notes, data)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'draft', ?, ?)`,
+  ).bind(id, inv.client_id, at, at, by, f.number, f.title || '', f.currency || 'LKR', f.amount, at.slice(0, 10), '',
+    JSON.stringify({ doc: f.doc, autoFrom: inv.id, ...(d.brand ? { brand: d.brand } : {}), ...(d.po ? { po: d.po } : {}) })).run();
+  return env.DB.prepare('SELECT * FROM invoices WHERE id = ?').bind(id).first();
+}
 const PART = 1536 * 1024;
 const partKey = (key, i) => (i === 0 ? key : `${key}~${String(i).padStart(2, '0')}`);
 

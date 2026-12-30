@@ -10,7 +10,7 @@ export async function onRequestGet({ env, params }) {
   const settings = await readSettings(env);
   const gw = gateway(env, client.entity);
   const logo = await env.DB.prepare('SELECT created_at FROM invoice_files WHERE key = ?').bind(logoKey(client.id)).first();
-  const { results } = await env.DB.prepare("SELECT * FROM invoices WHERE client_id = ? AND status != 'void' ORDER BY COALESCE(issue_date, created_at) DESC LIMIT 200").bind(client.id).all();
+  const { results } = await env.DB.prepare("SELECT * FROM invoices WHERE client_id = ? AND status NOT IN ('void', 'draft') ORDER BY COALESCE(issue_date, created_at) DESC LIMIT 200").bind(client.id).all();
   return json({
     client: {
       name: client.name, company: client.company, email: client.email, phone: client.phone,

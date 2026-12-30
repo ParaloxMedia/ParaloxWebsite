@@ -6,7 +6,7 @@ import { pdfRead } from '../../../../_lib/billing.js';
 export async function onRequestGet({ env, params }) {
   const { client, error } = await clientFor(env, params.token);
   if (error) return error;
-  const inv = await env.DB.prepare("SELECT pdf_key, pdf_name, number FROM invoices WHERE id = ? AND client_id = ? AND status != 'void'").bind(params.invoice, client.id).first();
+  const inv = await env.DB.prepare("SELECT pdf_key, pdf_name, number FROM invoices WHERE id = ? AND client_id = ? AND status NOT IN ('void', 'draft')").bind(params.invoice, client.id).first();
   const bytes = inv?.pdf_key ? await pdfRead(env, inv.pdf_key) : null;
   if (!bytes) return new Response('Not found', { status: 404, headers: noStore });
   const name = safeName(inv.pdf_name || `invoice-${inv.number}.pdf`);

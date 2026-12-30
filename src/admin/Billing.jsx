@@ -5,10 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
 import { PDF_ACCEPT, isPdfFile } from '../data/pdfBytes.js';
 import { uploadBody } from './readInvoice';
+import { nextNumber } from '../data/invoiceNumbers.js';
 import { Icon } from './icons';
 import { A, Empty, Pill, csvCell, downloadCsv, fmtDate, fmtTime, go, initials } from './ui';
 
 export const INVOICE_STATUS = {
+  draft: { label: 'Draft · not sent', tone: 'grey' },
   due: { label: 'Due', tone: 'violet' },
   checking: { label: 'Check transfer', tone: 'amber' },
   paid: { label: 'Paid', tone: 'green' },
@@ -60,7 +62,13 @@ export function useBilling(say, enabled) {
     saveClient: async (c, body, ok = 'Saved') => { const r = await run(() => api(`billing/clients/${c.id}`, { method: 'PATCH', body }), ok); if (r) putClient(r.client); return r?.client; },
     deleteClient: async (c) => { const r = await run(() => api(`billing/clients/${c.id}`, { method: 'DELETE' }), 'Client deleted'); if (r) setD((v) => ({ ...v, clients: v.clients.filter((x) => x.id !== c.id) })); return !!r; },
     createInvoice: async (body) => { const r = await run(() => api('billing/invoices', { method: 'POST', body }), 'Invoice added'); if (r) putInvoice(r.invoice); return r?.invoice; },
-    saveInvoice: async (i, body, ok = 'Saved') => { const r = await run(() => api(`billing/invoices/${i.id}`, { method: 'PATCH', body }), ok); if (r) putInvoice(r.invoice); return r?.invoice; },
+    saveInvoice: async (i, body, ok = 'Saved') => {
+      const r = await run(() => api(`billing/invoices/${i.id}`, { method: 'PATCH', body }), ok);
+      if (r) putInvoice(r.invoice);
+      // A proforma marked paid: the server drafts its final invoice for the balance.
+      if (r?.drafted) { putInvoice(r.drafted); say(`Final invoice ${r.drafted.number} drafted for the balance (${fmtMoney(r.drafted.currency, r.drafted.amount)}). Send it when the work is delivered.`); }
+      return r?.invoice;
+    },
     deleteInvoice: async (i) => { const r = await run(() => api(`billing/invoices/${i.id}`, { method: 'DELETE' }), 'Invoice deleted'); if (r) setD((v) => ({ ...v, invoices: v.invoices.filter((x) => x.id !== i.id) })); return !!r; },
     uploadPdf: async (i, file) => { const form = new FormData(); form.append('file', file); const r = await run(() => api(`billing/invoices/${i.id}/pdf`, { method: 'POST', form }), 'PDF attached'); if (r) putInvoice(r.invoice); return !!r; },
     removePdf: async (i) => { const r = await run(() => api(`billing/invoices/${i.id}/pdf`, { method: 'DELETE' }), 'PDF removed'); if (r) putInvoice(r.invoice); },
@@ -68,7 +76,7 @@ export function useBilling(say, enabled) {
     removeLogo: async (c) => { const r = await run(() => api(`billing/clients/${c.id}/logo`, { method: 'DELETE' }), 'Logo removed'); if (r) putClient({ ...c, logoAt: null }); },
     saveSettings: async (body) => { const r = await run(() => api('billing/settings', { method: 'PUT', body }), 'Payment settings saved'); if (r) setD((v) => ({ ...v, settings: r.settings })); },
   };
-  return { d, err, actions };
+  return { d, err, actions, say };
 }
 
 /** The client's logo, or their initials when there isn't one. */
@@ -100,7 +108,7 @@ export function Billing({ billing, offline }) {
   const late = invoices.filter(overdue);
   const month = new Date().toISOString().slice(0, 7);
   const paidMonth = invoices.filter((i) => i.status === 'paid' && (i.paidAt || '').startsWith(month));
-  const tabs = [['open', 'Open', (i) => i.status === 'due' || i.status === 'checking'], ['checking', 'Check transfer', (i) => i.status === 'checking'], ['overdue', 'Overdue', overdue], ['paid', 'Paid', (i) => i.status === 'paid'], ['all', 'All', () => true]];
+  const tabs = [['open', 'Open', (i) => i.status === 'due' || i.status === 'checking'], ['checking', 'Check transfer', (i) => i.status === 'checking'], ['overdue', 'Overdue', overdue], ['paid', 'Paid', (i) => i.status === 'paid'], ['draft', 'Drafts', (i) => i.status === 'draft'], ['all', 'All', () => true]];
   const list = tab === 'clients' ? [] : invoices.filter(tabs.find((t) => t[0] === tab)[2]).filter(match).sort(byUrgency);
   const cq = clients.filter((c) => !q || `${c.name} ${c.company} ${c.email}`.toLowerCase().includes(q.toLowerCase()));
   const gw = d.gateways || {};
@@ -327,15 +335,7 @@ const addDays = (d, n) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x
 const monthName = (d) => new Date(`${d || today()}T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const blankItem = () => ({ title: '', details: '', qty: '1', rate: '' });
 
-/** The next number after the highest one used, keeping its prefix and zero padding: INV-000157 → INV-000158. */
-export function nextNumber(invoices) {
-  let best = null;
-  for (const i of invoices) {
-    const m = String(i.number).match(/^(.*?)(\d+)$/);
-    if (m && (!best || Number(m[2]) > Number(best[2]))) best = m;
-  }
-  return best ? `${best[1]}${String(Number(best[2]) + 1).padStart(best[2].length, '0')}` : 'INV-000001';
-}
+export { nextNumber };
 
 function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaultNote, lockedTotal, brands = [] }) {
   // An uploaded-PDF invoice keeps its PDF: edit only its details, not line items.
@@ -505,7 +505,7 @@ function InvoiceRow({ inv, billing, feePercent, token, brands = [], siblings = [
           <span>Issued {fmtDate(inv.issueDate)}</span>
           {inv.po && <span>{/^p\.?o\b/i.test(inv.po) ? inv.po : `PO ${inv.po}`}</span>}
           {inv.dueDate && <span className={overdue(inv) ? 'adm-due' : ''}>Due {fmtDate(inv.dueDate)}</span>}
-          {inv.status !== 'void' && <a className="adm-link" href={`/pay/${token}/invoice/${inv.id}`} target="_blank" rel="noopener noreferrer"><Icon n="file" size={14} /> View invoice</a>}
+          {inv.status !== 'void' && inv.status !== 'draft' && <a className="adm-link" href={`/pay/${token}/invoice/${inv.id}`} target="_blank" rel="noopener noreferrer"><Icon n="file" size={14} /> View invoice</a>}
           {inv.pdfName && <a className="adm-link" href={`/api/admin/billing/invoices/${inv.id}/pdf`} target="_blank" rel="noopener noreferrer"><Icon n="file" size={14} /> Uploaded PDF</a>}
         </p>
         {inv.status === 'checking' && <p className="adm-inv-note amber"><Icon n="info" size={14} /> Client says they paid by transfer{inv.transferRef ? `: “${inv.transferRef}”` : ''}{group.length > 1 ? `, one transfer for ${group.length} invoices (${totals(group)})` : ''}. Check your bank, then confirm.</p>}
@@ -514,8 +514,11 @@ function InvoiceRow({ inv, billing, feePercent, token, brands = [], siblings = [
             {inv.paidAmount != null && ` · received ${fmtMoney(inv.currency, inv.paidAmount)}`}{inv.fee ? ` (incl. ${fmtMoney(inv.currency, inv.fee)} digital service charge)` : ''}</p>
         )}
         {inv.notes && <p className="adm-inv-note"><Icon n="info" size={14} /> {inv.notes}</p>}
+        {inv.status === 'draft' && <p className="adm-inv-note"><Icon n="info" size={14} /> Drafted by the Hub when the advance was paid. The client can’t see it yet: check it, then send it when the work is delivered.</p>}
         {proforma && inv.status === 'paid' && (finalInv
-          ? <p className="adm-inv-note green"><Icon n="check" size={14} /> Final invoice {finalInv.number} made for the balance ({fmtMoney(finalInv.currency, finalInv.amount)}).</p>
+          ? finalInv.status === 'draft'
+            ? <p className="adm-inv-note"><Icon n="info" size={14} /> Final invoice {finalInv.number} is drafted for the balance ({fmtMoney(finalInv.currency, finalInv.amount)}). Send it when the work is delivered.</p>
+            : <p className="adm-inv-note green"><Icon n="check" size={14} /> Final invoice {finalInv.number} sent for the balance ({fmtMoney(finalInv.currency, finalInv.amount)}).</p>
           : <p className="adm-inv-note"><Icon n="info" size={14} /> Advance received. When the work is delivered, make the final invoice for the balance.</p>)}
         {inv.doc?.advance && <p className="adm-inv-note"><Icon n="info" size={14} /> Final invoice: {fmtMoney(inv.currency, inv.doc.advance.amount)} advance received{inv.doc.advance.ref ? ` on proforma ${inv.doc.advance.ref}` : ''} is taken off.</p>}
       </div>
@@ -531,6 +534,7 @@ function InvoiceRow({ inv, billing, feePercent, token, brands = [], siblings = [
               <option value="">Mark as paid…</option><option value="transfer">Paid by bank transfer</option><option value="cash">Paid in cash</option><option value="other">Paid another way</option>
             </select>
           )}
+          {inv.status === 'draft' && <button type="button" className="adm-btn sm primary" disabled={busy} onClick={() => window.confirm(`Send ${inv.number} to the client? It appears on their link, dated today and due in 7 days, ready to pay.`) && act(() => actions.saveInvoice(inv, { status: 'due', issueDate: today(), dueDate: addDays(today(), 7) }, `${inv.number} sent: it’s on the client’s link`))}><Icon n="check" size={15} /> Send to client</button>}
           {proforma && inv.status === 'paid' && !finalInv && <button type="button" className="adm-btn sm primary" disabled={busy} onClick={() => setFinal(true)}><Icon n="file" size={15} /> Final invoice</button>}
           {inv.status !== 'void' && <button type="button" className="adm-btn sm" disabled={busy} onClick={() => setEdit(true)}><Icon n="pen" size={15} /> Edit</button>}
           <input ref={fileRef} type="file" accept={PDF_ACCEPT} hidden onChange={(e) => { const file = e.target.files[0]; e.target.value = ''; if (file) act(() => actions.uploadPdf(inv, file)); }} />

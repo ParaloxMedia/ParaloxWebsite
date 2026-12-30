@@ -2,7 +2,7 @@
 // marked paid only when the checkValue verifies with the merchant token of the company that
 // billed it, the PAYable invoice id is one this site issued, and the amount and currency match.
 import { newId, now } from '../_lib/util.js';
-import { INVOICE_ID_RE, gateway, notifyCheck, sameText } from '../_lib/billing.js';
+import { INVOICE_ID_RE, draftFinalInvoice, gateway, notifyCheck, sameText } from '../_lib/billing.js';
 
 const ack = () => Response.json({ Status: 200 }, { headers: { 'Cache-Control': 'no-store' } });
 const s = (v, max = 200) => (v === undefined || v === null ? '' : String(v).slice(0, max));
@@ -52,6 +52,8 @@ export async function onRequestPost({ request, env }) {
     data.card = { scheme: s(n.paymentScheme, 30), card: s(n.cardNumber, 30), orderId: s(n.payableOrderId, 100), txn };
     await env.DB.prepare("UPDATE invoices SET status = 'paid', paid_at = ?, paid_method = 'card', paid_amount = ?, fee = ?, data = ?, updated_at = ?, updated_by = 'PAYable' WHERE id = ?")
       .bind(now(), attempt.total, attempt.fee, JSON.stringify(data), now(), inv.id).run();
+    // A proforma's advance paid by card: draft its final invoice for the balance (the team sends it).
+    try { await draftFinalInvoice(env, await env.DB.prepare('SELECT * FROM invoices WHERE id = ?').bind(inv.id).first(), 'PAYable'); } catch { /* the payment is recorded either way */ }
   } else if (code === 1 && !matches) {
     data.mismatch = { amount, currency: s(n.payableCurrency, 8), expected: attempt.total, at: now() };
     await env.DB.prepare('UPDATE invoices SET data = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(data), now(), inv.id).run();

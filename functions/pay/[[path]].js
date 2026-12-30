@@ -23,7 +23,7 @@ async function previewFor(env, token, invoiceId) {
     if (!c) return generic;
     const who = c.company || c.name;
     if (invoiceId && INVOICE_ID_RE.test(invoiceId)) {
-      const inv = await env.DB.prepare("SELECT number, title FROM invoices WHERE id = ? AND client_id = ? AND status != 'void'").bind(invoiceId, c.id).first();
+      const inv = await env.DB.prepare("SELECT number, title FROM invoices WHERE id = ? AND client_id = ? AND status NOT IN ('void', 'draft')").bind(invoiceId, c.id).first();
       if (inv) return { title: `Invoice ${inv.number} · ${who}`, description: `${inv.title ? `${inv.title}. ` : ''}From Paralox Media. View, download and pay securely online.` };
     }
     const { n } = await env.DB.prepare("SELECT COUNT(*) AS n FROM invoices WHERE client_id = ? AND status IN ('due', 'checking')").bind(c.id).first();
