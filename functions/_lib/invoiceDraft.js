@@ -69,9 +69,9 @@ export function moveMonth(s, fromYm, toYm) {
     .replace(short, (m0, sep, yr) => `${keepCase(m0.slice(0, 3), SHORT[tm - 1])}${sep}${yr.length === 2 ? String(ty).slice(2) : ty}`);
 }
 
-// Lines read from an uploaded PDF are repeated only when they add up to what was billed: a proforma's
-// lines before a discount or an advance are not the price to bill again.
-const linesMatch = (doc, amount) => !doc.fromPdf || Math.abs(doc.items.reduce((t, it) => t + it.qty * it.rate, 0) - Number(amount)) < 0.01;
+// Lines before a discount or an advance (a proforma read from its PDF, or the final invoice after
+// one) are not the price to bill again, so they aren't repeated.
+const linesMatch = (doc, amount) => !doc.discount && !doc.advance && (!doc.fromPdf || Math.abs(doc.items.reduce((t, it) => t + it.qty * it.rate, 0) - Number(amount)) < 0.01);
 const docOf = (r) => { try { const d = JSON.parse(r.data || '{}'); return { doc: d.doc && Array.isArray(d.doc.items) && d.doc.items.length && linesMatch(d.doc, r.amount) ? d.doc : null, brand: d.brand || '', po: d.po || '' }; } catch { return { doc: null, brand: '', po: '' }; } };
 
 /** The period a previous invoice was for, as YYYY-MM. */

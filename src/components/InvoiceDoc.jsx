@@ -17,6 +17,10 @@ export default function InvoiceDoc({ inv, client, company = {}, bank = '', fallb
   const paid = inv.status === 'paid';
   const balance = paid ? 0 : inv.amount;
   const note = doc.note || fallbackNote;
+  // Lines, less any discount, make the total; an advance already received (paid on the proforma)
+  // comes off it, leaving what this invoice asks for (inv.amount).
+  const subtotal = doc.discount || doc.advance ? doc.items.reduce((t, it) => t + it.qty * it.rate, 0) : inv.amount;
+  const total = subtotal - (doc.discount?.amount || 0);
   const rows = bankRows(bank);
   const billTo = [client.company && client.company !== client.name ? client.name : '', client.address, client.city, COUNTRIES[client.country] || client.country].filter(Boolean);
   return (
@@ -58,6 +62,8 @@ export default function InvoiceDoc({ inv, client, company = {}, bank = '', fallb
         <dl className="iv-dates">
           {inv.issueDate && <div><dt>Invoice Date :</dt><dd>{date(inv.issueDate)}</dd></div>}
           {inv.po && <div><dt>PO Number :</dt><dd>{inv.po}</dd></div>}
+          {doc.quoteRef && <div><dt>Quotation Ref. :</dt><dd>{doc.quoteRef}</dd></div>}
+          {doc.advance?.ref && <div><dt>Proforma Ref. :</dt><dd>{doc.advance.ref}</dd></div>}
           {doc.period && <div><dt>Billing Period :</dt><dd>{doc.period}</dd></div>}
           {doc.terms && <div><dt>Terms :</dt><dd>{doc.terms}</dd></div>}
           {inv.dueDate && <div><dt>Due Date :</dt><dd>{date(inv.dueDate)}</dd></div>}
@@ -80,8 +86,10 @@ export default function InvoiceDoc({ inv, client, company = {}, bank = '', fallb
       </table>
 
       <dl className="iv-totals">
-        <div><dt>Sub Total</dt><dd>{num(inv.amount)}</dd></div>
-        <div className="strong"><dt>Total</dt><dd>{inv.currency} {num(inv.amount)}</dd></div>
+        <div><dt>Sub Total</dt><dd>{num(subtotal)}</dd></div>
+        {doc.discount && <div><dt>{doc.discount.label}</dt><dd>(-) {num(doc.discount.amount)}</dd></div>}
+        <div className="strong"><dt>Total</dt><dd>{inv.currency} {num(total)}</dd></div>
+        {doc.advance && <div><dt>Less: advance received{doc.advance.ref || doc.advance.paidAt ? <small>{[doc.advance.ref && `Proforma ${doc.advance.ref}`, doc.advance.paidAt && `paid ${date(doc.advance.paidAt)}`].filter(Boolean).join(', ')}</small> : null}</dt><dd>(-) {num(doc.advance.amount)}</dd></div>}
         {paid && <div><dt>Payment Received</dt><dd>({inv.currency} {num(inv.amount)})</dd></div>}
         <div className="due"><dt>Balance Due</dt><dd>{inv.currency} {num(balance)}</dd></div>
       </dl>

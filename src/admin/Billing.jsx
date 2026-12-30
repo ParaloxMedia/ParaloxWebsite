@@ -348,6 +348,8 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
       ...start, ...initial,
       terms: doc?.terms ?? '', period: doc?.period ?? '', note: doc?.note ?? '', conditions: doc?.conditions ?? '',
       brand: initial.brand || '', po: initial.po || '',
+      discount: doc?.discount ? { label: doc.discount.label, amount: String(doc.discount.amount) } : null,
+      advance: doc?.advance ? { ...doc.advance, amount: String(doc.advance.amount) } : null, quoteRef: doc?.quoteRef || '',
       amount: initial.amount != null ? String(initial.amount) : '',
       items: (doc?.items?.length ? doc.items : [{ title: initial.title || 'Services', details: '', qty: 1, rate: initial.amount }]).map((it) => ({ title: it.title, details: it.details || '', qty: String(it.qty), rate: String(it.rate) })),
     };
@@ -358,12 +360,19 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
   const setTerms = (e) => { const t = e.target.value; setF((v) => ({ ...v, terms: t, dueDate: t in TERMS && v.issueDate ? addDays(v.issueDate, TERMS[t]) : v.dueDate })); };
   const setIssue = (e) => { const d = e.target.value; setF((v) => ({ ...v, issueDate: d, dueDate: v.terms in TERMS && d ? addDays(d, TERMS[v.terms]) : v.dueDate })); };
   const lines = f.items.filter((it) => it.title.trim() || it.details.trim());
-  const total = simple ? Number(f.amount) || 0 : lines.reduce((t, it) => t + Math.round((Number(it.qty) || 0) * (Number(it.rate) || 0) * 100) / 100, 0);
+  const subtotal = lines.reduce((t, it) => t + Math.round((Number(it.qty) || 0) * (Number(it.rate) || 0) * 100) / 100, 0);
+  const discount = Number(f.discount?.amount) || 0, advance = Number(f.advance?.amount) || 0;
+  // What this invoice asks for: the lines, less a discount, less an advance already received.
+  const total = simple ? Number(f.amount) || 0 : Math.round((subtotal - discount - advance) * 100) / 100;
+  const setMoney = (k, field) => (e) => setF((v) => ({ ...v, [k]: { ...v[k], [field]: e.target.value } }));
   const submit = async (e) => {
     e.preventDefault(); setSaving(true);
     const base = { number: f.number, title: f.title, currency: f.currency, issueDate: f.issueDate || null, dueDate: f.dueDate || null, notes: f.notes, brand: f.brand, po: f.po };
     const ok = await onSubmit(simple ? { ...base, amount: Number(f.amount) } : {
       ...base, period: f.period, terms: f.terms, note: f.note, conditions: f.conditions, items: lines.map((it) => ({ title: it.title, details: it.details, qty: Number(it.qty), rate: Number(it.rate) })),
+      discount: discount > 0 ? { label: f.discount.label, amount: discount } : null,
+      advance: advance > 0 ? { amount: advance, ref: f.advance.ref || '', paidAt: f.advance.paidAt || '' } : null,
+      quoteRef: f.quoteRef || '',
     });
     setSaving(false);
     if (ok && !initial) setF((v) => ({ ...v, number: '', title: '', items: [blankItem()], notes: '' }));
@@ -419,11 +428,24 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
           ))}
           <div className="adm-items-foot">
             <button type="button" className="adm-btn sm ghost" onClick={() => setF((v) => ({ ...v, items: [...v.items, blankItem()] }))}><Icon n="plus" size={16} /> Add line</button>
+            {!f.discount && <button type="button" className="adm-btn sm ghost" onClick={() => setF((v) => ({ ...v, discount: { label: 'Discount', amount: '' } }))}><Icon n="plus" size={16} /> Add discount</button>}
             <span className="adm-items-total">
               <select value={f.currency} onChange={set('currency')} aria-label="Currency"><option>LKR</option><option>USD</option></select>
-              <span>Total</span><b>{fmtMoney(f.currency, total)}</b>
+              <span>{discount || advance ? 'Balance due' : 'Total'}</span><b>{fmtMoney(f.currency, total)}</b>
             </span>
           </div>
+          {(f.discount || f.advance) && (
+            <dl className="adm-items-sums">
+              <div><dt>Sub total</dt><dd>{fmtMoney(f.currency, subtotal)}</dd></div>
+              {f.discount && <div><dt><input value={f.discount.label} onChange={setMoney('discount', 'label')} aria-label="Discount name" maxLength={80} /></dt>
+                <dd>(−) <input type="number" min="0" step="0.01" value={f.discount.amount} onChange={setMoney('discount', 'amount')} aria-label="Discount amount" />
+                  <button type="button" className="adm-icon-btn" aria-label="Remove discount" onClick={() => setF((v) => ({ ...v, discount: null }))}><Icon n="x" size={14} /></button></dd></div>}
+              <div className="strong"><dt>Total</dt><dd>{fmtMoney(f.currency, subtotal - discount)}</dd></div>
+              {f.advance && <div><dt>Less: advance received{f.advance.ref ? ` (Proforma ${f.advance.ref}${f.advance.paidAt ? `, paid ${fmtDate(f.advance.paidAt)}` : ''})` : ''}</dt>
+                <dd>(−) <input type="number" min="0" step="0.01" value={f.advance.amount} onChange={setMoney('advance', 'amount')} aria-label="Advance received" /></dd></div>}
+              <div className="strong"><dt>Balance due</dt><dd>{fmtMoney(f.currency, total)}</dd></div>
+            </dl>
+          )}
         </div>
   
         <div className="adm-form">
@@ -444,8 +466,11 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
 function InvoiceRow({ inv, billing, feePercent, token, brands = [], siblings = [] }) {
   const { actions } = billing;
   const [edit, setEdit] = useState(false);
+  const [final, setFinal] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
+  const proforma = inv.doc?.kind === 'proforma';
+  const finalInv = proforma ? siblings.find((x) => x.doc?.advance?.ref === inv.number) : null;
   const act = async (fn) => { setBusy(true); await fn(); setBusy(false); };
   const markPaid = (method) => act(() => actions.saveInvoice(inv, { status: 'paid', paidMethod: method }, 'Marked as paid'));
   const settled = ['paid', 'refunded', 'void'].includes(inv.status);
@@ -459,6 +484,15 @@ function InvoiceRow({ inv, billing, feePercent, token, brands = [], siblings = [
         <InvoiceForm brands={brands} initial={{ number: inv.number, title: inv.title, currency: inv.currency, amount: inv.amount, issueDate: inv.issueDate, dueDate: inv.dueDate, notes: inv.notes, doc: inv.doc, pdfName: inv.pdfName, brand: inv.brand, po: inv.po }}
           submitLabel="Save changes" onCancel={() => setEdit(false)} lockedTotal={cardPaid ? inv.amount : null}
           onSubmit={async (body) => { const r = await actions.saveInvoice(inv, body, 'Invoice saved'); if (r) setEdit(false); return !!r; }} />
+      </li>
+    );
+  }
+  if (final) {
+    return (
+      <li className="adm-inv editing">
+        <p className="adm-help"><b>Final invoice for {inv.number}.</b> The same lines and discount, less the advance received on the proforma: the client pays the balance. Check it, then add it.</p>
+        <InvoiceForm brands={brands} initial={finalFrom(inv, billing.d)} submitLabel="Add final invoice" onCancel={() => setFinal(false)}
+          onSubmit={async (body) => { const r = await actions.createInvoice({ ...body, clientId: inv.clientId }); if (r) setFinal(false); return !!r; }} />
       </li>
     );
   }
@@ -480,6 +514,10 @@ function InvoiceRow({ inv, billing, feePercent, token, brands = [], siblings = [
             {inv.paidAmount != null && ` · received ${fmtMoney(inv.currency, inv.paidAmount)}`}{inv.fee ? ` (incl. ${fmtMoney(inv.currency, inv.fee)} digital service charge)` : ''}</p>
         )}
         {inv.notes && <p className="adm-inv-note"><Icon n="info" size={14} /> {inv.notes}</p>}
+        {proforma && inv.status === 'paid' && (finalInv
+          ? <p className="adm-inv-note green"><Icon n="check" size={14} /> Final invoice {finalInv.number} made for the balance ({fmtMoney(finalInv.currency, finalInv.amount)}).</p>
+          : <p className="adm-inv-note"><Icon n="info" size={14} /> Advance received. When the work is delivered, make the final invoice for the balance.</p>)}
+        {inv.doc?.advance && <p className="adm-inv-note"><Icon n="info" size={14} /> Final invoice: {fmtMoney(inv.currency, inv.doc.advance.amount)} advance received{inv.doc.advance.ref ? ` on proforma ${inv.doc.advance.ref}` : ''} is taken off.</p>}
       </div>
       <div className="adm-inv-side">
         <b className="adm-inv-amt">{fmtMoney(inv.currency, inv.amount)}</b>
@@ -493,6 +531,7 @@ function InvoiceRow({ inv, billing, feePercent, token, brands = [], siblings = [
               <option value="">Mark as paid…</option><option value="transfer">Paid by bank transfer</option><option value="cash">Paid in cash</option><option value="other">Paid another way</option>
             </select>
           )}
+          {proforma && inv.status === 'paid' && !finalInv && <button type="button" className="adm-btn sm primary" disabled={busy} onClick={() => setFinal(true)}><Icon n="file" size={15} /> Final invoice</button>}
           {inv.status !== 'void' && <button type="button" className="adm-btn sm" disabled={busy} onClick={() => setEdit(true)}><Icon n="pen" size={15} /> Edit</button>}
           <input ref={fileRef} type="file" accept={PDF_ACCEPT} hidden onChange={(e) => { const file = e.target.files[0]; e.target.value = ''; if (file) act(() => actions.uploadPdf(inv, file)); }} />
           <details className="adm-more">
@@ -680,6 +719,22 @@ export function BillingSettings({ billing, offline }) {
       </aside>
     </div>
   );
+}
+
+/** A paid proforma's final invoice, ready to check: its lines and discount, less the advance it
+ *  collected (what was billed, not any card charge), with the next invoice number. */
+export function finalFrom(inv, d = {}) {
+  const doc = inv.doc || {};
+  const day = new Date().toISOString().slice(0, 10);
+  const due = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  return {
+    number: nextNumber((d.invoices || []).filter((x) => x.doc?.kind !== 'proforma')), title: inv.title || '', currency: inv.currency, issueDate: day, dueDate: due, notes: '', brand: inv.brand || '', po: inv.po || '',
+    doc: {
+      items: (doc.items || []).map((it) => ({ title: it.title, details: it.details || '', qty: it.qty, rate: it.rate })),
+      discount: doc.discount || null, quoteRef: doc.quoteRef || '', period: '', terms: 'Net 7', conditions: '', note: d.settings?.note || '',
+      advance: { amount: inv.amount, ref: inv.number, paidAt: (inv.paidAt || '').slice(0, 10) },
+    },
+  };
 }
 
 /* ---------- Upload invoice PDFs ---------- */

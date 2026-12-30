@@ -33,9 +33,10 @@
 .iv-items .c-a{width:120px;text-align:right}
 .iv-items .c-d b{display:block;font-weight:400}
 .iv-items .c-d span{display:block;margin-top:4px;color:#555;font-size:12.2px;white-space:pre-line;line-height:1.6}
-.iv-sheet .iv-totals{width:310px;margin:14px 0 0 auto;display:flex;flex-direction:column}
+.iv-sheet .iv-totals{width:400px;margin:14px 0 0 auto;display:flex;flex-direction:column}
 .iv-totals div{display:grid;grid-template-columns:1fr 130px;gap:16px;padding:6px 12px}
 .iv-totals dt{text-align:right;color:#333}
+.iv-totals dt small{display:block;font-size:11px;color:#777;font-weight:400;white-space:nowrap}
 .iv-totals dd{text-align:right;color:#222}
 .iv-totals .strong dt,.iv-totals .strong dd{font-weight:700}
 .iv-totals .due{margin-top:4px;padding:10px 12px;background:#F3F2F0}

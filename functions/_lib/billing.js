@@ -231,8 +231,28 @@ export function cleanInvoice(body, { partial = false } = {}) {
         subtotal, total: printedTotal, discount: discount && discount.amount !== null ? discount : null,
       });
     } else {
-      if (!(total > 0)) return { error: bad('The invoice total must be more than 0') };
-      f.amount = total;
+      // Optional discount, and an advance already received (a final invoice after a proforma):
+      // the amount to pay is the lines, less the discount, less the advance.
+      const num = (v) => Number(v);
+      let discount = null, advance = null;
+      if (body.discount && num(body.discount.amount) > 0) {
+        const v = num(body.discount.amount);
+        if (!Number.isFinite(v) || v > total) return { error: bad('The discount can’t be more than the lines add up to') };
+        discount = { label: String(body.discount.label ?? '').trim().slice(0, 80) || 'Discount', amount: round2(v) };
+      }
+      const afterDiscount = round2(total - (discount?.amount || 0));
+      if (body.advance && num(body.advance.amount) > 0) {
+        const v = num(body.advance.amount);
+        if (!Number.isFinite(v) || v >= afterDiscount) return { error: bad('The advance received must be less than the invoice total') };
+        const paidAt = String(body.advance.paidAt ?? '').slice(0, 10);
+        advance = { amount: round2(v), ref: String(body.advance.ref ?? '').trim().slice(0, 80), paidAt: DATE_RE.test(paidAt) ? paidAt : '' };
+      }
+      f.amount = round2(afterDiscount - (advance?.amount || 0));
+      if (!(f.amount > 0)) return { error: bad('The invoice total must be more than 0') };
+      if (discount) f.doc.discount = discount;
+      if (advance) f.doc.advance = advance;
+      const quoteRef = String(body.quoteRef ?? '').trim().slice(0, 80);
+      if (quoteRef) f.doc.quoteRef = quoteRef;
     }
   }
   for (const [k, max] of [['brand', 120], ['po', 80]]) {

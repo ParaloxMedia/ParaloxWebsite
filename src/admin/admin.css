@@ -516,6 +516,13 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-up-ok a{text-decoration:underline!important}
 .adm-up-form{margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:760px){.adm-up-form{grid-template-columns:minmax(0,1fr)}}
+.adm-items-sums{margin:4px 0 0 auto;padding:0 16px 14px;max-width:520px;display:flex;flex-direction:column;gap:6px}
+.adm-items-sums div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.adm-items-sums dt{text-align:right;color:var(--muted,#667085);font-size:.88rem}
+.adm-items-sums dd{margin:0;text-align:right;display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.adm-items-sums dt input{text-align:right;max-width:240px;margin-left:auto}
+.adm-items-sums dd input{width:130px;text-align:right}
+.adm-items-sums .strong dt,.adm-items-sums .strong dd{font-weight:600;color:inherit}
 .adm-up-read{grid-column:1/-1;margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .adm-up-read .adm-help span{margin-right:10px}
 .adm-up-items{width:100%;border-collapse:collapse;font-size:.84rem}
