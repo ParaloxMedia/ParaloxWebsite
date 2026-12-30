@@ -1,4 +1,5 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
+import { finePointer, prefersReducedMotion } from '../hooks/useHashRoute';
 import { ABOUT } from '../data/content';
 import { Curves, Glass } from '../components/Glass';
 import Particles from '../components/Particles';
@@ -55,6 +56,53 @@ export function MissionHero({ kicker = 'About Paralox Media' }) {
   );
 }
 
+/**
+ * Meet the team: the title comes in word by word, then the cards rise one after another. The lead
+ * card's photo has a slowly turning ring and a light sweep; cards lift and glow under the pointer.
+ * Everything shows at once for reduced motion.
+ */
+function TeamSection() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) { el.classList.add('in'); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('in'); io.disconnect(); } }, { rootMargin: '0px 0px -15% 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const glow = (e) => {
+    if (!finePointer()) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--gx', `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty('--gy', `${e.clientY - r.top}px`);
+  };
+  return (
+    <section className="ab-team sec lt" ref={ref}>
+      <div className="wrap">
+        <div className="sec-head">
+          <h2 className="d-l tm-title">
+            <span className="w" style={{ '--i': 0 }}>Meet</span> <span className="w" style={{ '--i': 1 }}>the</span><br />
+            <span className="w" style={{ '--i': 2 }}>team<span className="dot">.</span></span>
+          </h2>
+          <p className="tm-sub">The main team behind Paralox Media, leading every project, with specialists brought in per brief. The people who plan your work also deliver it.</p>
+        </div>
+        <div className="team">
+          {ABOUT.team.map((m, i) => (
+            <div className={`tm${m.lead ? ' tm-lead' : ''}`} key={m.name} style={{ '--i': i }} onPointerMove={glow}>
+              {m.photo
+                ? <span className="tm-ring"><img className="av av-photo" src={m.photo} alt={`${m.name}, ${m.role} of Paralox Media`} width="96" height="96" loading="lazy" decoding="async" /></span>
+                : m.lead ? <span className="tm-ring"><span className="av">{m.initials}</span></span> : <Glass glyph={m.g} />}
+              <span className="mono">{m.role}</span><h3>{m.name}</h3><p>{m.text}</p>
+              <i className="tm-line" aria-hidden="true" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function About() {
   return (
     <>
@@ -100,24 +148,7 @@ export default function About() {
         </div>
       </section>
 
-      <section className="ab-team sec lt">
-        <div className="wrap">
-          <div className="sec-head">
-            <h2 className="d-l">Meet the<br />team<span className="dot">.</span></h2>
-            <p>The main team behind Paralox Media, leading every project, with specialists brought in per brief. The people who plan your work also deliver it.</p>
-          </div>
-          <div className="team">
-            {ABOUT.team.map((m) => (
-              <div className={`tm${m.lead ? ' tm-lead' : ''}`} key={m.name}>
-                {m.photo
-                  ? <img className="av av-photo" src={m.photo} alt={`${m.name}, ${m.role} of Paralox Media`} width="96" height="96" loading="lazy" decoding="async" />
-                  : m.lead ? <span className="av">{m.initials}</span> : <Glass glyph={m.g} />}
-                <span className="mono">{m.role}</span><h3>{m.name}</h3><p>{m.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <TeamSection />
 
       <StatsBand />
 
