@@ -117,6 +117,9 @@ export function tagsOf(r) {
 }
 
 /** The invoice's printable content (line items, period, terms, note to client), or null for amount-only invoices. */
+/** What a client's link shows: an uploaded invoice is shown as its PDF, never re-drawn from what was read. */
+const clientDoc = (r) => { const d = docOf(r); return d?.fromPdf ? null : d; };
+
 export function docOf(r) {
   try { const d = JSON.parse(r.data || '{}').doc; return d && Array.isArray(d.items) && d.items.length ? d : null; } catch { return null; }
 }
@@ -127,7 +130,7 @@ export const publicInvoice = (r, settings, cardOk) => {
   return {
     id: r.id, number: r.number, title: r.title, currency: r.currency, amount: r.amount, issueDate: r.issue_date, dueDate: r.due_date,
     status: r.status, paidAt: r.paid_at, paidMethod: r.paid_method, paidAmount: r.paid_amount, transferRef: r.transfer_ref,
-    pdf: !!r.pdf_key, doc: docOf(r), ...tagsOf(r), card: cardOk && (r.currency === 'LKR' || settings.cardUsd), cardFee: t.fee, cardTotal: t.total,
+    pdf: !!r.pdf_key, doc: clientDoc(r), ...tagsOf(r), card: cardOk && (r.currency === 'LKR' || settings.cardUsd), cardFee: t.fee, cardTotal: t.total,
   };
 };
 
@@ -211,10 +214,26 @@ export function cleanInvoice(body, { partial = false } = {}) {
     }
     if (!items.length) return { error: bad('Add at least one line item') };
     const total = round2(items.reduce((t, it) => t + round2(it.qty * it.rate), 0));
-    if (!(total > 0)) return { error: bad('The invoice total must be more than 0') };
-    f.amount = total;
     const conditions = String(body.conditions ?? '').trim(); if (conditions.length > 20000) return { error: bad('Conditions must be at most 20000 characters') };
-    f.doc = { items, conditions, period: String(body.period ?? '').trim().slice(0, 60), terms: String(body.terms ?? '').trim().slice(0, 40), note: String(body.note ?? '').trim().slice(0, 1000) };
+    f.doc = { items, conditions, period: String(body.period ?? '').trim().slice(0, 60), terms: String(body.terms ?? '').trim().slice(0, 40), note: String(body.note ?? '').trim().slice(0, 2000) };
+    if (body.fromPdf === true) {
+      // Read from an uploaded PDF: the PDF stays what the client sees, and the amount is what it
+      // asks for now (Balance Due, or a proforma's Advance Due), which a discount or an advance
+      // can make different from the items' total. The totals as printed are kept with the lines.
+      if (f.amount === undefined && !partial) return { error: bad('Invoice number and amount are required') };
+      const money = (v) => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 1e9 ? round2(Number(v)) : NaN);
+      const subtotal = money(body.subtotal), printedTotal = money(body.total);
+      const discount = body.discount && typeof body.discount === 'object' ? { label: String(body.discount.label ?? '').trim().slice(0, 80) || 'Discount', amount: money(body.discount.amount) } : null;
+      if ([subtotal, printedTotal, discount?.amount].some(Number.isNaN)) return { error: bad('Totals read from the PDF must be numbers') };
+      Object.assign(f.doc, {
+        fromPdf: true, kind: body.kind === 'proforma' ? 'proforma' : 'invoice',
+        quoteRef: String(body.quoteRef ?? '').trim().slice(0, 80), dueLabel: String(body.dueLabel ?? '').trim().slice(0, 60),
+        subtotal, total: printedTotal, discount: discount && discount.amount !== null ? discount : null,
+      });
+    } else {
+      if (!(total > 0)) return { error: bad('The invoice total must be more than 0') };
+      f.amount = total;
+    }
   }
   for (const [k, max] of [['brand', 120], ['po', 80]]) {
     if (body[k] === undefined) continue;

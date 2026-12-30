@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
 import { PDF_ACCEPT, isPdfFile } from '../data/pdfBytes.js';
+import { uploadBody } from './readInvoice';
 import { Icon } from './icons';
 import { A, Empty, Pill, csvCell, downloadCsv, fmtDate, fmtTime, go, initials } from './ui';
 
@@ -338,7 +339,7 @@ export function nextNumber(invoices) {
 
 function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaultNote, lockedTotal, brands = [] }) {
   // An uploaded-PDF invoice keeps its PDF: edit only its details, not line items.
-  const simple = !!initial && !initial.doc && !!initial.pdfName;
+  const simple = !!initial && !!initial.pdfName && (!initial.doc || !!initial.doc.fromPdf);
   const [f, setF] = useState(() => {
     const start = { number: suggest || '', title: '', brand: '', po: '', currency: 'LKR', issueDate: today(), dueDate: addDays(today(), 7), terms: 'Net 7', period: monthName(today()), note: defaultNote || '', conditions: '', notes: '', items: [blankItem()] };
     if (!initial) return start;
@@ -399,6 +400,7 @@ function InvoiceForm({ initial, onSubmit, onCancel, submitLabel, suggest, defaul
             </span>
           </Input>
           <Input label="Private note" help="Only your team sees this."><input value={f.notes} onChange={set('notes')} /></Input>
+          {initial?.doc?.fromPdf && <ReadDetails f={{ ...initial.doc, amount: initial.amount }} currency={f.currency} />}
         </div>
       ) : (<>
         <div className="adm-items">
@@ -463,8 +465,8 @@ function InvoiceRow({ inv, billing, feePercent, token, brands = [], siblings = [
   return (
     <li className={`adm-inv${settled ? ' settled' : ''}`}>
       <div className="adm-inv-main">
-        <div className="adm-inv-title"><b>{inv.number}</b><StatusPill s={inv.status} i={inv} />{inv.brand && <span className="adm-brand-tag">{inv.brand}</span>}</div>
-        <p className="muted">{inv.title || 'No description'}</p>
+        <div className="adm-inv-title"><b>{inv.number}</b><StatusPill s={inv.status} i={inv} />{inv.doc?.kind === 'proforma' && <span className="adm-brand-tag">Proforma</span>}{inv.brand && <span className="adm-brand-tag">{inv.brand}</span>}</div>
+        <p className="muted">{inv.title || inv.doc?.items?.map((it) => it.title).join(', ') || 'No description'}</p>
         <p className="adm-inv-meta">
           <span>Issued {fmtDate(inv.issueDate)}</span>
           {inv.po && <span>{/^p\.?o\b/i.test(inv.po) ? inv.po : `PO ${inv.po}`}</span>}
@@ -682,6 +684,33 @@ export function BillingSettings({ billing, offline }) {
 
 /* ---------- Upload invoice PDFs ---------- */
 
+/** The rest of what was read from the PDF, to check before saving: lines, totals, notes, references. */
+function ReadDetails({ f, currency }) {
+  if (!f || !(f.items?.length || f.note || f.quoteRef || f.contact || f.brand)) return null;
+  const m = (v) => fmtMoney('', v).trim();
+  const facts = [f.contact && ['Contact', f.contact], f.brand && ['Brand', f.brand], f.quoteRef && ['Quotation ref.', f.quoteRef]].filter(Boolean);
+  return (
+    <div className="adm-up-read">
+      {facts.length > 0 && <p className="adm-help">{facts.map(([k, v]) => <span key={k}><b>{k}:</b> {v} </span>)}</p>}
+      {f.items?.length > 0 && (
+        <table className="adm-up-items">
+          <thead><tr><th>Item &amp; description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+          <tbody>
+            {f.items.map((it, i) => <tr key={i}><td><b>{it.title}</b>{it.details && <small>{it.details}</small>}</td><td>{m(it.qty)}</td><td>{m(it.rate)}</td><td>{m(it.qty * it.rate)}</td></tr>)}
+          </tbody>
+          <tfoot>
+            {f.subtotal != null && <tr><td colSpan={3}>Sub Total</td><td>{m(f.subtotal)}</td></tr>}
+            {f.discount && <tr><td colSpan={3}>{f.discount.label}</td><td>(−) {m(f.discount.amount)}</td></tr>}
+            {f.total != null && <tr><td colSpan={3}>Total</td><td>{currency} {m(f.total)}</td></tr>}
+            {f.dueLabel && f.dueLabel !== 'Total' && <tr className="due"><td colSpan={3}>{f.dueLabel}</td><td>{currency} {m(f.amount)}</td></tr>}
+          </tfoot>
+        </table>
+      )}
+      {f.note && <p className="adm-help"><b>Notes:</b> {f.note}</p>}
+    </div>
+  );
+}
+
 // Reads each PDF, finds the client (by the Bill To name), number, amount and dates, and lets
 // you check them before saving. New clients are created; the PDF is attached to the invoice.
 export function UploadInvoices({ billing, presetClient, onClose }) {
@@ -704,15 +733,22 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
       try {
         if (!pdf) throw new Error('Not a PDF');
         if (file.size > 10 * 1024 * 1024) note = 'This PDF is over 10 MB, so it can’t be stored. Export it smaller.';
-        found = parseInvoice(await pdfLines(file));
+        found = parseInvoice(await pdfLines(file), file.name);
       } catch (e) { note = e.message === 'Not a PDF' ? 'This file isn’t a PDF.' : 'Couldn’t read this PDF. Fill in the details by hand.'; }
       const match = presetClient || matchClient(clients, found.client);
-      setRows((r) => r.map((x) => (x.key !== key ? x : {
-        ...x, reading: false, note, pdf,
-        clientId: match ? match.id : (found.client ? 'new' : ''), newName: found.client || '',
-        number: found.number || '', title: found.title || '', currency: found.currency || 'LKR', amount: found.amount ?? '',
-        issueDate: found.issueDate || today(), dueDate: found.dueDate || '', detected: found,
-      })));
+      setRows((r) => r.map((x) => {
+        if (x.key !== key) return x;
+        // No number on the page or in the file name: the next number after the Hub's own.
+        const auto = !found.number;
+        const number = found.number || nextNumber([...(d?.invoices || []), ...r.filter((y) => y.number).map((y) => ({ number: y.number }))]);
+        return {
+          ...x, reading: false, note, pdf,
+          clientId: match ? match.id : (found.client ? 'new' : ''), newName: found.client || '',
+          number, numberFrom: auto ? 'auto' : found.numberFrom, title: found.title || '', currency: found.currency || 'LKR', amount: found.amount ?? '',
+          issueDate: found.issueDate || today(), dueDate: found.dueDate || '', po: found.po || '', brand: found.brand || '', period: found.period || '', terms: found.terms || '',
+          detected: found,
+        };
+      }));
     }
   };
   const set = (key, k) => (e) => setRows((r) => r.map((x) => (x.key === key ? { ...x, [k]: e.target.value, error: '' } : x)));
@@ -725,10 +761,12 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
       let clientId = x.clientId;
       if (clientId === 'new') {
         const k = x.newName.trim().toLowerCase();
-        if (!made[k]) { const c = await actions.createClient({ name: x.newName.trim(), company: x.newName.trim() }); if (!c) continue; made[k] = c.id; }
+        const f = x.detected || {};
+        const same = f.client && f.client.trim().toLowerCase() === k;
+        if (!made[k]) { const c = await actions.createClient({ name: (same && f.contact) || x.newName.trim(), company: x.newName.trim(), ...(same && f.address ? { address: f.address } : {}), ...(same && f.country ? { country: f.country } : {}) }); if (!c) continue; made[k] = c.id; }
         clientId = made[k];
       }
-      const inv = await actions.createInvoice({ clientId, number: x.number.trim(), title: x.title, currency: x.currency, amount: Number(x.amount), issueDate: x.issueDate || null, dueDate: x.dueDate || null });
+      const inv = await actions.createInvoice(uploadBody(x, clientId));
       if (!inv) { setRows((r) => r.map((y) => (y.key === x.key ? { ...y, error: 'Not saved: see the message above.' } : y))); continue; }
       const attached = await actions.uploadPdf(inv, x.file);
       // The invoice exists either way, so the row is done; say plainly when its PDF isn't on it.
@@ -754,7 +792,7 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
           <ul className="adm-up-list">
             {rows.map((x) => (
               <li key={x.key} className={x.done ? 'done' : ''}>
-                <div className="adm-up-file"><Icon n={x.done ? 'check' : 'file'} size={16} /> <b>{x.file.name}</b>
+                <div className="adm-up-file"><Icon n={x.done ? 'check' : 'file'} size={16} /> <b>{x.file.name}</b>{x.detected?.kind === 'proforma' && <span className="adm-brand-tag">Proforma</span>}
                   {x.reading && <span className="muted"> Reading…</span>}
                   {x.done && <span className="adm-up-ok"> {x.error ? 'Saved without PDF' : 'Saved'}{x.savedClient && <> · <A to={`/admin/invoices/${x.savedClient}`} onClick={onClose}>open client</A></>}</span>}
                 </div>
@@ -773,8 +811,8 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
                         <span className="adm-help">Will be added as a new client.</span>
                       </>}
                     </Input>
-                    <Input label="Invoice number"><input value={x.number} onChange={set(x.key, 'number')} /></Input>
-                    <Input label="Amount">
+                    <Input label={x.detected?.kind === 'proforma' ? 'Proforma number' : 'Invoice number'} help={x.numberFrom === 'auto' ? 'Not on the PDF: the next Hub number.' : x.numberFrom === 'file' ? 'Not on the page: taken from the file name.' : undefined}><input value={x.number} onChange={set(x.key, 'number')} /></Input>
+                    <Input label={x.detected?.dueLabel && x.detected.dueLabel !== 'Total' ? `Amount (${x.detected.dueLabel})` : 'Amount'}>
                       <span className="adm-money-in">
                         <select value={x.currency} onChange={set(x.key, 'currency')} aria-label="Currency"><option>LKR</option><option>USD</option></select>
                         <input type="number" min="0.01" step="0.01" value={x.amount} onChange={set(x.key, 'amount')} />
@@ -783,8 +821,12 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
                     <Input label="Subtitle"><input value={x.title} onChange={set(x.key, 'title')} /></Input>
                     <Input label="Invoice date"><input type="date" value={x.issueDate} onChange={set(x.key, 'issueDate')} /></Input>
                     <Input label="Due date"><input type="date" value={x.dueDate} onChange={set(x.key, 'dueDate')} /></Input>
+                    <Input label="Billing period"><input value={x.period} onChange={set(x.key, 'period')} /></Input>
+                    <Input label="Terms"><input value={x.terms} onChange={set(x.key, 'terms')} /></Input>
+                    <Input label="PO number"><input value={x.po} onChange={set(x.key, 'po')} maxLength={80} /></Input>
                   </div>
                 )}
+                {!x.reading && !x.done && <ReadDetails f={x.detected} currency={x.currency} />}
                 {!x.done && <button type="button" className="adm-link-btn" onClick={() => setRows((r) => r.filter((y) => y.key !== x.key))}>Remove</button>}
               </li>
             ))}

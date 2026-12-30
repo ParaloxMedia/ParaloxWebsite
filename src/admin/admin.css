@@ -516,6 +516,16 @@ html:has(body.adm-body),body.adm-body,.adm-root{color-scheme:light}
 .adm-up-ok a{text-decoration:underline!important}
 .adm-up-form{margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:760px){.adm-up-form{grid-template-columns:minmax(0,1fr)}}
+.adm-up-read{grid-column:1/-1;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.adm-up-read .adm-help span{margin-right:10px}
+.adm-up-items{width:100%;border-collapse:collapse;font-size:.84rem}
+.adm-up-items th{text-align:right;font-weight:500;color:var(--muted,#667085);padding:6px 8px;border-bottom:1px solid var(--line2)}
+.adm-up-items td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line2);vertical-align:top;white-space:nowrap}
+.adm-up-items th:first-child,.adm-up-items td:first-child{text-align:left;white-space:normal}
+.adm-up-items td b{font-weight:500;display:block}
+.adm-up-items td small{display:block;color:var(--muted,#667085);white-space:pre-line}
+.adm-up-items tfoot td{border-bottom:0;padding:3px 8px}
+.adm-up-items tfoot tr.due td{font-weight:600}
 .adm-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.adm-modal-head>div{flex:1;min-width:0}
 
 .adm-logo-mark{background:#fff!important;border:1px solid var(--line2);overflow:hidden;padding:4px}
