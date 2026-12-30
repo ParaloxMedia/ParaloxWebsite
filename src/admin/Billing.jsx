@@ -3,6 +3,7 @@
 // transfer. Card payments mark themselves paid; transfers are confirmed here.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
+import { PDF_ACCEPT, isPdfFile } from '../data/pdfBytes.js';
 import { Icon } from './icons';
 import { A, Empty, Pill, csvCell, downloadCsv, fmtDate, fmtTime, go, initials } from './ui';
 
@@ -60,7 +61,7 @@ export function useBilling(say, enabled) {
     createInvoice: async (body) => { const r = await run(() => api('billing/invoices', { method: 'POST', body }), 'Invoice added'); if (r) putInvoice(r.invoice); return r?.invoice; },
     saveInvoice: async (i, body, ok = 'Saved') => { const r = await run(() => api(`billing/invoices/${i.id}`, { method: 'PATCH', body }), ok); if (r) putInvoice(r.invoice); return r?.invoice; },
     deleteInvoice: async (i) => { const r = await run(() => api(`billing/invoices/${i.id}`, { method: 'DELETE' }), 'Invoice deleted'); if (r) setD((v) => ({ ...v, invoices: v.invoices.filter((x) => x.id !== i.id) })); return !!r; },
-    uploadPdf: async (i, file) => { const form = new FormData(); form.append('file', file); const r = await run(() => api(`billing/invoices/${i.id}/pdf`, { method: 'POST', form }), 'PDF attached'); if (r) putInvoice(r.invoice); },
+    uploadPdf: async (i, file) => { const form = new FormData(); form.append('file', file); const r = await run(() => api(`billing/invoices/${i.id}/pdf`, { method: 'POST', form }), 'PDF attached'); if (r) putInvoice(r.invoice); return !!r; },
     removePdf: async (i) => { const r = await run(() => api(`billing/invoices/${i.id}/pdf`, { method: 'DELETE' }), 'PDF removed'); if (r) putInvoice(r.invoice); },
     uploadLogo: async (c, file) => { const form = new FormData(); form.append('file', file); const r = await run(() => api(`billing/clients/${c.id}/logo`, { method: 'POST', form }), 'Logo saved'); if (r) putClient({ ...c, logoAt: r.logoAt }); },
     removeLogo: async (c) => { const r = await run(() => api(`billing/clients/${c.id}/logo`, { method: 'DELETE' }), 'Logo removed'); if (r) putClient({ ...c, logoAt: null }); },
@@ -491,7 +492,7 @@ function InvoiceRow({ inv, billing, feePercent, token, brands = [], siblings = [
             </select>
           )}
           {inv.status !== 'void' && <button type="button" className="adm-btn sm" disabled={busy} onClick={() => setEdit(true)}><Icon n="pen" size={15} /> Edit</button>}
-          <input ref={fileRef} type="file" accept="application/pdf" hidden onChange={(e) => { const file = e.target.files[0]; e.target.value = ''; if (file) act(() => actions.uploadPdf(inv, file)); }} />
+          <input ref={fileRef} type="file" accept={PDF_ACCEPT} hidden onChange={(e) => { const file = e.target.files[0]; e.target.value = ''; if (file) act(() => actions.uploadPdf(inv, file)); }} />
           <details className="adm-more">
             <summary className="adm-icon-btn" aria-label="More actions"><Icon n="dots" /></summary>
             <div className="adm-menu">
@@ -697,14 +698,17 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
       setRows((r) => [...r, { key, file, reading: true }]);
       let found = {};
       let note = '';
+      // Judged by the file's first bytes: a real PDF often comes with a blank or generic type
+      // (phones, WhatsApp downloads, some Windows setups), which used to block it here.
+      const pdf = await isPdfFile(file);
       try {
-        if (file.type !== 'application/pdf') throw new Error('Not a PDF');
+        if (!pdf) throw new Error('Not a PDF');
         if (file.size > 10 * 1024 * 1024) note = 'This PDF is over 10 MB, so it can’t be stored. Export it smaller.';
         found = parseInvoice(await pdfLines(file));
       } catch (e) { note = e.message === 'Not a PDF' ? 'This file isn’t a PDF.' : 'Couldn’t read this PDF. Fill in the details by hand.'; }
       const match = presetClient || matchClient(clients, found.client);
       setRows((r) => r.map((x) => (x.key !== key ? x : {
-        ...x, reading: false, note,
+        ...x, reading: false, note, pdf,
         clientId: match ? match.id : (found.client ? 'new' : ''), newName: found.client || '',
         number: found.number || '', title: found.title || '', currency: found.currency || 'LKR', amount: found.amount ?? '',
         issueDate: found.issueDate || today(), dueDate: found.dueDate || '', detected: found,
@@ -712,7 +716,7 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
     }
   };
   const set = (key, k) => (e) => setRows((r) => r.map((x) => (x.key === key ? { ...x, [k]: e.target.value, error: '' } : x)));
-  const ready = (x) => !x.reading && !x.done && x.number.trim() && Number(x.amount) > 0 && (x.clientId && (x.clientId !== 'new' || x.newName.trim())) && x.file.size <= 10 * 1024 * 1024 && x.file.type === 'application/pdf';
+  const ready = (x) => !x.reading && !x.done && x.number.trim() && Number(x.amount) > 0 && (x.clientId && (x.clientId !== 'new' || x.newName.trim())) && x.file.size <= 10 * 1024 * 1024 && x.pdf;
 
   const saveAll = async () => {
     setBusy(true);
@@ -726,8 +730,9 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
       }
       const inv = await actions.createInvoice({ clientId, number: x.number.trim(), title: x.title, currency: x.currency, amount: Number(x.amount), issueDate: x.issueDate || null, dueDate: x.dueDate || null });
       if (!inv) { setRows((r) => r.map((y) => (y.key === x.key ? { ...y, error: 'Not saved: see the message above.' } : y))); continue; }
-      await actions.uploadPdf(inv, x.file);
-      setRows((r) => r.map((y) => (y.key === x.key ? { ...y, done: true, savedClient: clientId } : y)));
+      const attached = await actions.uploadPdf(inv, x.file);
+      // The invoice exists either way, so the row is done; say plainly when its PDF isn't on it.
+      setRows((r) => r.map((y) => (y.key === x.key ? { ...y, done: true, savedClient: clientId, error: attached ? '' : `Invoice ${inv.number} was saved without its PDF (see the message above). Open it and choose ⋯ → Attach PDF to try again.` } : y)));
     }
     setBusy(false);
   };
@@ -740,7 +745,7 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
           <div><h2>Upload invoices</h2><p className="adm-help">PDFs in the Paralox invoice layout are read automatically. Check the details, then save. Each PDF is stored with its invoice and shown on the client’s link.</p></div>
           <button type="button" className="adm-icon-btn" aria-label="Close" onClick={onClose}><Icon n="x" /></button>
         </div>
-        <input ref={fileRef} type="file" accept="application/pdf" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; addFiles(f); }} />
+        <input ref={fileRef} type="file" accept={PDF_ACCEPT} multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; addFiles(f); }} />
         <button type="button" className="adm-drop" onClick={() => fileRef.current?.click()}
           onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles([...e.dataTransfer.files]); }}>
           <Icon n="upload" size={22} /><b>Choose invoice PDFs</b><small>or drop them here</small>
@@ -751,7 +756,7 @@ export function UploadInvoices({ billing, presetClient, onClose }) {
               <li key={x.key} className={x.done ? 'done' : ''}>
                 <div className="adm-up-file"><Icon n={x.done ? 'check' : 'file'} size={16} /> <b>{x.file.name}</b>
                   {x.reading && <span className="muted"> Reading…</span>}
-                  {x.done && <span className="adm-up-ok"> Saved{x.savedClient && <> · <A to={`/admin/invoices/${x.savedClient}`} onClick={onClose}>open client</A></>}</span>}
+                  {x.done && <span className="adm-up-ok"> {x.error ? 'Saved without PDF' : 'Saved'}{x.savedClient && <> · <A to={`/admin/invoices/${x.savedClient}`} onClick={onClose}>open client</A></>}</span>}
                 </div>
                 {x.note && <p className="adm-inv-note amber"><Icon n="info" size={14} /> {x.note}</p>}
                 {x.error && <p className="adm-inv-note amber"><Icon n="info" size={14} /> {x.error}</p>}

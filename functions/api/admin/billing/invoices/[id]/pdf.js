@@ -1,6 +1,6 @@
 // POST multipart { file } → attaches (or replaces) the invoice PDF. GET → downloads it. DELETE → removes it.
 import { bad, json, needBindings, now, safeName } from '../../../../../_lib/util.js';
-import { PDF_MAX, pdfDeleteOp, pdfPutOps, pdfRead, shapeInvoice } from '../../../../../_lib/billing.js';
+import { PDF_MAX, isPdfBytes, pdfDeleteOp, pdfPutOps, pdfRead, shapeInvoice } from '../../../../../_lib/billing.js';
 
 export async function onRequestPost({ request, env, params, data }) {
   const miss = needBindings(env, 'DB'); if (miss) return miss;
@@ -10,10 +10,10 @@ export async function onRequestPost({ request, env, params, data }) {
   try { form = await request.formData(); } catch { return bad('Expected a file upload'); }
   const file = form.get('file');
   if (!file || typeof file === 'string') return bad('No file');
-  if (file.type !== 'application/pdf') return bad('Upload a PDF.');
   if (file.size > PDF_MAX) return bad('That PDF is too large (max 10 MB).');
   const bytes = await file.arrayBuffer();
-  if (new TextDecoder().decode(bytes.slice(0, 5)) !== '%PDF-') return bad('That file isn’t a PDF.');
+  // Judged by its bytes, not the type the browser sent (often blank for a real PDF).
+  if (!isPdfBytes(bytes)) return bad('That file isn’t a PDF.');
   const key = `invoice/${inv.id}/${crypto.randomUUID()}`;
   const by = data.admin?.email || null;
   await env.DB.batch([

@@ -230,6 +230,8 @@ export function cleanInvoice(body, { partial = false } = {}) {
 /* ---------- Invoice PDFs, stored in D1 in parts (a D1 row holds at most 2 MB) ---------- */
 
 export const PDF_MAX = 10 * 1024 * 1024;
+
+export { isPdfBytes } from '../../src/data/pdfBytes.js';
 const PART = 1536 * 1024;
 const partKey = (key, i) => (i === 0 ? key : `${key}~${String(i).padStart(2, '0')}`);
 
