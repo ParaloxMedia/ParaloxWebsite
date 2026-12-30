@@ -10,6 +10,7 @@ import { SERVICES as LEAD_SERVICES } from '../data/leadgen';
 import { Billing, BillingSettings, ClientDetail, ClientNew, InvoiceCreate, useBilling } from './Billing';
 import Access from './Access';
 import { Expenses, ProfitLoss, useExpenses } from './Expenses';
+import { Statements } from './Statements';
 import { QuoteDetail, QuoteNew, QuotePrint, Quotations, useQuotations } from './Quotations';
 import { BusinessCheckDetail, BusinessChecks, useBusinessChecks } from './BusinessChecks';
 import './admin.css';
@@ -69,6 +70,7 @@ const NAV = [
     { view: 'invoices', label: 'Invoices', icon: 'file', badge: 'checking', need: 'billing' },
     { view: 'quotations', label: 'Quotations', icon: 'pen', need: 'billing' },
     { view: 'expenses', label: 'Expenses', icon: 'receipt' },
+    { view: 'statements', label: 'Statements', icon: 'file', need: 'billing' },
     { view: 'profit-loss', label: 'Profit & loss', icon: 'trend', need: 'billing' },
     { view: 'billing-settings', label: 'Payment settings', icon: 'settings', need: 'billing' },
   ] },
@@ -623,7 +625,7 @@ function Publish({ publish, onPublish, publishing, me, refresh }) {
 
 /* ---------- App ---------- */
 
-const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'business-checks': 'Business Checks', 'lead-rules': 'Potential rules', invoices: 'Invoices', quotations: 'Quotations', 'billing-settings': 'Payment settings', expenses: 'Expenses', 'profit-loss': 'Profit & loss', access: 'Team access', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
+const TITLES = { dashboard: 'Dashboard', applications: 'Applications', leads: 'Leads', 'business-checks': 'Business Checks', 'lead-rules': 'Potential rules', invoices: 'Invoices', quotations: 'Quotations', 'billing-settings': 'Payment settings', expenses: 'Expenses', 'profit-loss': 'Profit & loss', statements: 'Statements', access: 'Team access', works: 'Works', pulse: 'Pulse', services: 'Services', roles: 'Careers', publish: 'Publish' };
 
 export default function Admin() {
   const route = useAdminRoute();
@@ -656,7 +658,7 @@ export default function Admin() {
   const billing = { ...billingData, say };
   const quotesData = useQuotations(say, !loading && !offline && can.billing && route.view === 'quotations');
   const checksData = useBusinessChecks(say, !loading && !offline && route.view === 'business-checks');
-  const expensesData = useExpenses(say, !loading && !offline && (route.view === 'expenses' || (route.view === 'profit-loss' && can.billing)));
+  const expensesData = useExpenses(say, !loading && !offline && (route.view === 'expenses' || ((route.view === 'profit-loss' || route.view === 'statements') && can.billing)));
 
   const loadPublish = useCallback(() => api('publish').then(setPublish).catch(() => {}), []);
   const load = useCallback(async () => {
@@ -826,8 +828,9 @@ export default function Admin() {
     : route.id ? (lead ? <LeadDetail lead={lead} onSave={saveLead} onDelete={deleteLead} /> : <Empty icon="info" title="Lead not found" />)
     : <Leads leads={leads} onSave={saveLead} offline={readOnly} />;
   else if (view === 'lead-rules') page = <LeadRules rules={leadRules} services={LEAD_SERVICES} onSave={saveRules} offline={readOnly} />;
-  else if ((view === 'invoices' || view === 'quotations' || view === 'billing-settings' || view === 'profit-loss') && !can.billing && !readOnly) page = <Empty icon="info" title="Billing is limited">You don’t have access to invoices. Ask a main admin to add you in Team access.</Empty>;
+  else if ((view === 'invoices' || view === 'quotations' || view === 'billing-settings' || view === 'profit-loss' || view === 'statements') && !can.billing && !readOnly) page = <Empty icon="info" title="Billing is limited">You don’t have access to invoices. Ask a main admin to add you in Team access.</Empty>;
   else if (view === 'expenses') page = <Expenses expenses={expensesData} me={me} offline={readOnly} />;
+  else if (view === 'statements') page = <Statements billing={billing} expenses={expensesData} offline={readOnly} />;
   else if (view === 'profit-loss') page = <ProfitLoss expenses={expensesData} billing={billingData} />;
   else if (view === 'access') page = <Access me={me} say={say} offline={readOnly} />;
   else if (view === 'invoices') page = route.id === 'new' ? <ClientNew billing={billing} offline={readOnly} />
