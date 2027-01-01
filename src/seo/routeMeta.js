@@ -151,6 +151,12 @@ const projectFor = (w) => w && PROJECTS.find((p) => `/work/${p.id}` === w.href);
 export const mainPillarOf = (p) => WORK.find((w) => w.href === `/work/${p.id}`)?.pillars?.[0] || p.pillar.toLowerCase();
 
 export const ROUTE_META = {
+  '/jobs-2027': page('/jobs-2027', {
+    title: 'Jobs 2027: Sri Lanka & Global Career Consultation | Paralox',
+    ogTitle: 'Your job is changing. Find your place in it.',
+    description: 'Explore global job trends and Sri Lankan career advice using WEF, Anthropic and local industry sources. Compare 20 roles and build your 2027 action plan.',
+    ...card('engineering'), type: 'website',
+  }, { type: 'WebPage', trail: [{ name: 'Jobs 2027', path: '/jobs-2027' }] }),
   '/': page('/', {
     title: 'Paralox Media | Best AI Creative & Technology Agency in Sri Lanka',
     ogTitle: 'Paralox Media — AI creative & technology agency in Sri Lanka',

@@ -8,6 +8,7 @@ const today = new Date().toISOString().slice(0, 10);
 
 // Keep in step with PAGES in src/App.jsx.
 const PAGES = [
+  { path: '/jobs-2027', priority: '0.8', changefreq: 'monthly' },
   { path: '/',            priority: '1.0', changefreq: 'weekly', images: ['/brand/paralox-media-logo.png', '/brand/paralox-media-icon-512.png', '/og/home.jpg'] },
   { path: '/ai-agency-sri-lanka', priority: '0.9', changefreq: 'monthly' },
   { path: '/ai-video-sri-lanka', priority: '0.9', changefreq: 'monthly' },

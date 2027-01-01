@@ -9,6 +9,7 @@ const PILLARS = [{ t: 'AI' }, { t: 'Engineering', o: true }, { t: 'Media' }, { t
 // Footer "Company" links. hide: true keeps a link here but leaves it out of the footer.
 // The pages themselves stay live, in the sitemap and in the main menu where they are linked.
 const COMPANY_LINKS = [
+  { href: '/jobs-2027', label: 'Jobs 2027' },
   { href: '/about', label: 'About', hide: true },
   { href: '/ai-agency-sri-lanka', label: 'AI agency in Sri Lanka', hide: true },
   { href: '/ai-video-sri-lanka', label: 'AI video in Sri Lanka', hide: true },

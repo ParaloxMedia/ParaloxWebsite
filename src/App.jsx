@@ -28,6 +28,7 @@ import Founder from './pages/Founder';
 import { BusinessCheck, StartProject } from './pages/LeadFunnel';
 import { LANDING_PAGES } from './data/aiAgency';
 import Job from './pages/Job';
+import Jobs2027 from './pages/Jobs2027';
 import { ROLES, VACANCIES } from './data/careers';
 import { PROJECTS } from './data/projects';
 
@@ -38,6 +39,7 @@ const PAGES = ['home', 'about', 'pulse', 'contact', 'works', 'careers', 'abubakk
 
 /** Resolve a route key into { view, nav, post, anchor }. */
 function resolve(hash) {
+  if (['jobs-2027', 'job-risk-2027'].includes(hash)) return { view: 'jobs-2027', nav: '' };
   const post = POSTS.find((p) => p.id === hash);
   if (post) return { view: 'article', nav: 'pulse', post };
   if (hash === 'services-home') return { view: 'home', nav: 'home', anchor: 'services-home' };
@@ -255,6 +257,7 @@ export default function App() {
   else if (r.view === 'about') page = <About />;
   else if (r.view === 'pulse') page = <Pulse />;
   else if (r.view === 'contact') page = <Contact />;
+  else if (r.view === 'jobs-2027') page = <Jobs2027 />;
   else if (r.view === 'careers') page = <Careers />;
   else if (r.view === 'abubakker-bakthathi') page = <Founder />;
   else if (r.view === 'business-check') page = <BusinessCheck />;
@@ -272,11 +275,11 @@ export default function App() {
       <GlassDefs />
       <Loader />
       <CookieConsent />
-      <Nav active={r.nav} lightTop={r.view === 'pulse' || r.view === 'pay'} tick={tick} />
+      <Nav active={r.nav} lightTop={r.view === 'pulse' || r.view === 'pay' || r.view === 'jobs-2027'} tick={tick} />
       <main id="main" key={r.view === 'article' || r.view === 'project' || r.view === 'ratecard' || r.view === 'pay' || r.view === 'works' || r.view === 'job' ? hash : r.view}>
         {page}
         {r.view !== 'pay' && <VoiceAgent />}
-        {r.view !== 'contact' && r.view !== 'pay' && <FinalCta />}
+        {r.view !== 'contact' && r.view !== 'pay' && r.view !== 'jobs-2027' && <FinalCta />}
       </main>
       <Footer />
     </>

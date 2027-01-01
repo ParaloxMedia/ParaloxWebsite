@@ -20,6 +20,15 @@ const SERVICES_SECTION = {
 };
 
 export const ROUTE_BODY = {
+  '/jobs-2027': {
+    h1: 'Your job is changing. Find your place in it.',
+    intro: ROUTE_META['/jobs-2027'].description,
+    sections: [
+      { h2: 'Explore your role', paras: ['Choose from 20 editorial role profiles across IT, BPO, creative services, care, apparel, tourism, retail and agriculture. Select your tasks and explore AI-assisted, shared and human-led work.'] },
+      { h2: 'Plan your next move', paras: ['Choose Sri Lanka or a global outlook, your client market and career stage. Get a short consultation, compare roles and save a 30-day plan.'] },
+      { h2: 'How to read this guidance', paras: ['Research context comes from WEF Future of Jobs Report 2027, Anthropic Economic Index, Sri Lanka EDB and SLASSCOM. WEF forecasts look to 2032; 2027 is our action-plan year. Sri Lankan role advice is Paralox editorial interpretation, not a national hiring forecast. No live vacancy or salary data is used.'] },
+    ],
+  },
   '/': {
     h1: 'Paralox Media: AI creative and technology agency in Sri Lanka',
     intro: ROUTE_META['/'].description,
