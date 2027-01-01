@@ -1,5 +1,4 @@
 import { JOB_SOURCES, WORK_CONTEXTS, CAREER_STAGES } from '../data/jobs2027Market';
-import { CONTACT } from '../data/content';
 
 const SourceLink = ({ id, children }) => <a href={JOB_SOURCES.find(s => s.id === id).url} target="_blank" rel="noreferrer">{children} ↗</a>;
 export function JobsMarket({ market, setMarket }) {
@@ -24,13 +23,12 @@ export function JobsMarket({ market, setMarket }) {
     </>}
   </section>;
 }
-export function JobsConsultation({ role, market, context, setContext, stage, setStage, advice, goal }) {
-  const message = `Hello Paralox,\n\nI would like to discuss my career plan.\nRole: ${role.title}\nMarket: ${market === 'lk' ? 'Sri Lanka' : 'Global'}\nWork context: ${WORK_CONTEXTS[context].label}\nCareer stage: ${CAREER_STAGES[stage].label}\nGoal: ${goal === 'adapt' ? 'Grow in my role' : 'Explore a career change'}\n\nSuggested first step: ${advice.action}\n\nMy question: `;
+export function JobsConsultation({ role, market, context, setContext, stage, setStage, advice, onDownload, downloading, canDownload }) {
   return <section className="j27-consult" aria-labelledby="j27-consult-title">
     <div className="j27-consult-heading"><p className="j27-eyebrow">YOUR SHORT CONSULTATION</p><h3 id="j27-consult-title">{advice.heading}</h3><p>Tailor the advice to how you work and where you are in your career.</p></div>
     <div className="j27-consult-inputs"><label htmlFor="j27-context">Who do you work with?<select id="j27-context" value={context} onChange={e => setContext(e.target.value)}>{Object.entries(WORK_CONTEXTS).map(([key, v]) => <option value={key} key={key}>{v.label}</option>)}</select></label><label htmlFor="j27-stage">Your career stage<select id="j27-stage" value={stage} onChange={e => setStage(e.target.value)}>{Object.entries(CAREER_STAGES).map(([key, v]) => <option value={key} key={key}>{v.label}</option>)}</select></label></div>
     <div className="j27-consult-body"><div><small>{advice.setting}</small><h4>What this means for you</h4><p>{advice.outlook}</p><p>{advice.context}</p></div><div><h4>Your practical next move</h4><p>{advice.action}</p><p>{advice.stage}</p></div></div>
-    <div className="j27-consult-footer"><span>Paralox editorial guidance · updated 2 January 2027<br />Review local vacancies and training requirements before committing.</span><a className="j27-primary" href={`mailto:${CONTACT.email}?subject=${encodeURIComponent('Jobs 2027 career consultation')}&body=${encodeURIComponent(message)}`}>Discuss this plan by email ↗</a></div><p className="j27-caption">Opens an email draft with your selections. You review and send it; no booking is made.</p>
+    <div className="j27-consult-footer"><span>Paralox editorial guidance · updated 2 January 2027<br />Review local vacancies and training requirements before committing.</span><button className="j27-primary" disabled={downloading || !canDownload} onClick={onDownload}>{downloading ? 'Preparing PDF…' : 'Download my PDF ↓'}</button></div><p className="j27-caption">Your personalised career guide downloads directly as a PDF.</p>
   </section>;
 }
 export function JobsSources() {
