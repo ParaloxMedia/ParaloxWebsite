@@ -40,7 +40,7 @@
 .j27-hero h1 em{font-style:normal;background:linear-gradient(100deg,var(--lilac-2),var(--violet) 60%,#FF7A59);-webkit-background-clip:text;background-clip:text;color:transparent}
 @keyframes j27Rise{to{opacity:1;transform:none;filter:none}}
 .j27-sub{margin:22px auto 34px;max-width:38rem;font-size:clamp(1.05rem,1.4vw,1.28rem);color:var(--lav);opacity:0;animation:j27Rise .9s var(--ease-expo) .35s forwards}
-.j27-ask{display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;animation:j27Rise .9s var(--ease-expo) .5s forwards}
+.j27-ask{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;animation:j27Rise .9s var(--ease-expo) .5s forwards}
 .j27-ask label{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--silver)}
 .j27-field{position:relative;width:min(620px,100%);display:flex;gap:8px;padding:8px;border-radius:20px;background:linear-gradient(var(--card-2),var(--card-2)) padding-box,linear-gradient(120deg,var(--lilac),var(--violet),#FF7A59) border-box;border:1.5px solid transparent;
   box-shadow:0 30px 80px -30px rgba(124,58,237,.7)}
@@ -145,6 +145,7 @@
 /* Consultation */
 .j27-steps{display:grid;gap:16px;justify-items:start}
 .j27-step{position:relative;width:100%;padding:24px 26px 26px 78px;border-radius:22px;background:var(--card);border:1px solid var(--edge)}
+.j27-step:focus-within,.j27-step:has(.j27-hits){z-index:6}
 .j27-step h3{margin:0 0 16px;font-size:1.2rem}
 .j27-n{position:absolute;left:24px;top:22px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(124,58,237,.2);color:var(--lilac-2);font-weight:900}
 .j27-who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
