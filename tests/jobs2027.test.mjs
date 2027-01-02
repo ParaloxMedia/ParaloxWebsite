@@ -1,42 +1,102 @@
+// Jobs 2027: the exposure data, the markdown guide, search and the consultation report, and its PDF.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { JOB_PROFILES, findProfiles, taskOutlook } from '../src/data/jobs2027.js';
-import { buildConsultation, LOCAL_ROLE_ADVICE, WORK_CONTEXTS, CAREER_STAGES, JOB_SOURCES } from '../src/data/jobs2027Market.js';
+import { readFileSync } from 'node:fs';
+import { createGuide, parseGuide, band } from '../src/data/careerGuide.js';
+import { createCareerReport } from '../src/lib/careerReportPdf.js';
 
-test('local job titles resolve to appropriate profiles', () => {
-  for (const [query, id] of [[' QA engineer ', 'qa'], ['wordpress', 'web'], ['process associate', 'bpo'], ['garment merchandiser', 'apparel'], ['hotel receptionist', 'tourism'], ['cashier', 'retail'], ['field officer', 'agriculture']]) {
-    assert.ok(findProfiles(query).some(p => p.id === id), query);
+const md = readFileSync(new URL('../src/content/career-paths.md', import.meta.url), 'utf8');
+const data = JSON.parse(readFileSync(new URL('../src/data/jobExposure.json', import.meta.url), 'utf8'));
+const G = createGuide(md, data);
+
+test('the exposure data matches the Anthropic Economic Index figures', () => {
+  assert.ok(data.jobs.length > 700);
+  assert.deepEqual(G.job('15-1251'), { soc: '15-1251', title: 'Computer Programmers', ai: 75, robots: 0, share: 75 });
+  assert.equal(G.job('53-3054').robots, 82); // taxi drivers: robots
+  assert.equal(G.job('43-5021').share, 64); // couriers: the larger share, not the sum
+  assert.equal(G.lists.exposed[0].title, 'Industrial Truck and Tractor Operators');
+  assert.ok(G.lists.exposed.every((j, i, a) => i === 0 || a[i - 1].share >= j.share));
+});
+
+test('every code in the guide exists in the data, and every field has paths and stages are complete', () => {
+  const g = parseGuide(md);
+  const codes = [...Object.values(g.fields).flatMap((f) => f.paths.flatMap((p) => p.jobs)), ...g.where.map((w) => w.soc), ...g.aliases.map((a) => a.soc)];
+  assert.deepEqual(codes.filter((c) => !G.job(c)), []);
+  assert.ok(Object.keys(g.fields).length >= 12);
+  for (const f of Object.values(g.fields)) {
+    assert.ok(f.title && f.lk && f.paths.length >= 3, f.id);
+    for (const p of f.paths) assert.ok(p.chooseIf && p.firstStep && p.learn.length && p.bestFor.length, `${f.id}: ${p.title}`);
   }
-  assert.equal(findProfiles('unlisted-specialism-xyz').length, 0);
-});
-test('all 20 roles have complete consultations across both markets and all work contexts', () => {
-  assert.equal(JOB_PROFILES.length, 20);
-  assert.equal(new Set(JOB_PROFILES.map(p => p.id)).size, 20);
-  for (const role of JOB_PROFILES) {
-    assert.equal(LOCAL_ROLE_ADVICE[role.id].length, 3);
-    for (const market of ['lk', 'global']) for (const context of Object.keys(WORK_CONTEXTS)) for (const stage of Object.keys(CAREER_STAGES)) {
-      const advice = buildConsultation(role, market, context, stage);
-      for (const value of Object.values(advice)) assert.ok(typeof value === 'string' && value.trim().length > 0 && !value.includes('undefined'));
-      assert.equal(advice.heading.includes('Sri Lanka'), market === 'lk');
-    }
+  for (const id of ['student-early', 'student-final', 'graduate', 'pro-early', 'pro-mid', 'pro-senior', 'pro-lead', 'switching']) {
+    const s = g.stages[id];
+    assert.ok(s && s.headline && s.actions.length === 3 && s.plan.length === 3 && ['early', 'mid', 'senior'].includes(s.favour), id);
   }
+  assert.ok(g.aliases.every((a) => !a.field || g.fields[a.field]), 'alias fields exist');
 });
-test('consultation changes with market, client context and career stage', () => {
-  const role = JOB_PROFILES[0];
-  const base = buildConsultation(role, 'lk', 'local', 'working');
-  assert.notEqual(base.outlook, buildConsultation(role, 'global', 'local', 'working').outlook);
-  assert.notEqual(base.context, buildConsultation(role, 'lk', 'export', 'working').context);
-  assert.notEqual(base.stage, buildConsultation(role, 'lk', 'local', 'starting').stage);
+
+test('search finds the titles people type, then any occupation', () => {
+  assert.equal(G.lookup('graphic designer').soc, '27-1024');
+  assert.equal(G.lookup('tuk tuk driver').soc, '53-3054');
+  assert.equal(G.lookup('Software Engineer').field, 'computer-science');
+  assert.equal(G.lookup('dental hyg').title, 'Dental Hygienists');
+  assert.equal(G.search('graph').filter((j) => j.soc === '27-1024').length, 1); // no duplicate of the same job
+  assert.equal(G.lookup('zzzz'), null);
 });
-test('task outlook handles empty selections and threshold boundaries', () => {
-  assert.equal(taskOutlook([]), 'Choose your tasks');
-  const tasks = count => Array.from({length: 10}, (_, i) => ({kind: i < count ? 'assist' : 'human'}));
-  assert.equal(taskOutlook(tasks(2)), 'Strong human-led core');
-  assert.equal(taskOutlook(tasks(3)), 'A changing mix of work');
-  assert.equal(taskOutlook(tasks(5)), 'A changing mix of work');
-  assert.equal(taskOutlook(tasks(6)), 'More routine work to rethink');
+
+test('risk bands', () => {
+  assert.equal(band(75).id, 'high');
+  assert.equal(band(37).id, 'medium');
+  assert.equal(band(5).id, 'low');
 });
-test('source list includes global and Sri Lankan references', () => {
-  assert.deepEqual(JOB_SOURCES.map(s => s.id), ['wef', 'anthropic', 'edb', 'slasscom']);
-  for (const source of JOB_SOURCES) assert.equal(new URL(source.url).protocol, 'https:');
+
+test('a first-year graphic design student gets paths ranked by risk and fit', () => {
+  const r = G.consult({ who: 'student', field: 'graphic-design', level: 'early' });
+  assert.equal(r.stage.id, 'student-early');
+  assert.equal(r.paths.length, 4);
+  assert.equal(r.best.title, 'UI and product design'); // low share and fits an early stage
+  assert.deepEqual(r.range, [Math.min(...r.paths.map((p) => p.share)), Math.max(...r.paths.map((p) => p.share))]);
+  assert.match(r.summary, /^For graphic design students, machines already do \d+% to \d+% of the work in the jobs ahead\./);
+  assert.equal(r.ai, null);
+});
+
+test('a senior software engineer is pointed toward leading, with their own number', () => {
+  const r = G.consult({ who: 'pro', job: G.lookup('software engineer'), level: '10+' });
+  assert.equal(r.share, 69);
+  assert.equal(r.band.id, 'high');
+  assert.equal(r.stage.id, 'pro-lead');
+  assert.equal(r.best.title, 'Engineering lead or solutions architect');
+  assert.match(r.summary, /^AI already does 69% of the work of software developers\./);
+  assert.ok(r.nearby.every((n) => n.share < 69));
+});
+
+test('a job with no study field gets safer nearby jobs and growing trades', () => {
+  const r = G.consult({ who: 'switch', job: G.lookup('tuk tuk driver'), level: '2-5' });
+  assert.equal(r.stage.id, 'switching');
+  assert.match(r.summary, /^Robots already do 82%/);
+  assert.ok(r.paths.length >= 3);
+  assert.ok(r.paths.every((p) => p.share < 82));
+  assert.ok(r.best.share <= 10);
+});
+
+test('a low-risk job is told to grow within it', () => {
+  const r = G.consult({ who: 'pro', job: G.lookup('electrician'), level: '5-10' });
+  assert.match(r.summary, /strong human core/);
+});
+
+test('a final-year student is never recommended a senior-only path', () => {
+  for (const f of G.fields) {
+    const r = G.consult({ who: 'student', field: f.id, level: 'final' });
+    assert.ok(r.best.bestFor.includes('early'), `${f.id}: ${r.best.title}`);
+  }
+  const ai = G.consult({ who: 'student', field: 'ai-engineering', level: 'final' });
+  assert.match(ai.summary, /^For AI engineering and machine learning students/);
+});
+
+test('the report PDF is made with the paths and the plan', () => {
+  const r = G.consult({ who: 'student', field: 'data-science', level: 'final' });
+  const doc = createCareerReport(r);
+  const bytes = doc.output('arraybuffer');
+  assert.ok(bytes.byteLength > 3000);
+  assert.equal(new TextDecoder().decode(new Uint8Array(bytes).slice(0, 5)), '%PDF-');
+  assert.ok(doc.getNumberOfPages() >= 2);
 });

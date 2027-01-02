@@ -1,89 +1,384 @@
-import { useRef, useState } from 'react';
-import { JOB_PROFILES, TASK_KINDS, findProfiles, taskOutlook } from '../data/jobs2027';
+// Jobs 2027: how much of your job AI and robots already do, and where to go next. Numbers come from the
+// Anthropic Economic Index (src/data/jobExposure.json); the consultation from src/content/career-paths.md.
+// Everything runs in the browser: nothing a visitor types is sent anywhere.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createGuide } from '../data/careerGuide';
 import '../styles/jobs2027.css';
-import '../styles/jobs2027-editorial.css';
-import { JobsMarket, JobsConsultation, JobsSources } from '../components/JobsMarket';
-import { buildConsultation } from '../data/jobs2027Market';
 
-import JobsReportPreview from '../components/JobsReportPreview';
-import JobsCharacters from '../components/JobsCharacters';
-import JobsQuickCheck from '../components/JobsQuickCheck';
-import '../styles/jobs2027-experience.css';
+const POPULAR = ['Software engineer', 'Graphic designer', 'Accountant', 'Data entry operator', 'Teacher', 'Nurse', 'Tuk tuk driver', 'Digital marketer'];
+const TYPED = ['software engineer', 'graphic designer', 'accountant', 'nurse', 'video editor', 'teacher', 'data analyst'];
+const WHO = [
+  { id: 'student', label: 'I’m a student', hint: 'Choose the path your degree should lead to', icon: '◎' },
+  { id: 'pro', label: 'I’m working', hint: 'See where your experience is safest', icon: '◆' },
+  { id: 'switch', label: 'I’m changing career', hint: 'Find a move with a strong human core', icon: '↗' },
+];
+const STUDENT_LEVELS = [['early', '1st or 2nd year'], ['final', 'Final year'], ['graduate', 'Just graduated']];
+const PRO_LEVELS = [['0-2', 'Under 2 years'], ['2-5', '2–5 years'], ['5-10', '5–10 years'], ['10+', 'Over 10 years']];
+const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const tone = (j) => (j.share < 30 ? 'low' : j.robots > j.ai ? 'robot' : 'ai');
+
+/** Counts up to n once shown (instantly with reduced motion). */
+function useCount(n, run) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!run) return undefined;
+    if (reduced()) { setV(n); return undefined; }
+    let raf, t0;
+    const step = (t) => { t0 ??= t; const p = Math.min(1, (t - t0) / 1300); setV(Math.round(n * (1 - (1 - p) ** 3))); if (p < 1) raf = requestAnimationFrame(step); };
+    setV(0); raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [n, run]);
+  return v;
+}
+
+/** Adds .in to elements with data-reveal as they scroll into view, including ones added later. */
+function useReveal(root) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return undefined;
+    const instant = reduced() || !('IntersectionObserver' in window);
+    const io = instant ? null : new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    const scan = () => el.querySelectorAll('[data-reveal]:not(.in):not([data-seen])').forEach((n) => { n.dataset.seen = ''; if (instant) n.classList.add('in'); else io.observe(n); });
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => { mo.disconnect(); io?.disconnect(); };
+  }, [root]);
+}
+
+/** The placeholder types job titles one after another. */
+function useTyped(active) {
+  const [text, setText] = useState('');
+  useEffect(() => {
+    if (!active || reduced()) { setText(TYPED[0]); return undefined; }
+    let i = 0, c = 0, dir = 1, timer;
+    const tick = () => {
+      const w = TYPED[i];
+      c += dir; setText(w.slice(0, c));
+      if (dir > 0 && c === w.length) { dir = -1; timer = setTimeout(tick, 1600); return; }
+      if (dir < 0 && c === 0) { dir = 1; i = (i + 1) % TYPED.length; }
+      timer = setTimeout(tick, dir > 0 ? 75 : 35);
+    };
+    timer = setTimeout(tick, 600);
+    return () => clearTimeout(timer);
+  }, [active]);
+  return text;
+}
 
 export default function Jobs2027() {
-  const [downloading, setDownloading] = useState(false);
-  const [pdfError, setPdfError] = useState('');
-  const [documentOpen, setDocumentOpen] = useState(false);
-  const explorer = useRef(null);
-  const instant = useRef(null);
-  const [browseMode, setBrowseMode] = useState('all');
-  const [market, setMarket] = useState('lk');
-  const [context, setContext] = useState('local');
-  const [stage, setStage] = useState('working');
-  const [query, setQuery] = useState('');
-  const [role, setRole] = useState(null);
-  const [selected, setSelected] = useState([]);
-  const [goal, setGoal] = useState('adapt');
-  const [filter, setFilter] = useState('All roles');
-  const [comparison, setComparison] = useState('');
-  const report = useRef(null);
-  const matches = findProfiles(query);
-  const tasks = role?.tasks.filter((_, i) => selected.includes(i)) || [];
-  const advice = role ? buildConsultation(role, market, context, stage) : null;
-  const other = JOB_PROFILES.find(p => p.id === comparison);
-  function choose(p) {
-    setRole(p); setSelected(p.tasks.map((_, i) => i)); setComparison('');
+  const [G, setG] = useState(null);
+  useEffect(() => {
+    let live = true;
+    Promise.all([import('../content/career-paths.md?raw'), import('../data/jobExposure.json')])
+      .then(([md, data]) => { if (live) setG(createGuide(md.default, data.default)); });
+    return () => { live = false; };
+  }, []);
+  const [picked, setPicked] = useState(null);
+  const [tab, setTab] = useState('exposed');
+  const [consultFor, setConsultFor] = useState(null);
+  const resultRef = useRef(null);
+  const rootRef = useRef(null);
+  useReveal(rootRef);
 
-  }
-  const scrollTo = ref => ref.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  const browseRoles = matches.filter(p => (filter === 'All roles' || p.field === filter) && (browseMode === 'all' || (browseMode === 'routine' ? p.tasks.filter(t => t.kind === 'assist').length >= 2 : p.tasks.filter(t => t.kind === 'human').length >= 3)));
-  const plan = role ? [
-    `Week 1: Track time spent on ${tasks[0]?.name.toLowerCase() || 'your main tasks'}. Note where quality and judgment matter.`,
-    `Week 2: ${advice.action}`,
-    `Week 3: ${advice.stage}`,
-    goal === 'adapt' ? 'Week 4: Propose one workflow improvement to your team. Agree on quality checks and measure time saved.' : `Week 4: Review local ${role.adjacent[0].toLowerCase()} vacancies. Compare requirements, training costs and your transferable skills.`,
-  ] : [];
-  const reportData = { role, tasks, market, context, stage, goal, advice, plan };
-  async function downloadPdf() {
-    if (!role || !tasks.length || downloading) return;
-    setDownloading(true); setPdfError('');
-    try {
-      const { downloadJobsPdf } = await import('../lib/jobsPdf');
-      downloadJobsPdf(reportData);
-    } catch { setPdfError('The PDF could not be created. Please try downloading again.'); }
-    finally { setDownloading(false); }
-  }
-  return <div className="jobs27">
-    <div className="j27-shell">
-      <div className="j27-mast"><span>PARALOX / FIELD GUIDE</span><span>WORK & AI · 2027 EDITION</span></div>
-      <div ref={instant} className="j27-instant-anchor"><JobsQuickCheck role={role} tasks={tasks} onChoose={choose} onDetails={() => { scrollTo(report); report.current?.focus({ preventScroll: true }); }} onReport={downloadPdf} downloading={downloading} market={market} setMarket={setMarket} /></div>
-      {pdfError && <p role="alert" className="j27-empty">{pdfError}</p>}
-      <div className="j27-journey"><span><b>01</b> Explore your role</span><span><b>02</b> Get your consultation</span><span><b>03</b> Take your plan with you</span></div>
-      <section ref={explorer} className="j27-explorer" aria-labelledby="j27-search-title"><div className="j27-search-head"><h2 id="j27-search-title">Where could you go next?</h2><span>{JOB_PROFILES.length} role profiles</span></div>
-        <div className="j27-browse-modes" aria-label="Browse by task mix">{[['all','All profiles'],['routine','More routine digital tasks'],['human','More human-led tasks']].map(([key,label]) => <button key={key} aria-pressed={browseMode === key} onClick={() => setBrowseMode(key)}>{label}</button>)}</div><p className="j27-caption j27-browse-note">Browse example task mixes, not a ranking of job safety. Profiles can appear in both groups.</p>
-        <label htmlFor="j27-search">What do you do?</label><div className="j27-search"><span aria-hidden="true">⌕</span><input id="j27-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Try software developer, teacher, designer…" /><span className="j27-search-hint">Find your role ↙</span></div>
-        <div className="j27-filters" aria-label="Filter roles">{['All roles', 'Technology', 'Creative', 'Business', 'Education', 'Care & practical', 'Industry & services'].map(f => <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>)}</div>
-        <div className="j27-role-grid">{browseRoles.map(p => <button key={p.id} onClick={() => { choose(p); scrollTo(instant); }} className={role?.id === p.id ? 'selected' : ''}><span><small>{p.field}</small>{p.title}</span><span aria-hidden="true">↗</span></button>)}</div>
-        {!browseRoles.length && <p role="status" className="j27-empty">No matching profile yet. Try a broader title, “All roles” and “All profiles”. Choose a related role only if its tasks match your work.</p>}
-        <p className="j27-caption">Start with a role, then tailor the consultation to the tasks you actually do.</p>
-      </section>
-      {role && <section className="j27-report" ref={report} tabIndex={-1} aria-label={`${role.title} consultation`}>
-        <div className="j27-report-title"><div><p className="j27-eyebrow">YOUR ROLE, RECONSIDERED</p><h2>{role.title}</h2><p>{taskOutlook(tasks)}</p></div><button className="j27-primary" onClick={downloadPdf} disabled={!tasks.length || downloading}>{downloading ? 'Preparing PDF…' : 'Download my PDF ↓'}</button></div>
-        <div className="j27-personalise"><div><h3>Make this about your day.</h3><p>Keep the tasks you do. This changes your task map and outlook.</p><label htmlFor="j27-goal">My focus for 2027</label><select id="j27-goal" value={goal} onChange={e => setGoal(e.target.value)}><option value="adapt">Grow in my current role</option><option value="change">Explore a career change</option></select></div><fieldset><legend>Tasks in my role</legend>{role.tasks.map((t, i) => <label key={t.name}><input type="checkbox" checked={selected.includes(i)} onChange={() => setSelected(s => s.includes(i) ? s.filter(n => n !== i) : [...s, i])} />{t.name}</label>)}</fieldset></div>
-        <JobsConsultation role={role} market={market} context={context} setContext={setContext} stage={stage} setStage={setStage} advice={advice} onDownload={downloadPdf} downloading={downloading} canDownload={tasks.length > 0} />
-        {!tasks.length ? <p role="status" className="j27-empty">Select at least one task to see your consultation.</p> : <><div className="j27-taskmap">{Object.entries(TASK_KINDS).map(([kind, info]) => <article className={`j27-task ${kind}`} key={kind}><span className="j27-task-label">{info.label}<b>{tasks.filter(t => t.kind === kind).length}</b></span><p>{info.detail}</p><ul>{tasks.filter(t => t.kind === kind).map(t => <li key={t.name}>{t.name}</li>)}</ul>{!tasks.some(t => t.kind === kind) && <small>No selected tasks in this group.</small>}</article>)}</div>
-        <p className="j27-caption">Task counts describe this selected profile, not the share of your working hours or the probability of losing your job.</p>
-        <div className="j27-next"><div><p className="j27-eyebrow">BUILD ON YOUR HUMAN STRENGTHS</p><h3>Skills worth your attention.</h3>{role.skills.map((s, i) => <div className="j27-skill" key={s}><span>0{i + 1}</span>{s}</div>)}<h4>Adjacent roles to explore</h4><p>{role.adjacent.join(' · ')}</p><small>These are possible directions, not guaranteed vacancies or safer jobs. Check local demand and entry requirements.</small></div><div className="j27-plan"><p className="j27-eyebrow">FROM INSIGHT TO ACTION</p><h3>Your next 30 days.</h3><ol>{plan.map(p => <li key={p}>{p}</li>)}</ol></div></div></>}
-        <div className="j27-compare"><label htmlFor="j27-compare">How does another role compare?</label><select id="j27-compare" value={comparison} onChange={e => setComparison(e.target.value)}><option value="">Choose another role</option>{JOB_PROFILES.filter(p => p.id !== role.id).map(p => <option value={p.id} key={p.id}>{p.title}</option>)}</select>{other && <div className="j27-comparison">{[ { ...role, tasks }, other].map(p => <article key={p.id}><h4>{p.title}</h4><p>{taskOutlook(p.tasks)}</p><small>{p.id === role.id ? 'Your selected tasks' : 'Full editorial profile'}</small>{Object.entries(TASK_KINDS).map(([k, v]) => <p key={k}>{v.label} <b>{p.tasks.filter(t => t.kind === k).length}</b></p>)}</article>)}</div>}</div>
-      </section>}
-      <section className="j27-human-story">        <JobsCharacters variant="work" label="Stylized characters sharing ideas around a laptop with an AI helper" /><div><p className="j27-eyebrow">PEOPLE FIRST. TECHNOLOGY SECOND.</p><h2>There’s a person<br />behind every job title.</h2><p>Your experience, your market and the people you work with all matter. Use the task profile as a starting point, then make the consultation about your day.</p><button className="j27-primary" onClick={() => role ? scrollTo(report) : scrollTo(instant)}>{role ? 'Tailor my consultation ↗' : 'Find my starting point ↗'}</button></div></section>
-      <JobsMarket market={market} setMarket={setMarket} />
-      <section className="j27-document-feature"><div className="j27-paper-stack" aria-hidden="true"><div className="j27-mini-paper"><span>PARALOX <i>2027</i></span><small>YOUR CAREER FIELD GUIDE</small><strong>Your work.<br />Your next move.</strong><div className="j27-mini-cover">YOUR PERSONALISED PLAN<b>Built around you.</b></div><div className="j27-mini-lines"><i /><i /><i /></div><footer>CLARITY → ACTION</footer></div><span className="j27-paper-label">A plan you can keep. ↗</span></div><div><p className="j27-eyebrow">MORE THAN AN ANSWER ON A SCREEN</p><h2>Leave with a plan.<br /><em>Come back with progress.</em></h2><p>Your consultation becomes a designed career field guide: your task landscape, the skills to build, and four weeks of practical next steps.</p><ul><li>Your role and market, in context</li><li>Personal recommendations and source notes</li><li>A designed PDF to download and keep</li></ul><button className="j27-primary" disabled={role && !tasks.length} onClick={() => role ? setDocumentOpen(true) : document.getElementById('j27-search')?.focus() }>{role ? 'Preview my report ↗' : 'Choose a role to start ↗'}</button></div></section>
-      <JobsSources />
-      <section className="j27-method"><div><p className="j27-eyebrow">A CLEARER VIEW, NOT A CRYSTAL BALL</p><h2>Jobs are bundles of tasks.<br />Start there.</h2></div><div><p>AI can change a task without replacing the person doing the job. Your industry, employer, location and responsibilities all shape what happens next.</p><p>These profiles combine research context with Paralox’s editorial guidance. WEF provides global employer expectations through 2032; Anthropic describes observed Claude use; EDB and SLASSCOM provide Sri Lankan industry context. The consultation applies those sources to your selections, without predicting your employment outcome. “2027” is the action-plan year. No live labour-market data is used.</p><details><summary>How the consultation works</summary><p>We group example tasks into AI-assisted, shared and human-led work. The outlook is based on the proportion of selected tasks in the AI-assisted group: at least 60% gives “More routine work to rethink”; 30–59% gives “A changing mix of work”; below 30% gives “Strong human-led core”. Tasks are counted equally, not weighted by time. Skills and adjacent roles are curated for each profile. The market, work context and career stage change the consultation and action plan, not the task labels. Those labels are editorial examples, not values taken from WEF or Anthropic datasets.</p><p>Research context: <a href="https://www.anthropic.com/economic-index" target="_blank" rel="noreferrer">Anthropic Economic Index ↗</a>. Observed AI usage is not a measure of job displacement. Interaction inspiration: <a href="https://willaitakemyjob.tech/" target="_blank" rel="noreferrer">Will AI take my job? ↗</a>. Neither source endorses these profiles.</p></details></div></section>
-      <section className="j27-cta"><JobsCharacters variant="consult" compact label="Two original animated characters discussing their next career move" /><div><p className="j27-eyebrow">MAKE YOUR NEXT MOVE WITH CONTEXT</p><h2>Want to talk it through?</h2><p>Choose your role above for a short consultation, or contact Paralox to discuss your situation.</p></div><a className="j27-primary" href="/contact">Ask about a consultation ↗</a></section>
-      <p className="j27-character-credit">Original character illustrations and animated scenes by Paralox.</p>
-      {documentOpen && role && <JobsReportPreview data={reportData} onClose={() => setDocumentOpen(false)} />}
+  const check = (j) => {
+    setPicked(j);
+    setTimeout(() => resultRef.current?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }), 60);
+  };
+  const go = (id, t) => { if (t) setTab(t); document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); };
+
+  return (
+    <div className="j27" ref={rootRef}>
+      <Hero G={G} onCheck={check} go={go} />
+      {picked && G && <div ref={resultRef}><Result key={picked.soc + picked.label} j={picked} G={G} onConsult={() => { setConsultFor(picked); go('j27-consult'); }} onAgain={() => go('j27-top')} /></div>}
+      {G && <Lists G={G} tab={tab} setTab={setTab} onPick={check} />}
+      {G && <Consult G={G} preset={consultFor} />}
+      <Method source={G?.source} />
     </div>
-  </div>;
+  );
+}
+
+function Hero({ G, onCheck, go }) {
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState('');
+  const typed = useTyped(!q);
+  const hits = useMemo(() => (G && q.trim() ? G.search(q, 6) : []), [G, q]);
+  const wall = useMemo(() => {
+    if (!G) return [];
+    const pool = [...G.lists.exposed.slice(0, 18), ...G.lists.safest.slice(0, 18), ...G.lists.where];
+    return Array.from({ length: 6 }, (_, c) => pool.filter((_, i) => i % 6 === c));
+  }, [G]);
+  const submit = (e) => {
+    e.preventDefault();
+    if (!G) return;
+    const j = hits[0] || G.lookup(q);
+    if (!j) { setMsg(q.trim() ? 'We couldn’t find that job. Try a simpler title, like “designer” or “accountant”.' : 'Type your job first.'); return; }
+    setQ(j.label); setOpen(false); setMsg(''); onCheck(j);
+  };
+  const pick = (j) => { setQ(j.label); setOpen(false); setMsg(''); onCheck(j); };
+  return (
+    <section className="j27-hero" id="j27-top">
+      <div className="j27-wall" aria-hidden="true">
+        {wall.map((col, c) => (
+          <div className={`j27-col${c % 2 ? ' up' : ''}`} key={c} style={{ '--d': `${46 + c * 7}s` }}>
+            {[...col, ...col].map((j, i) => <span className={`j27-chip ${tone(j)}`} key={i}><b>{j.share}%</b>{j.title}</span>)}
+          </div>
+        ))}
+      </div>
+      <nav className="j27-links" aria-label="Jobs 2027">
+        <button type="button" onClick={() => go('j27-lists', 'exposed')}>Most exposed jobs</button>
+        <button type="button" onClick={() => go('j27-lists', 'safest')}>Safest jobs</button>
+        <button type="button" onClick={() => go('j27-lists', 'where')}>Where to go in 2027</button>
+        <button type="button" className="on" onClick={() => go('j27-consult')}>Get my consultation</button>
+      </nav>
+      <div className="j27-hero-in">
+        <p className="j27-kicker"><i /> Jobs 2027 · Sri Lanka &amp; the world</p>
+        <h1><span>How much of</span> <span>your job is</span> <span><em>already</em> AI?</span></h1>
+        <p className="j27-sub">Computer programmers: 75%. Taxi drivers: 82%, by robots. Find your number, then your next move.</p>
+        <form className="j27-ask" onSubmit={submit} role="search">
+          <label htmlFor="j27-job">I work as a</label>
+          <div className="j27-field">
+            <input id="j27-job" value={q} autoComplete="off" placeholder={typed} aria-autocomplete="list" aria-controls="j27-hits" aria-expanded={open && hits.length > 0}
+              onChange={(e) => { setQ(e.target.value); setOpen(true); setMsg(''); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} />
+            <button type="submit" disabled={!G}>{G ? 'Check' : '…'}</button>
+            {open && hits.length > 0 && (
+              <ul id="j27-hits" className="j27-hits" role="listbox">
+                {hits.map((j) => <li key={j.label}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(j)}><span>{j.label}</span><b className={tone(j)}>{j.share}%</b></button></li>)}
+              </ul>
+            )}
+          </div>
+        </form>
+        <p className="j27-msg" role="status">{msg}</p>
+        <div className="j27-popular">
+          <span>Most checked</span>
+          {POPULAR.map((p) => <button type="button" key={p} disabled={!G} onClick={() => { const j = G.lookup(p); if (j) pick(j); }}>{p}</button>)}
+        </div>
+      </div>
+      <p className="j27-credit">Real use of AI at work: <a href="https://www.anthropic.com/economic-index" target="_blank" rel="noreferrer">Anthropic Economic Index</a>, Dec 2026. Robots: Anthropic, “What work can robots do?”, 2026. Tasks: O*NET.</p>
+    </section>
+  );
+}
+
+function Ring({ value, run, cls }) {
+  const n = useCount(value, run);
+  const r = 86, c = 2 * Math.PI * r;
+  return (
+    <div className={`j27-ring ${cls}`}>
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r={r} className="track" />
+        <circle cx="100" cy="100" r={r} className="bar" style={{ strokeDasharray: c, strokeDashoffset: c * (1 - n / 100) }} />
+      </svg>
+      <div><b>{n}<small>%</small></b><span>already done by machines</span></div>
+    </div>
+  );
+}
+
+function Result({ j, G, onConsult, onAgain }) {
+  const b = G.consult({ who: 'pro', job: j, level: '2-5' });
+  const [copied, setCopied] = useState('');
+  const copy = async () => {
+    const text = `${j.label}: ${j.share}% of the work is already done by machines (AI ${j.ai}%, robots ${j.robots}%). ${b.band.label}. Check yours: https://paraloxmedia.com/jobs-2027`;
+    try { await navigator.clipboard.writeText(text); setCopied('Copied. Paste it anywhere.'); } catch { setCopied('Copy isn’t available in this browser.'); }
+  };
+  return (
+    <section className="j27-result" aria-live="polite">
+      <div className="j27-result-card" data-reveal>
+        <Ring value={j.share} run cls={b.band.id} />
+        <div className="j27-result-body">
+          <p className="j27-eyebrow">{j.label}{!j.title.toLowerCase().startsWith(j.label.toLowerCase()) ? ` · ${j.title}` : ''}</p>
+          <h2>{b.summary.split('.')[0]}.</h2>
+          <span className={`j27-band ${b.band.id}`}>{b.band.label}</span>
+          <p className="j27-lead">{b.band.text}</p>
+          <div className="j27-split">
+            <div><span>AI</span><i><em className="ai" style={{ '--w': `${j.ai}%` }} /></i><b>{j.ai}%</b></div>
+            <div><span>Robots</span><i><em className="robot" style={{ '--w': `${j.robots}%` }} /></i><b>{j.robots}%</b></div>
+            <div><span>Still yours</span><i><em className="low" style={{ '--w': `${100 - j.share}%` }} /></i><b>{100 - j.share}%</b></div>
+          </div>
+          <div className="j27-actions">
+            <button type="button" className="j27-primary" onClick={onConsult}>Get my full consultation →</button>
+            <button type="button" onClick={copy}>Copy my result</button>
+            <button type="button" onClick={onAgain}>Check another job</button>
+          </div>
+          {copied && <p className="j27-msg" role="status">{copied}</p>}
+        </div>
+      </div>
+      {b.nearby.length > 0 && (
+        <div className="j27-nearby" data-reveal>
+          <h3>Safer jobs close to yours</h3>
+          <ul>{b.nearby.map((n, i) => <li key={n.soc} style={{ '--i': i }}><span>{n.title}</span><i><em className={tone(n)} style={{ '--w': `${Math.max(n.share, 1)}%` }} /></i><b>{n.share}%</b></li>)}</ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Lists({ G, tab, setTab, onPick }) {
+  const [degree, setDegree] = useState(false);
+  const rows = tab === 'where' ? G.lists.where.filter((w) => w.degree === degree) : G.lists[tab];
+  const TABS = [['exposed', 'Most exposed jobs'], ['safest', 'Safest jobs'], ['where', 'Where to go in 2027']];
+  const intro = {
+    exposed: 'Jobs where AI or robots already do the most of the work. Purple is AI, coral is robots.',
+    safest: 'Common jobs where machines do the least today: hands-on work, care and responsibility.',
+    where: 'Little of this work is done by machines, and Sri Lanka and employers abroad need more of it.',
+  }[tab];
+  return (
+    <section className="j27-lists" id="j27-lists">
+      <div className="j27-head" data-reveal>
+        <p className="j27-eyebrow">The big picture</p>
+        <h2>Which jobs are machines taking first?</h2>
+      </div>
+      <div className="j27-tabs" role="tablist">
+        {TABS.map(([k, l]) => <button type="button" role="tab" aria-selected={tab === k} key={k} onClick={() => setTab(k)}>{l}</button>)}
+      </div>
+      <p className="j27-intro">{intro}</p>
+      {tab === 'where' && (
+        <div className="j27-seg" role="radiogroup" aria-label="Degree">
+          <button type="button" role="radio" aria-checked={!degree} onClick={() => setDegree(false)}>No degree needed</button>
+          <button type="button" role="radio" aria-checked={degree} onClick={() => setDegree(true)}>With a degree</button>
+        </div>
+      )}
+      <ol className="j27-rows" key={tab + degree}>
+        {rows.map((j, i) => (
+          <li key={j.soc} style={{ '--i': Math.min(i, 14) }}>
+            <button type="button" onClick={() => onPick({ ...j, label: j.title, field: '' })}>
+              <b className={`j27-pct ${tone(j)}`}>{j.share}%</b>
+              <span className="j27-row-t">{j.title}{j.lk && <small>{j.lk}</small>}</span>
+              <i className="j27-row-bar"><em className={tone(j)} style={{ '--w': `${Math.max(j.share, 1)}%` }} /></i>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Consult({ G, preset }) {
+  const [who, setWho] = useState('');
+  const [field, setField] = useState('');
+  const [job, setJob] = useState(null);
+  const [q, setQ] = useState('');
+  const [level, setLevel] = useState('');
+  const [report, setReport] = useState(null);
+  const [pdf, setPdf] = useState('');
+  const reportRef = useRef(null);
+  useEffect(() => { if (preset) { setWho('pro'); setJob(preset); setQ(preset.label); setLevel(''); setReport(null); } }, [preset]);
+  const hits = useMemo(() => (q.trim() && (!job || job.label !== q) ? G.search(q, 5) : []), [G, q, job]);
+  const levels = who === 'student' ? STUDENT_LEVELS : PRO_LEVELS;
+  const ready = who && level && (who === 'student' ? field : job);
+  const build = () => {
+    const r = G.consult({ who, field, job, level });
+    setReport(r); setPdf('');
+    setTimeout(() => reportRef.current?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }), 60);
+  };
+  const download = async () => {
+    setPdf('Preparing…');
+    try { const { saveCareerReport } = await import('../lib/careerReportPdf'); saveCareerReport(report); setPdf(''); } catch { setPdf('The PDF couldn’t be made in this browser.'); }
+  };
+  return (
+    <section className="j27-consult" id="j27-consult">
+      <div className="j27-head" data-reveal>
+        <p className="j27-eyebrow">Your consultation</p>
+        <h2>Which path should you choose?</h2>
+        <p className="j27-intro">Tell us where you are. We rank the paths open to you by how much of the work machines already do, and by what fits your stage.</p>
+      </div>
+      <div className="j27-steps">
+        <div className="j27-step" data-reveal>
+          <span className="j27-n">1</span><h3>Who are you?</h3>
+          <div className="j27-who">
+            {WHO.map((w) => <button type="button" key={w.id} aria-pressed={who === w.id} onClick={() => { setWho(w.id); setLevel(''); setReport(null); }}><i aria-hidden="true">{w.icon}</i><b>{w.label}</b><small>{w.hint}</small></button>)}
+          </div>
+        </div>
+        {who === 'student' && (
+          <div className="j27-step" data-reveal>
+            <span className="j27-n">2</span><h3>What do you study?</h3>
+            <div className="j27-picks">{G.fields.map((f) => <button type="button" key={f.id} aria-pressed={field === f.id} onClick={() => { setField(f.id); setReport(null); }}>{f.title}</button>)}</div>
+          </div>
+        )}
+        {(who === 'pro' || who === 'switch') && (
+          <div className="j27-step" data-reveal>
+            <span className="j27-n">2</span><h3>{who === 'pro' ? 'What do you do now?' : 'What do you do now, before the change?'}</h3>
+            <div className="j27-field small">
+              <input value={q} placeholder="e.g. accountant, video editor, nurse" aria-label="Your job" onChange={(e) => { setQ(e.target.value); setJob(null); setReport(null); }} />
+              {hits.length > 0 && <ul className="j27-hits">{hits.map((j) => <li key={j.label}><button type="button" onClick={() => { setJob(j); setQ(j.label); }}><span>{j.label}</span><b className={tone(j)}>{j.share}%</b></button></li>)}</ul>}
+            </div>
+            {job && <p className="j27-chosen">✓ {job.label} · {job.share}% already done by machines</p>}
+          </div>
+        )}
+        {who && (
+          <div className="j27-step" data-reveal>
+            <span className="j27-n">3</span><h3>{who === 'student' ? 'Where are you in your studies?' : 'How long have you been working?'}</h3>
+            <div className="j27-picks">{levels.map(([k, l]) => <button type="button" key={k} aria-pressed={level === k} onClick={() => { setLevel(k); setReport(null); }}>{l}</button>)}</div>
+          </div>
+        )}
+        {who && <button type="button" className="j27-primary big" disabled={!ready} onClick={build}>Build my report →</button>}
+      </div>
+      {report && <div ref={reportRef}><Report r={report} onPdf={download} pdf={pdf} /></div>}
+    </section>
+  );
+}
+
+function Report({ r, onPdf, pdf }) {
+  return (
+    <article className="j27-report" key={r.subject + r.stage.id}>
+      <header className="j27-report-top">
+        <Ring value={r.share} run cls={r.band.id} />
+        <div>
+          <p className="j27-eyebrow">{r.subject} · {r.stage.title}</p>
+          <h2>{r.summary}</h2>
+          <span className={`j27-band ${r.band.id}`}>{r.band.label}</span>
+          <p className="j27-lead">{r.stage.headline}</p>
+        </div>
+      </header>
+      <h3 className="j27-report-h">Your paths, ranked</h3>
+      <ol className="j27-paths">
+        {r.paths.map((p, i) => (
+          <li key={p.title} className={i === 0 ? 'best' : ''} style={{ '--i': i }}>
+            <div className="j27-path-top">
+              <span className="j27-rank">{String(i + 1).padStart(2, '0')}</span>
+              <h4>{p.title}{i === 0 && <em>Recommended</em>}{!p.fit && <small>Later in your career</small>}</h4>
+              <b className={`j27-pct ${p.share < 30 ? 'low' : 'ai'}`}>{p.share}%</b>
+            </div>
+            <i className="j27-row-bar"><em className={p.share < 30 ? 'low' : 'ai'} style={{ '--w': `${Math.max(p.share, 1)}%` }} /></i>
+            <p><b>Choose this if</b> {p.chooseIf}</p>
+            {p.learn?.length > 0 && <div className="j27-learn">{p.learn.map((l) => <span key={l}>{l}</span>)}</div>}
+            {p.firstStep && <p className="j27-first"><b>First step</b> {p.firstStep}</p>}
+            <p className="j27-jobs">{p.jobs.map((j) => `${j.title} ${j.share}%`).join(' · ')}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="j27-report-grid">
+        <div>
+          <h3 className="j27-report-h">What to do now</h3>
+          <ul className="j27-todo">{r.stage.actions.map((a) => <li key={a}>{a}</li>)}</ul>
+        </div>
+        <div>
+          <h3 className="j27-report-h">Your next 90 days</h3>
+          <ol className="j27-plan">{r.stage.plan.map((p) => { const [m, ...t] = p.split(':'); const rest = t.join(':').trim(); return <li key={p}><b>{m}</b>{rest.charAt(0).toUpperCase() + rest.slice(1)}</li>; })}</ol>
+        </div>
+      </div>
+      <div className="j27-lk"><b>In Sri Lanka</b><p>{r.lk}</p></div>
+      <div className="j27-report-foot">
+        <button type="button" className="j27-primary" onClick={onPdf} disabled={!!pdf}>{pdf || 'Download my report (PDF) ↓'}</button>
+        <a href="/contact">Talk it through with Paralox →</a>
+      </div>
+      <p className="j27-fine">Percentages show how much of each job AI or robots already do today, from observed use, not a prediction that the job will disappear. Advice is Paralox’s guidance, not a guarantee of work.</p>
+    </article>
+  );
+}
+
+function Method({ source }) {
+  return (
+    <section className="j27-method" data-reveal>
+      <div>
+        <p className="j27-eyebrow">How the numbers work</p>
+        <h2>Real use, not guesses.</h2>
+      </div>
+      <div className="j27-method-body">
+        <p><b>AI:</b> Anthropic measured which tasks of each job people already use Claude for at work, across millions of conversations (Anthropic Economic Index, December 2026).</p>
+        <p><b>Robots:</b> for physical tasks, the share of working time spent on tasks a robot can already do in a real workplace (Anthropic, “What work can robots do?”, 2026).</p>
+        <p><b>Your number</b> is the larger of the two. It shows work being done by machines today; it isn’t a forecast that your job will disappear. Jobs follow U.S. occupation definitions (O*NET); work in Sri Lanka can differ.</p>
+        <p className="j27-fine">{source || 'Anthropic Economic Index, CC BY 4.0.'} Nothing you type here is sent or stored.</p>
+      </div>
+    </section>
+  );
 }

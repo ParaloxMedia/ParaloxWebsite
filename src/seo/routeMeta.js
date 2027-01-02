@@ -152,9 +152,9 @@ export const mainPillarOf = (p) => WORK.find((w) => w.href === `/work/${p.id}`)?
 
 export const ROUTE_META = {
   '/jobs-2027': page('/jobs-2027', {
-    title: 'Jobs 2027: Sri Lanka & Global Career Consultation | Paralox',
-    ogTitle: 'Your job is changing. Find your place in it.',
-    description: 'Explore global job trends and Sri Lankan career advice using WEF, Anthropic and local industry sources. Compare 20 roles and build your 2027 action plan.',
+    title: 'Will AI Take My Job? Check Your Job’s AI Risk % | Jobs 2027 | Paralox',
+    ogTitle: 'How much of your job is already AI?',
+    description: 'See how much of your job AI and robots already do, from real data (Anthropic Economic Index). Highest and lowest risk jobs, and a free career consultation for students and professionals in Sri Lanka.',
     ...card('engineering'), type: 'website',
   }, { type: 'WebPage', trail: [{ name: 'Jobs 2027', path: '/jobs-2027' }] }),
   '/': page('/', {

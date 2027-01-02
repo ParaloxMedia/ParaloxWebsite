@@ -21,12 +21,12 @@ const SERVICES_SECTION = {
 
 export const ROUTE_BODY = {
   '/jobs-2027': {
-    h1: 'Your job is changing. Find your place in it.',
+    h1: 'How much of your job is already AI?',
     intro: ROUTE_META['/jobs-2027'].description,
     sections: [
-      { h2: 'Explore your role', paras: ['Choose from 20 editorial role profiles across IT, BPO, creative services, care, apparel, tourism, retail and agriculture. Select your tasks and explore AI-assisted, shared and human-led work.'] },
-      { h2: 'Plan your next move', paras: ['Choose Sri Lanka or a global outlook, your client market and career stage. Get a short consultation, compare roles and save a 30-day plan.'] },
-      { h2: 'How to read this guidance', paras: ['Research context comes from WEF Future of Jobs Report 2027, Anthropic Economic Index, Sri Lanka EDB and SLASSCOM. WEF forecasts look to 2032; 2027 is our action-plan year. Sri Lankan role advice is Paralox editorial interpretation, not a national hiring forecast. No live vacancy or salary data is used.'] },
+      { h2: 'Check your job', paras: ['Type your job and see the share of its work AI and robots already do, from the Anthropic Economic Index (December 2026) and Anthropic’s robot exposure research. Computer programmers: 75%. Taxi drivers: 82%, by robots.'] },
+      { h2: 'Highest and lowest risk jobs', paras: ['See the jobs machines already do most of, the safest common jobs, and where to go in 2027, with and without a degree, with notes for Sri Lanka.'] },
+      { h2: 'Free career consultation', paras: ['Students choose their field and year; professionals their job and years of experience. Get your career paths ranked by risk, what to learn, a first project, a 90-day plan and a PDF report.'] },
     ],
   },
   '/': {
