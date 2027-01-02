@@ -3,6 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onRequestPost, resetLimits } from '../functions/api/jobs-match.js';
 import { cleanTitle, checkMatch } from '../src/data/jobMatch.js';
+import { readFileSync } from 'node:fs';
+import jobIndex from '../src/data/jobIndex.js';
+
+test('jobs-match: generated codes match exposure data', () => {
+  const exposure = JSON.parse(readFileSync(new URL('../src/data/jobExposure.json', import.meta.url), 'utf8'));
+  assert.deepEqual(jobIndex, exposure.jobs.map(([soc, title]) => [soc, title]));
+});
 
 const req = (body, headers = {}) => new Request('https://example.com/api/jobs-match', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
 const gemini = (reply) => async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }] }), { status: 200 });

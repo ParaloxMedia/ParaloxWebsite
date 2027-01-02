@@ -4,11 +4,11 @@
 // the numbers for those occupations from its own data.
 import { bad, json } from '../_lib/util.js';
 import { callGemini } from '../_lib/geminiReport.js';
-import exposure from '../../src/data/jobExposure.json' with { type: 'json' };
+import jobIndex from '../../src/data/jobIndex.js';
 import { MATCH_PROMPT, MATCH_SCHEMA, buildMatchPrompt, checkMatch, cleanTitle } from '../../src/data/jobMatch.js';
 
 const MAX_BODY = 512;
-const CODES = new Set(exposure.jobs.map(([soc]) => soc));
+const CODES = new Set(jobIndex.map(([soc]) => soc));
 // Best effort, per worker instance.
 const PER_IP = { max: 12, windowMs: 10 * 60 * 1000 };
 const GLOBAL = { max: 60, windowMs: 60 * 1000 };
@@ -47,7 +47,7 @@ export async function onRequestPost({ request, env }, deps = {}) {
   if (!allow(ip)) return none('rate_limited');
   const { data, reason, status } = await callGemini({ ...env, GEMINI_API_KEY: env.JOBS_GEMINI_API_KEY }, {
     system: MATCH_PROMPT,
-    prompt: buildMatchPrompt(title, exposure.jobs),
+    prompt: buildMatchPrompt(title, jobIndex),
     schema: MATCH_SCHEMA,
     check: (raw) => checkMatch(raw, CODES),
     temperature: 0.1,
