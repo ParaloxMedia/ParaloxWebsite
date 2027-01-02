@@ -372,7 +372,7 @@
   .j27-hero-grid .j27-popular{justify-content:center}
   .j27-hero-grid .j27-sub{margin-left:auto;margin-right:auto}
   .j27-you{order:-1;height:min(42svh,380px);min-height:300px;scroll-margin-top:84px}
-  .j27-tag{right:0;top:4%;min-width:150px;max-width:176px;padding:10px 12px 12px;gap:4px}
+  .j27-tag{right:0;top:auto;bottom:0;min-width:150px;max-width:176px;padding:10px 12px 12px;gap:4px}
   .j27-tag b{font-size:1.6rem}
   .j27-tag-n{font-size:2.4rem!important}
   .j27-tag-pill{font-size:.7rem}
