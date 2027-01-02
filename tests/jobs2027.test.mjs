@@ -20,7 +20,7 @@ test('the exposure data matches the Anthropic Economic Index figures', () => {
 
 test('every code in the guide exists in the data, and every field has paths and stages are complete', () => {
   const g = parseGuide(md);
-  const codes = [...Object.values(g.fields).flatMap((f) => f.paths.flatMap((p) => p.jobs)), ...g.where.map((w) => w.soc), ...g.aliases.map((a) => a.soc)];
+  const codes = [...Object.values(g.fields).flatMap((f) => f.paths.flatMap((p) => p.jobs)), ...g.where.map((w) => w.soc), ...g.aliases.flatMap((a) => a.socs)];
   assert.deepEqual(codes.filter((c) => !G.job(c)), []);
   assert.ok(Object.keys(g.fields).length >= 12);
   for (const f of Object.values(g.fields)) {
@@ -41,6 +41,22 @@ test('search finds the titles people type, then any occupation', () => {
   assert.equal(G.lookup('dental hyg').title, 'Dental Hygienists');
   assert.equal(G.search('graph').filter((j) => j.soc === '27-1024').length, 1); // no duplicate of the same job
   assert.equal(G.lookup('zzzz'), null);
+});
+
+test('newer titles: two-job roles average both, and unknown titles find the closest job by words', () => {
+  const ai = G.lookup('AI consultant');
+  assert.equal(ai.label, 'AI Consultant');
+  assert.deepEqual(ai.socs, ['13-1111', '15-1221']);
+  assert.equal(ai.ai, Math.round((G.job('13-1111').ai + G.job('15-1221').ai) / 2));
+  assert.equal(ai.share, Math.max(ai.ai, ai.robots));
+  assert.match(G.consult({ who: 'pro', job: ai, level: '2-5' }).summary, /of the work of AI consultant/);
+  assert.equal(G.lookup('pickme driver').soc, '53-3054');
+  const near = G.lookup('senior data analyst');
+  assert.equal(near.via, 'words');
+  assert.equal(near.soc, '15-2051');
+  assert.equal(G.lookup('blockchain consultant').soc, '13-1111');
+  assert.equal(G.blend(['15-1252', 'nope'], 'Dev').soc, '15-1252');
+  assert.equal(roleOf(G.lookup('farmer').soc), 'farm');
 });
 
 test('risk bands', () => {
@@ -72,7 +88,7 @@ test('a senior software engineer is pointed toward leading, with their own numbe
 test('a job with no study field gets safer nearby jobs and growing trades', () => {
   const r = G.consult({ who: 'switch', job: G.lookup('tuk tuk driver'), level: '2-5' });
   assert.equal(r.stage.id, 'switching');
-  assert.match(r.summary, /^Robots already do 82%/);
+  assert.match(r.summary, /^Robots can already do 82%/);
   assert.ok(r.paths.length >= 3);
   assert.ok(r.paths.every((p) => p.share < 82));
   assert.ok(r.best.share <= 10);

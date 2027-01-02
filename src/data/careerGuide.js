@@ -23,7 +23,11 @@ export function parseGuide(md) {
     if (/^# /.test(line)) { block = null; path = null; continue; }
     if (!block) continue;
     if (block.kind === 'aliases') {
-      if ((m = line.match(/^(.+?)=>\s*([\d-]+)\s*\|\s*([\w-]*)$/))) guide.aliases.push({ names: list(m[1].toLowerCase()), soc: m[2], field: m[3] || '' });
+      // `name; name => 15-1252 | field`, or a role that spans two jobs: `=> 13-1111 + 15-1221 | field`
+      if ((m = line.match(/^(.+?)=>\s*([\d-]+(?:\s*\+\s*[\d-]+)*)\s*\|\s*([\w-]*)$/))) {
+        const socs = m[2].split('+').map((x) => x.trim());
+        guide.aliases.push({ names: list(m[1].toLowerCase()), soc: socs[0], socs, field: m[3] || '' });
+      }
       continue;
     }
     if ((m = line.match(/^## path: *(.+)$/)) && block.kind === 'field') { path = { title: m[1].trim() }; block.paths.push(path); continue; }
@@ -48,7 +52,7 @@ export function band(share) {
  * for drivers, scrubs for health, and so on. Codes are matched by their longest listed prefix.
  */
 const SOC_ROLE = [
-  ['27-4', 'media'], ['27-3', 'media'], ['27-', 'creative'], ['15-', 'tech'], ['17-', 'trades'], ['53-', 'driver'], ['29-', 'health'], ['31-', 'health'],
+  ['11-9013', 'farm'], ['27-4', 'media'], ['27-3', 'media'], ['27-', 'creative'], ['15-', 'tech'], ['17-', 'trades'], ['53-', 'driver'], ['29-', 'health'], ['31-', 'health'],
   ['25-', 'teacher'], ['35-', 'chef'], ['47-', 'trades'], ['49-', 'trades'], ['51-', 'trades'], ['45-', 'farm'],
   ['11-', 'office'], ['13-', 'office'], ['23-', 'office'], ['41-', 'office'], ['43-', 'office'],
 ];
@@ -57,7 +61,10 @@ export const roleOf = (soc = '') => SOC_ROLE.find(([p]) => soc.startsWith(p))?.[
 const SOC_FIELD = [['15-2', 'data-science'], ['15-', 'computer-science'], ['27-1', 'graphic-design'], ['27-3', 'marketing'], ['27-', 'media'], ['13-2', 'accounting'], ['13-', 'business'], ['11-2', 'marketing'], ['11-', 'business'], ['43-3', 'accounting'], ['43-', 'business'], ['41-', 'marketing'], ['29-', 'health'], ['31-', 'health'], ['25-', 'education'], ['23-', 'law'], ['17-', 'engineering'], ['35-', 'hospitality']];
 /** "Graphic design" → "graphic design", but "AI engineering" and "IT" keep their capitals. */
 const soft = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
-const titleCase = (s) => s.replace(/(^|[\s/-])([a-z])/g, (m, a, c) => a + c.toUpperCase());
+const UPPER = { ai: 'AI', hr: 'HR', it: 'IT', ux: 'UX', ui: 'UI', qa: 'QA', bi: 'BI', ml: 'ML', ceo: 'CEO', seo: 'SEO', pr: 'PR', erp: 'ERP', sap: 'SAP', bpo: 'BPO', ios: 'iOS', '3d': '3D' };
+/** A title inside a sentence: lower case, but AI, HR, IT and the like keep their capitals. */
+const inSentence = (t) => t.toLowerCase().replace(/\b([a-z0-9]+)\b/g, (w) => UPPER[w] || w);
+const titleCase = (s) => s.replace(/(^|[\s/(-])([a-z])/g, (m, a, c) => a + c.toUpperCase()).replace(/\b([A-Za-z0-9]+)\b/g, (w) => UPPER[w.toLowerCase()] || w);
 
 /** Everything the page needs, from the guide text and the exposure data. */
 export function createGuide(md, exposure, wef = null) {
@@ -69,25 +76,61 @@ export function createGuide(md, exposure, wef = null) {
   const fieldOf = (soc, alias) => alias?.field || SOC_FIELD.find(([p]) => soc.startsWith(p))?.[1] || '';
   const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
 
+  /**
+   * A searchable result for one job, or for a role that spans two (an AI consultant is part management
+   * analyst, part AI research scientist): the AI and robot shares are the average of the jobs, and
+   * `blend` names them so the page can say where the number comes from.
+   */
+  function blend(socs, label, field = '', via = '') {
+    const list = [...new Set(socs)].map(job).filter(Boolean);
+    if (!list.length) return null;
+    const f = field || fieldOf(list[0].soc);
+    if (list.length === 1) return { ...list[0], label, field: f, ...(via && { via }) };
+    const ai = avg(list.map((j) => j.ai)), robots = avg(list.map((j) => j.robots));
+    return { soc: list[0].soc, socs: list.map((j) => j.soc), title: list.map((j) => j.title).join(' + '), ai, robots, share: Math.max(ai, robots), label, field: f, blend: list.map((j) => j.title), ...(via && { via }) };
+  }
+
+  // Word matching, for titles typed in a different order or with extra words ("senior data analyst",
+  // "HR consultant"): seniority words are ignored, plurals folded, the last word counts most.
+  const SKIP = new Set(['and', 'of', 'the', 'a', 'an', 'in', 'at', 'for', 'to', 'senior', 'junior', 'jr', 'sr', 'lead', 'head', 'principal', 'staff', 'trainee', 'intern', 'freelance', 'freelancer', 'remote', 'part', 'time', 'full', 'ii', 'iii']);
+  const words = (t) => t.toLowerCase().split(/[^a-z0-9+#]+/).filter((w) => w && !SKIP.has(w)).map((w) => (w.length > 3 ? w.replace(/ies$/, 'y').replace(/s$/, '') : w));
+  const same = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
+
   /** Job titles for the search box: common titles people type first, then every occupation in the data. */
   function search(query, limit = 8) {
     const q = query.trim().toLowerCase();
     if (!q) return [];
     const out = [], seen = new Set();
     const socs = new Set();
-    const add = (label, soc, field, rank, isTitle) => {
-      const j = job(soc);
-      if (!j || seen.has(label.toLowerCase()) || (isTitle && socs.has(soc))) return;
-      seen.add(label.toLowerCase()); socs.add(soc); out.push({ ...j, label, field, rank });
+    const add = (label, codes, field, rank, isTitle, via) => {
+      const key = codes.join('+');
+      if (seen.has(label.toLowerCase()) || (isTitle && socs.has(key))) return;
+      const j = blend(codes, label, field, via);
+      if (!j) return;
+      seen.add(label.toLowerCase()); socs.add(key); out.push({ ...j, rank });
     };
     for (const a of g.aliases) for (const n of a.names) {
-      if (n === q) add(titleCase(n), a.soc, a.field, 0);
-      else if (n.startsWith(q)) add(titleCase(n), a.soc, a.field, 1);
-      else if (n.includes(q)) add(titleCase(n), a.soc, a.field, 2);
+      if (n === q) add(titleCase(n), a.socs, a.field, 0);
+      else if (n.startsWith(q)) add(titleCase(n), a.socs, a.field, 1);
+      else if (n.includes(q)) add(titleCase(n), a.socs, a.field, 2);
     }
     for (const j of jobs.values()) {
       const t = j.title.toLowerCase();
-      if (t.startsWith(q) || t.includes(` ${q}`)) add(j.title, j.soc, fieldOf(j.soc), t.startsWith(q) ? 3 : 4, true);
+      if (t.startsWith(q) || t.includes(` ${q}`)) add(j.title, [j.soc], fieldOf(j.soc), t.startsWith(q) ? 3 : 4, true);
+    }
+    // Nothing by phrase: the closest title by words, shown under what was typed.
+    if (!out.length) {
+      const qw = words(q);
+      const head = qw[qw.length - 1];
+      if (head && head.length >= 2) {
+        const score = (t) => { const tw = words(t); const hit = qw.filter((w) => tw.some((x) => same(w, x))); return hit.includes(head) ? hit.length + 1 : hit.length === qw.length ? hit.length : 0; };
+        const cands = [
+          ...g.aliases.flatMap((a) => a.names.map((n) => ({ n, socs: a.socs, field: a.field }))),
+          ...[...jobs.values()].map((j) => ({ n: j.title, socs: [j.soc], field: fieldOf(j.soc) })),
+        ].map((c) => ({ ...c, s: score(c.n) })).filter((c) => c.s > 0)
+          .sort((a, b) => b.s - a.s || a.n.length - b.n.length);
+        cands.slice(0, limit * 4).forEach((c, i) => add(`${titleCase(query.trim())} (closest: ${titleCase(c.n)})`, c.socs, c.field, 5 + i / 1000, true, 'words'));
+      }
     }
     return out.sort((a, b) => a.rank - b.rank || a.label.length - b.label.length).slice(0, limit);
   }
@@ -146,12 +189,12 @@ export function createGuide(md, exposure, wef = null) {
     if (who !== 'student' && picked) paths = paths.filter((p) => !(p.jobs.length === 1 && p.jobs[0].soc === picked.soc) || paths.length <= 2);
     const best = paths[0] || null;
 
-    const mine = who === 'student' ? null : job(picked?.soc);
+    const mine = who === 'student' ? null : picked?.blend ? picked : job(picked?.soc);
     const shares = paths.map((p) => p.share);
     const share = mine ? mine.share : avg(shares);
     const subject = who === 'student' ? (field ? `${field.title} student` : 'Student') : picked?.label || mine?.title || 'Your job';
     const summary = mine
-      ? `${mine.robots > mine.ai ? 'Robots already do' : 'AI already does'} ${mine.share ? `${mine.share}%` : 'almost none'} of the work of ${mine.title.toLowerCase()}.${mine.share < 20 ? ' Your work has a strong human core: grow within it.' : best ? ` Best next move for you: ${best.title} (${best.share}%).` : ''}`
+      ? `${mine.robots > mine.ai ? 'Robots can already do' : 'AI already does'} ${mine.share ? `${mine.share}%` : 'almost none'} of the work of ${inSentence(mine.blend ? picked.label : mine.title)}.${mine.share < 20 ? ' Your work has a strong human core: grow within it.' : best ? ` Best next move for you: ${best.title} (${best.share}%).` : ''}`
       : `For ${field ? soft(field.title) : 'your'} students, machines already do ${Math.min(...shares)}% to ${Math.max(...shares)}% of the work in the jobs ahead.${best ? ` Best fit for where you are now: ${best.title} (${best.share}%).` : ''}`;
     return {
       who, subject, share, band: band(share), ai: mine?.ai ?? null, robots: mine?.robots ?? null, job: mine,
@@ -162,5 +205,5 @@ export function createGuide(md, exposure, wef = null) {
     };
   }
 
-  return { guide: g, job, search, lookup, lists, saferNearby, consult, fields: Object.values(g.fields), source: exposure.source, wef, industryOf };
+  return { guide: g, job, blend, search, lookup, lists, saferNearby, consult, fields: Object.values(g.fields), source: exposure.source, wef, industryOf };
 }
