@@ -34,14 +34,14 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
       uEye: { value: eye ? 1 : 0 }, uOnly: { value: only }, uShell: { value: shell }, uSkin: { value: skin }, uAuto: { value: auto ? 1 : 0 },
     });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec3 vLPos;\nvarying vec3 vLNrm;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvLPos = transformed;\nvLNrm = objectNormal;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec3 vLPos;\nvarying vec3 vLNrm;\nvarying vec3 vRest;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvLPos = transformed;\nvLNrm = objectNormal;\nvRest = position;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uSplit; uniform float uGlitch; uniform float uTime; uniform float uGlow;
         uniform float uEye; uniform float uOnly; uniform float uShell; uniform float uSkin; uniform float uAuto;
         uniform vec3 uTint;
-        varying vec3 vWPos; varying vec3 vLPos; varying vec3 vLNrm;
+        varying vec3 vWPos; varying vec3 vLPos; varying vec3 vLNrm; varying vec3 vRest;
         float rHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         float rHash1(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
         float rSoftNoise(vec3 p) {
@@ -75,11 +75,18 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
         if (uOnly < -0.5 && robot > 0.5) discard;
         float ahead = vWPos.x - edge;
         if (robot < 0.5 && ahead < 0.035 && uSplit > -0.45 && rHash(floor(vWPos * 170.0)) < (1.0 - ahead / 0.035) * 0.6) discard;
-        float rTr = 0.0, rGr = 0.0, rBr = 0.0, rShell = uShell;`)
+        float rTr = 0.0, rGr = 0.0, rBr = 0.0, rShell = uShell, rFace = 0.0, rVisor = 0.0;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         // One textured material (the loaded person): light surfaces (skin, shirt) turn ceramic,
         // dark ones (suit, hair, shoes) graphite.
-        if (uAuto > 0.5) rShell = smoothstep(0.1, 0.28, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
+        if (uAuto > 0.5) {
+          rShell = smoothstep(0.1, 0.28, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
+          // The face (rest pose, model units) becomes a clean faceplate with a visor over the eyes,
+          // so no beard, brows or glasses show through on the machine side.
+          rFace = step(0.53, vRest.y) * step(vRest.y, 0.86) * smoothstep(0.02, 0.07, vRest.z) * step(abs(vRest.x), 0.17);
+          rShell = mix(rShell, 1.0, rFace);
+          rVisor = rFace * smoothstep(0.668, 0.676, vRest.y) * (1.0 - smoothstep(0.738, 0.746, vRest.y)) * step(0.07, vRest.z) * (1.0 - smoothstep(0.14, 0.155, abs(vRest.x)));
+        }
         // Broad, restrained variation retains the character's warm brown skin tone.
         float skinVariation = rSoftNoise(vLPos * 65.0) - 0.5;
         diffuseColor.rgb *= 1.0 + skinVariation * 0.12 * uSkin * (1.0 - robot);
@@ -98,8 +105,16 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
           base = mix(base, base * mix(1.6, 0.9, rShell), hex * 0.35);
           diffuseColor.rgb = mix(base, vec3(0.02, 0.02, 0.035), rGr * 0.85);
           diffuseColor.rgb = mix(diffuseColor.rgb, uTint * 0.5, rTr * (1.0 - rShell) * 0.7);
-        }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.26 + rBr * 0.18, 0.2, rShell) + rGr * 0.3, robot);')
+          // Faceplate: dark glass visor and a speaker grille for the mouth
+          float grille = rFace * step(0.572, vRest.y) * step(vRest.y, 0.612) * step(abs(vRest.x), 0.055) * step(0.5, fract(vRest.y * 150.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.03, 0.045), max(grille * 0.85, rGr * rFace));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.012, 0.025), rVisor);
+          rTr *= 1.0 - rFace;
+        }
+        // A strip of static just behind the seam, where the machine is still arriving
+        float rStatic = robot * (1.0 - smoothstep(0.0, 0.045, edge - vWPos.x)) * step(-0.45, uSplit);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(rHash(vec3(floor(gl_FragCoord.xy * 0.5), floor(uTime * 30.0)))), rStatic * 0.55);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(mix(0.26 + rBr * 0.18, 0.2, rShell) + rGr * 0.3, 0.06, rVisor), robot);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, mix(0.8, 0.0, rShell), robot);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         // Machine panels replace the fabric/skin relief when the seam passes.
@@ -128,6 +143,10 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
           float pulse = pow(fract(vLPos.y * 2.5 - uTime * 0.7 + rHash(floor(vLPos * 34.0)) * 0.25), 5.0);
           totalEmissiveRadiance += uTint * rTr * mix(0.65, 0.18, rShell) * (0.35 + pulse * 1.1 + uGlow * 0.3);
           totalEmissiveRadiance += uTint * rFr * (0.035 + uGlow * 0.08);
+          // The visor glows, with a scan line sweeping across it
+          float eyeLine = 1.0 - smoothstep(0.004, 0.009, abs(vRest.y - 0.706));
+          float sweep = pow(fract(vRest.x * 2.2 - uTime * 0.55), 8.0);
+          totalEmissiveRadiance += uTint * rVisor * (0.06 + eyeLine * (1.6 + uGlow * 0.6) + sweep * 0.35);
         } else {
           // Warm light through the edges of skin
           totalEmissiveRadiance += vec3(0.5, 0.14, 0.07) * rFr * uSkin * 0.12;
