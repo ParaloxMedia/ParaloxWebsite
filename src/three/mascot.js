@@ -11,7 +11,7 @@ import {
   DynamicDrawUsage, DirectionalLight, HemisphereLight, PMREMGenerator, CanvasTexture, SRGBColorSpace, RepeatWrapping, ClampToEdgeWrapping,
   ACESFilmicToneMapping, PCFSoftShadowMap,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createMascotStudio } from './mascotStudio.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const TINT = { ai: new Color('#8B5CF6'), robot: new Color('#FF6A45'), low: new Color('#22C58B') };
@@ -41,6 +41,13 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
         varying vec3 vWPos; varying vec3 vLPos; varying vec3 vLNrm;
         float rHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
         float rHash1(float x) { return fract(sin(x * 91.3458) * 47453.5453); }
+        float rSoftNoise(vec3 p) {
+          vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(rHash(i), rHash(i + vec3(1,0,0)), f.x),
+                         mix(rHash(i + vec3(0,1,0)), rHash(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(rHash(i + vec3(0,0,1)), rHash(i + vec3(1,0,1)), f.x),
+                         mix(rHash(i + vec3(0,1,1)), rHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+        }
         float rTrace(vec2 uv) {
           vec2 c = floor(uv), f = fract(uv);
           float h = rHash(vec3(c, 7.0));
@@ -67,6 +74,9 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
         if (robot < 0.5 && ahead < 0.035 && uSplit > -0.45 && rHash(floor(vWPos * 170.0)) < (1.0 - ahead / 0.035) * 0.6) discard;
         float rTr = 0.0, rGr = 0.0, rBr = 0.0;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        // Broad, restrained variation retains the character's warm brown skin tone.
+        float skinVariation = rSoftNoise(vLPos * 65.0) - 0.5;
+        diffuseColor.rgb *= 1.0 + skinVariation * 0.12 * uSkin * (1.0 - robot);
         if (robot > 0.5) {
           vec3 w = rTri(vLNrm);
           vec3 q = abs(fract(vLPos * 7.0) - 0.5);
@@ -77,7 +87,7 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
           rBr = rHash(vec3(floor(vLPos.x * 900.0), floor(vLPos.z * 900.0), floor(vLPos.y * 30.0)));
           float speck = rHash(floor(vLPos * 700.0));
           vec3 graphite = vec3(0.075, 0.075, 0.1) * (0.82 + rBr * 0.36);
-          vec3 ceramic = vec3(0.9, 0.9, 0.93) * (0.96 + speck * 0.06);
+          vec3 ceramic = vec3(0.74, 0.76, 0.8) * (0.98 + speck * 0.025);
           vec3 base = mix(graphite, ceramic, uShell);
           base = mix(base, base * mix(1.6, 0.9, uShell), hex * 0.35);
           diffuseColor.rgb = mix(base, vec3(0.02, 0.02, 0.035), rGr * 0.85);
@@ -85,7 +95,22 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.26 + rBr * 0.18, 0.2, uShell) + rGr * 0.3, robot);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, mix(0.8, 0.0, uShell), robot);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        // Machine panels replace the fabric/skin relief when the seam passes.
+        // Screen-space derivatives give the panel seams real grazing-light detail.
+        float panelHeight = -rGr * 0.00035;
+        vec3 surfDx = dFdx(-vViewPosition), surfDy = dFdy(-vViewPosition);
+        vec3 gradX = cross(surfDy, nonPerturbedNormal);
+        vec3 gradY = cross(nonPerturbedNormal, surfDx);
+        float det = dot(surfDx, gradX) * faceDirection;
+        vec3 panelGradient = sign(det) * (dFdx(panelHeight) * gradX + dFdy(panelHeight) * gradY);
+        vec3 panelNormal = normalize(max(abs(det), 1e-8) * nonPerturbedNormal - panelGradient);
+        normal = normalize(mix(normal, panelNormal, robot));`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        #ifdef USE_CLEARCOAT
+          material.clearcoat = mix(material.clearcoat, mix(0.12, 0.5, uShell), robot);
+          material.clearcoatRoughness = mix(material.clearcoatRoughness, mix(0.32, 0.2, uShell), robot);
+        #endif
         #ifdef USE_SHEEN
           material.sheenColor *= 1.0 - robot;
         #endif`)
@@ -95,11 +120,11 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
         float rFr = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.0);
         if (robot > 0.5) {
           float pulse = pow(fract(vLPos.y * 2.5 - uTime * 0.7 + rHash(floor(vLPos * 34.0)) * 0.25), 5.0);
-          totalEmissiveRadiance += uTint * rTr * mix(1.1, 0.3, uShell) * (0.35 + pulse * 1.6 + uGlow * 0.4);
-          totalEmissiveRadiance += uTint * rFr * (0.3 + uGlow * 0.3);
+          totalEmissiveRadiance += uTint * rTr * mix(0.65, 0.18, uShell) * (0.35 + pulse * 1.1 + uGlow * 0.3);
+          totalEmissiveRadiance += uTint * rFr * (0.035 + uGlow * 0.08);
         } else {
           // Warm light through the edges of skin
-          totalEmissiveRadiance += vec3(0.5, 0.14, 0.07) * rFr * uSkin * 0.35;
+          totalEmissiveRadiance += vec3(0.5, 0.14, 0.07) * rFr * uSkin * 0.12;
           if (live > 0.5 && ahead > 0.0 && ahead < 0.07) {
             vec2 g = abs(fract(vWPos.yz * 55.0) - 0.5);
             totalEmissiveRadiance += uTint * smoothstep(0.4, 0.5, max(g.x, g.y)) * (1.0 - ahead / 0.07) * 2.2;
@@ -351,30 +376,35 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
 
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  const studio = createMascotStudio();
+  const env = pmrem.fromScene(studio.scene, 0.035);
+  studio.dispose();
+  pmrem.dispose();
   scene.environment = env.texture;
-  scene.environmentIntensity = 0.75;
+  scene.environmentIntensity = 0.65;
   const camera = new PerspectiveCamera(24, 1, 0.1, 50);
 
-  const key = new DirectionalLight('#FFF6EE', 2.4);
-  key.position.set(1.1, 4.2, 2.8);
+  const key = new DirectionalLight('#FFF1E2', 2.7);
+  key.position.set(-2.8, 4.2, 3.2);
+  key.target.position.set(0, 0.9, 0);
+  scene.add(key.target);
   key.castShadow = true;
   key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 2.3, bottom: -0.8, near: 0.5, far: 10 });
   key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.01;
+  key.shadow.normalBias = 0.003;
   key.shadow.radius = 4;
-  const rim = new DirectionalLight('#B69CFF', 2.2);
+  const rim = new DirectionalLight('#C9B7ED', 1.35);
   rim.position.set(-2.5, 2.2, -2.2);
-  const rim2 = new DirectionalLight('#FFB199', 0.9);
-  rim2.position.set(2.6, 1.4, -1.8);
-  scene.add(key, rim, rim2, new HemisphereLight('#FFFFFF', '#D9CCFF', 0.55));
+  const fill = new DirectionalLight('#DDEAFF', 0.65);
+  fill.position.set(3, 2, 3);
+  scene.add(key, rim, fill, new HemisphereLight('#F5F0FF', '#302536', 0.3));
 
   const shared = {
     uSplit: { value: HIDDEN }, uGlitch: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 0 }, uTint: { value: TINT.ai.clone() },
@@ -390,19 +420,20 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   const strands = keep(canvasTex(256, 64, relief((x, y) => 0.25 + cols[x] * 0.6 + Math.sin(y * 0.3 + cols[x] * 9) * 0.05), { repeat: [6, 1] }));
   const leather = keep(canvasTex(128, 128, relief(() => 0.5 + (R() - 0.5) * 0.25), { repeat: [3, 3] }));
 
-  const phys = (params, opts) => keep(robotize(new MeshPhysicalMaterial(params), shared, opts));
-  const SKIN = { color: '#B0724F', roughness: 0.5, roughnessMap: null, bumpMap: skinBump, bumpScale: 0.35, sheen: 0.35, sheenColor: new Color('#FF9C7A'), sheenRoughness: 0.6, specularIntensity: 0.6 };
+  const phys = (params, opts) => keep(robotize(new MeshPhysicalMaterial({ clearcoat: 0.08, clearcoatRoughness: 0.35, ...params }), shared, opts));
+  // Microrelief is measured against a 1.8-unit figure: deep bumps make skin look like stone.
+  const SKIN = { color: '#B0724F', roughness: 0.48, bumpMap: skinBump, bumpScale: 0.0007, clearcoat: 0.12, clearcoatRoughness: 0.42, sheen: 0.12, sheenColor: new Color('#D78B69'), sheenRoughness: 0.8, specularIntensity: 0.45, ior: 1.4 };
   const skin = phys(SKIN, { shell: 1, skin: 1 });
   const skinOnlyHuman = phys(SKIN, { only: -1, shell: 1, skin: 1 });
-  const shirt = phys({ color: '#6D3FE0', roughness: 0.85, bumpMap: weave, bumpScale: 0.6, sheen: 0.7, sheenColor: new Color('#C9B5FF'), sheenRoughness: 0.5 });
-  const shirtLight = phys({ color: '#7E55EA', roughness: 0.8, bumpMap: weave, bumpScale: 0.4, sheen: 0.6, sheenColor: new Color('#D8C9FF') });
-  const pants = phys({ color: '#2A2935', roughness: 0.88, bumpMap: twill, bumpScale: 0.7, sheen: 0.35, sheenColor: new Color('#55536A') });
-  const shoes = phys({ color: '#3A2A22', roughness: 0.38, bumpMap: leather, bumpScale: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.35 });
+  const shirt = phys({ color: '#6D3FE0', roughness: 0.85, bumpMap: weave, bumpScale: 0.0012, sheen: 0.7, sheenColor: new Color('#C9B5FF'), sheenRoughness: 0.5 });
+  const shirtLight = phys({ color: '#7E55EA', roughness: 0.8, bumpMap: weave, bumpScale: 0.001, sheen: 0.6, sheenColor: new Color('#D8C9FF') });
+  const pants = phys({ color: '#2A2935', roughness: 0.88, bumpMap: twill, bumpScale: 0.0015, sheen: 0.35, sheenColor: new Color('#55536A') });
+  const shoes = phys({ color: '#3A2A22', roughness: 0.38, bumpMap: leather, bumpScale: 0.0008, clearcoat: 0.6, clearcoatRoughness: 0.35 });
   const sole = phys({ color: '#EDEAE4', roughness: 0.6 });
-  const belt = phys({ color: '#1D1A22', roughness: 0.42, bumpMap: leather, bumpScale: 0.3, clearcoat: 0.3 });
+  const belt = phys({ color: '#1D1A22', roughness: 0.42, bumpMap: leather, bumpScale: 0.0008, clearcoat: 0.3 });
   const buckle = phys({ color: '#C9CCD6', roughness: 0.25, metalness: 1 });
-  const hair = phys({ color: '#1E1511', roughness: 0.45, bumpMap: strands, bumpScale: 0.8, sheen: 0.8, sheenColor: new Color('#6B4A3A'), sheenRoughness: 0.35, anisotropy: 0.6, anisotropyRotation: Math.PI / 2 });
-  const lips = phys({ color: '#8E4B40', roughness: 0.4, clearcoat: 0.25, bumpMap: skinBump, bumpScale: 0.2 }, { shell: 1, skin: 1 });
+  const hair = phys({ color: '#1E1511', roughness: 0.45, bumpMap: strands, bumpScale: 0.001, sheen: 0.8, sheenColor: new Color('#6B4A3A'), sheenRoughness: 0.35, anisotropy: 0.6, anisotropyRotation: Math.PI / 2 });
+  const lips = phys({ color: '#8E4B40', roughness: 0.4, clearcoat: 0.25, bumpMap: skinBump, bumpScale: 0.0004 }, { shell: 1, skin: 1 });
   const sclera = phys({ color: '#F3EFE9', roughness: 0.15, clearcoat: 1 }, { eye: true });
   const iris = phys({ color: '#3B2416', roughness: 0.25, clearcoat: 1 }, { eye: true });
   const pupil = phys({ color: '#070508', roughness: 0.2, clearcoat: 1 }, { eye: true });
@@ -548,12 +579,12 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   const yellow = mat({ color: '#FFC233', roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
   const black = mat({ color: '#1C1B22', roughness: 0.5 });
   const dark = mat({ color: '#2B2A33', roughness: 0.45, metalness: 0.3 });
-  const white = mat({ color: '#F4F2EE', roughness: 0.75, sheen: 0.4, sheenColor: new Color('#FFFFFF'), bumpMap: weave, bumpScale: 0.3 });
+  const white = mat({ color: '#F4F2EE', roughness: 0.75, sheen: 0.4, sheenColor: new Color('#FFFFFF'), bumpMap: weave, bumpScale: 0.0008 });
   const steel = mat({ color: '#B9BCC8', roughness: 0.3, metalness: 1 });
-  const orange = mat({ color: '#FF6A1F', roughness: 0.7, bumpMap: weave, bumpScale: 0.4 });
+  const orange = mat({ color: '#FF6A1F', roughness: 0.7, bumpMap: weave, bumpScale: 0.001 });
   const reflect = mat({ color: '#E8ECF2', roughness: 0.2, metalness: 0.6 });
   const paper = mat({ color: '#FBFAF6', roughness: 0.9 });
-  const fabricChair = mat({ color: '#34323D', roughness: 0.92, bumpMap: weave, bumpScale: 0.6 });
+  const fabricChair = mat({ color: '#34323D', roughness: 0.92, bumpMap: weave, bumpScale: 0.0012 });
   const woodTex = keep(canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#C89B6A'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 90; i++) {
@@ -665,7 +696,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     mesh(new RoundedBoxGeometry(0.34, 0.1, 0.12, 2, 0.02), mat({ map: taxiTex, emissive: new Color('#FFFFFF'), emissiveMap: taxiTex, emissiveIntensity: 0.3, roughness: 0.4 }), [0, 1.7, -0.12], g);
     const ws = mesh(new PlaneGeometry(1.06, 0.94), glass, [0, 1.22, 0.39], g); ws.rotation.x = -0.62; ws.castShadow = false;
     // Dashboard and wheel
-    mesh(new RoundedBoxGeometry(1.08, 0.1, 0.26, 3, 0.04), mat({ color: '#24222B', roughness: 0.6, bumpMap: leather, bumpScale: 0.3 }), [0, 0.8, 0.66], g);
+    mesh(new RoundedBoxGeometry(1.08, 0.1, 0.26, 3, 0.04), mat({ color: '#24222B', roughness: 0.6, bumpMap: leather, bumpScale: 0.0008 }), [0, 0.8, 0.66], g);
     const w = group(g, [0, 0.87, 0.5]); w.rotation.x = -0.5;
     mesh(new TorusGeometry(0.155, 0.016, 12, 48), black, [0, 0, 0], w);
     mesh(new CylinderGeometry(0.045, 0.045, 0.04, 20), black, [0, 0, 0], w).rotation.x = Math.PI / 2;
@@ -732,11 +763,12 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     mesh(new CircleGeometry(0.03, 24), mat({ color: '#3B2F7A', roughness: 0.05, metalness: 0.5, clearcoat: 1 }), [0.015, -0.005, 0.111], g);
     mesh(new BoxGeometry(0.03, 0.02, 0.03), black, [-0.05, 0.055, 0], g); }
   { const g = set('softbox'); g.position.set(-0.7, 0, -0.1);
-    mesh(new CylinderGeometry(0.014, 0.014, 1.45, 10), black, [0, 0.72, 0], g);
-    for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; const l = mesh(new CylinderGeometry(0.01, 0.01, 0.32, 8), black, [Math.sin(a) * 0.1, 0.12, Math.cos(a) * 0.1], g); l.rotation.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); }
-    const box = group(g, [0, 1.5, 0]); box.rotation.set(0.15, 0.6, 0);
-    mesh(new ConeGeometry(0.28, 0.24, 4, 1, true), mat({ color: '#15141A', roughness: 0.8, side: DoubleSide }), [0, 0, -0.06], box).rotation.set(-Math.PI / 2, Math.PI / 4, 0);
-    mesh(new PlaneGeometry(0.38, 0.38), mat({ color: '#FFFFFF', emissive: new Color('#FFF8EE'), emissiveIntensity: 1.4 }), [0, 0, 0.061], box); }
+    mesh(new CylinderGeometry(0.014, 0.014, 0.94, 10), black, [0, 0.79, 0], g);
+    for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2 + 0.5; beam(new Vector3(0, 0.34, 0), new Vector3(Math.sin(a) * 0.24, 0.01, Math.cos(a) * 0.24), 0.01, black, g); }
+    const box = group(g, [0, 1.5, 0.02]); box.rotation.set(0.12, 0.55, 0);
+    mesh(new RoundedBoxGeometry(0.44, 0.44, 0.2, 3, 0.03), mat({ color: '#15141A', roughness: 0.8 }), [0, 0, -0.1], box);
+    mesh(new BoxGeometry(0.04, 0.08, 0.12), black, [0, -0.24, -0.12], box);
+    mesh(new PlaneGeometry(0.4, 0.4), mat({ color: '#FFFFFF', emissive: new Color('#FFF3E0'), emissiveIntensity: 0.9, roughness: 0.9 }), [0, 0, 0.002], box); }
   // Construction and trades
   { const g = set('hardhat', head); g.position.set(0, HC + 0.07, -0.005);
     const dome = mesh(new SphereGeometry(0.135, detail, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), yellow, [0, 0, 0], g); dome.scale.set(1, 0.85, 1.08);
@@ -778,7 +810,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     for (let k = 0; k < 4; k++) mesh(new CylinderGeometry(0.018, 0.018, 0.012, 14), mat({ color: '#F08A24', roughness: 0.5 }), [-0.26 + k * 0.03, 0.946, 0.42], g).rotation.z = Math.PI / 2; }
   // Farming: straw hat, a crate of vegetables, crops
   { const g = set('straw', head); g.position.set(0, HC + 0.08, -0.005);
-    const straw = mat({ color: '#D9B56A', roughness: 0.9, bumpMap: weave, bumpScale: 0.8 });
+    const straw = mat({ color: '#D9B56A', roughness: 0.9, bumpMap: weave, bumpScale: 0.001 });
     mesh(new CylinderGeometry(0.24, 0.25, 0.01, detail * 2), straw, [0, 0, 0], g);
     const crown = mesh(new CylinderGeometry(0.1, 0.125, 0.09, detail), straw, [0, 0.045, 0], g); crown.scale.z = 1.05;
     mesh(new CylinderGeometry(0.126, 0.127, 0.02, detail, 1, true), mat({ color: '#7C3AED' }), [0, 0.012, 0], g); }
@@ -800,9 +832,9 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     creative: { scene: 'desk', screen: 'design', shirt: '#FF7A59', show: ['desk', 'minikey', 'pentab', 'stylus', 'beret'], pose: 'draw', gaze: [-0.55, 0.1] },
     office: { scene: 'desk', screen: 'sheet', shirt: '#BFD4F2', show: ['desk', 'papers', 'pen', 'glasses'], pose: 'write', gaze: [-0.05, 0.42] },
     driver: { scene: 'car', shirt: '#F2F0EA', show: ['car', 'cap'], pose: 'drive', gaze: [0, 0.02] },
-    health: { scene: 'side', shirt: '#3FA7B8', show: ['stetho', 'clipboard', 'vitals'], pose: 'clip', gaze: [-0.1, 0.25] },
+    health: { scene: 'clinic', shirt: '#3FA7B8', show: ['stetho', 'clipboard', 'vitals'], pose: 'clip', gaze: [-0.1, 0.25] },
     teacher: { scene: 'side', shirt: '#4C6FAE', show: ['glasses', 'book', 'board'], pose: 'point', gaze: [-0.55, 0] },
-    media: { scene: 'side', shirt: '#1F1D29', show: ['camera', 'softbox'], pose: 'hold' },
+    media: { scene: 'clinic', shirt: '#1F1D29', show: ['camera', 'softbox'], pose: 'hold' },
     trades: { scene: 'stand', shirt: '#5C6B7A', show: ['hardhat', 'vest', 'wrench', 'toolbox', 'cone'], pose: 'relaxed' },
     chef: { scene: 'kitchen', shirt: '#F4F2EE', show: ['toque', 'counter'], pose: 'cook', gaze: [0.15, 0.4] },
     farm: { scene: 'stand', shirt: '#A4462E', show: ['straw', 'crate', 'plants'], pose: 'relaxed' },
@@ -811,6 +843,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   const FRAME = {
     stand: { x: 0.17, y: 0.92, cy: 1.12, d: 4.95 },
     side: { x: -0.28, y: 0.95, cy: 1.15, d: 5.6 },
+    clinic: { x: -0.1, y: 0.95, cy: 1.15, d: 5.5 },
     desk: { x: -0.02, y: 0.8, cy: 1.55, d: 5.3 },
     car: { x: 0, y: 0.92, cy: 2.0, d: 5.5 },
     kitchen: { x: 0.05, y: 1.0, cy: 1.75, d: 5.2 },
@@ -870,7 +903,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   const scanFill = new Mesh(new CircleGeometry(0.42, 64), new ShaderMaterial({ vertexShader: UV_VERT, fragmentShader: SCAN_FRAG, uniforms: fillU, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }));
   scanFill.rotation.x = -Math.PI / 2;
   scene.add(scanFill);
-  disposables.push(shadowFloor.geometry, shadowFloor.material, ring.geometry, ring.material, scan.geometry, scan.material, scanFill.geometry, scanFill.material, env, pmrem);
+  disposables.push(shadowFloor.geometry, shadowFloor.material, ring.geometry, ring.material, scan.geometry, scan.material, scanFill.geometry, scanFill.material, env, key.shadow);
 
   // Sparks along the seam
   const N = still ? 0 : mobile ? 160 : 320;
