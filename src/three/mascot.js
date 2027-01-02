@@ -12,6 +12,7 @@ import {
   ACESFilmicToneMapping, PCFSoftShadowMap,
 } from 'three';
 import { createMascotStudio } from './mascotStudio.js';
+import { headGeometry, hairLockGeometry, limbGeometry, garmentPanelGeometry } from './mascotGeometry.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const TINT = { ai: new Color('#8B5CF6'), robot: new Color('#FF6A45'), low: new Color('#22C58B') };
@@ -181,24 +182,6 @@ const SPARK_FRAG = /* glsl */ `
 const easeOutBack = (p) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2;
 const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
 
-/** A head shape: a sphere made taller, narrower, with a tapered jaw, cheekbones and a chin. */
-function headGeometry(r, detail) {
-  const g = new SphereGeometry(r, detail * 2, Math.round(detail * 1.5));
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const ny = y / r;
-    if (ny < 0) { const k = 1 - 0.3 * ny * ny; x *= k; z *= 1 - 0.12 * ny * ny; }
-    if (ny < -0.55 && z > 0) z += 0.014 * ((-ny - 0.55) / 0.45);
-    if (ny > -0.35 && ny < 0.05 && z > 0) x *= 1 + 0.05 * Math.cos((ny + 0.15) * 8) * (z / r); // cheekbones
-    if (z < 0) z *= 1.08;
-    x *= 0.9; y *= 1.18;
-    p.setXYZ(i, x, y, z);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
 /** Hair: a cap with soft tufts. */
 function hairGeometry(r, detail) {
   const g = new SphereGeometry(r, detail * 2, detail, 0, Math.PI * 2, 0, Math.PI * 0.56);
@@ -206,8 +189,12 @@ function hairGeometry(r, detail) {
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const a = Math.atan2(z, x);
-    const k = 1 + 0.045 * Math.sin(a * 9 + y * 60) * Math.max(0, y / r) + 0.02 * Math.sin(a * 23);
-    p.setXYZ(i, x * k * 0.95, y * 1.05, z * k * 1.06);
+    // High forehead at the front; a lower, fitted hairline around the back.
+    const theta = Math.acos(Math.max(-1, Math.min(1, y / r)));
+    const front = (Math.sin(a) + 1) / 2;
+    const angle = theta / (Math.PI * 0.56) * Math.PI * (0.67 - 0.29 * front);
+    const k = 1 + 0.015 * Math.sin(a * 9 + y * 30);
+    p.setXYZ(i, Math.cos(a) * Math.sin(angle) * r * k * 0.95, Math.cos(angle) * r, Math.sin(a) * Math.sin(angle) * r * k * 1.03);
   }
   g.computeVertexNormals();
   return g;
@@ -425,22 +412,25 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   const SKIN = { color: '#B0724F', roughness: 0.48, bumpMap: skinBump, bumpScale: 0.0007, clearcoat: 0.12, clearcoatRoughness: 0.42, sheen: 0.12, sheenColor: new Color('#D78B69'), sheenRoughness: 0.8, specularIntensity: 0.45, ior: 1.4 };
   const skin = phys(SKIN, { shell: 1, skin: 1 });
   const skinOnlyHuman = phys(SKIN, { only: -1, shell: 1, skin: 1 });
-  const shirt = phys({ color: '#6D3FE0', roughness: 0.85, bumpMap: weave, bumpScale: 0.0012, sheen: 0.7, sheenColor: new Color('#C9B5FF'), sheenRoughness: 0.5 });
-  const shirtLight = phys({ color: '#7E55EA', roughness: 0.8, bumpMap: weave, bumpScale: 0.001, sheen: 0.6, sheenColor: new Color('#D8C9FF') });
+  const shirt = phys({ color: '#E4EBF2', roughness: 0.85, bumpMap: weave, bumpScale: 0.0012, sheen: 0.7, sheenColor: new Color('#C9B5FF'), sheenRoughness: 0.5 });
+  const shirtLight = phys({ color: '#F5F1E8', roughness: 0.8, bumpMap: weave, bumpScale: 0.001, sheen: 0.6, sheenColor: new Color('#D8C9FF') });
   const pants = phys({ color: '#2A2935', roughness: 0.88, bumpMap: twill, bumpScale: 0.0015, sheen: 0.35, sheenColor: new Color('#55536A') });
   const shoes = phys({ color: '#3A2A22', roughness: 0.38, bumpMap: leather, bumpScale: 0.0008, clearcoat: 0.6, clearcoatRoughness: 0.35 });
-  const sole = phys({ color: '#EDEAE4', roughness: 0.6 });
+  const sole = phys({ color: '#28232C', roughness: 0.6 });
   const belt = phys({ color: '#1D1A22', roughness: 0.42, bumpMap: leather, bumpScale: 0.0008, clearcoat: 0.3 });
   const buckle = phys({ color: '#C9CCD6', roughness: 0.25, metalness: 1 });
-  const hair = phys({ color: '#1E1511', roughness: 0.45, bumpMap: strands, bumpScale: 0.001, sheen: 0.8, sheenColor: new Color('#6B4A3A'), sheenRoughness: 0.35, anisotropy: 0.6, anisotropyRotation: Math.PI / 2 });
+  const hair = phys({ color: '#251812', roughness: 0.38, bumpMap: strands, bumpScale: 0.001, sheen: 0.8, sheenColor: new Color('#6B4A3A'), sheenRoughness: 0.35, anisotropy: 0.6, anisotropyRotation: Math.PI / 2 });
   const lips = phys({ color: '#8E4B40', roughness: 0.4, clearcoat: 0.25, bumpMap: skinBump, bumpScale: 0.0004 }, { shell: 1, skin: 1 });
   const sclera = phys({ color: '#F3EFE9', roughness: 0.15, clearcoat: 1 }, { eye: true });
-  const iris = phys({ color: '#3B2416', roughness: 0.25, clearcoat: 1 }, { eye: true });
+  const iris = phys({ color: '#63442C', roughness: 0.25, clearcoat: 1 }, { eye: true });
   const pupil = phys({ color: '#070508', roughness: 0.2, clearcoat: 1 }, { eye: true });
   const metalOnly = phys({ color: '#C9CCD8', roughness: 0.22, metalness: 1 }, { only: 1 });
   const glowOnly = phys({ color: '#C9CCD8', roughness: 0.2, metalness: 1 }, { eye: true, only: 1 });
 
-  const detail = mobile ? 14 : 24;
+  const jacket = phys({ color: '#28384F', roughness: 0.75, bumpMap: twill, bumpScale: 0.0008, sheen: 0.3, sheenColor: new Color('#64748B'), side: DoubleSide });
+  const lapel = phys({ color: '#34465F', roughness: 0.7, bumpMap: twill, bumpScale: 0.0006, sheen: 0.35, sheenColor: new Color('#7B8EA6'), side: DoubleSide });
+  const smile = phys({ color: '#6E392D', roughness: 0.65 }, { shell: 1 });
+  const detail = mobile ? 18 : 28;
   const root = new Group();
   scene.add(root);
   const body = new Group();
@@ -457,8 +447,8 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   const group = (parent, [x, y, z] = [0, 0, 0]) => { const g = new Group(); g.position.set(x, y, z); parent.add(g); return g; };
   /** A tapered limb hanging down from its joint. */
   const limb = (parent, rTop, rBottom, len, material) => {
-    mesh(new CylinderGeometry(rTop, rBottom, len, detail, 1), material, [0, -len / 2, 0], parent);
-    mesh(new SphereGeometry(rTop * 1.02, detail, Math.round(detail * 0.6)), material, [0, 0, 0], parent);
+    mesh(limbGeometry(rTop, rBottom, len, detail, material !== skin), material, [0, 0, 0], parent);
+    mesh(new SphereGeometry(rTop * 0.96, detail, 12), material, [0, 0, 0], parent);
   };
   const up = new Vector3(0, 1, 0);
   /** A rod from a to b. */
@@ -478,8 +468,12 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     limb(knee, 0.056, 0.046, 0.42, pants);
     const foot = group(knee, [0, -0.43, 0]);
     const upper = mesh(new SphereGeometry(0.055, detail, 12), shoes, [0, -0.015, 0.035], foot);
-    upper.scale.set(0.95, 0.62, 2.0);
-    mesh(new BoxGeometry(0.1, 0.022, 0.25), sole, [0, -0.048, 0.035], foot);
+    upper.scale.set(1.08, 0.75, 2.15);
+    mesh(new RoundedBoxGeometry(0.116, 0.022, 0.255, 2, 0.009), sole, [0, -0.048, 0.035], foot);
+    for (let k = 0; k < 3; k++) {
+      const lace = mesh(new CapsuleGeometry(0.002, 0.043, 2, 6), belt, [0, 0.02 - k * 0.002, 0.035 + k * 0.015], foot);
+      lace.rotation.z = Math.PI / 2;
+    }
     hips.push(hip); knees.push(knee);
   }
   // Pelvis, belt and torso
@@ -496,9 +490,31 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   for (let i = 0; i < 4; i++) mesh(new SphereGeometry(0.0065, 8, 6), shirtLight, [0, 1.42 - i * 0.09, 0.118 - (i === 0 ? 0.004 : 0)], torso);
   mesh(new BoxGeometry(0.012, 0.36, 0.004), shirtLight, [0.012, 1.3, 0.121], torso); // button placket
   for (const s of [-1, 1]) {
-    const flap = mesh(new BoxGeometry(0.07, 0.042, 0.008), shirtLight, [s * 0.036, 1.49, 0.066], torso);
-    flap.rotation.set(-0.5, s * 0.35, s * -0.55);
+    mesh(garmentPanelGeometry([
+      [s * 0.012, 1.52, 0.055], [s * 0.055, 1.505, 0.065],
+      [s * 0.069, 1.445, 0.105], [s * 0.025, 1.465, 0.111],
+    ]), shirtLight, [0, 0, 0], torso);
   }
+  // A fitted, open blazer. Every section is attached to its moving joint.
+  const professionalParts = [];
+  const casualParts = [];
+  const tailoring = (parent) => { const g = group(parent); professionalParts.push(g); return g; };
+  const coat = tailoring(torso);
+  const coatProfile = [[0.158, 0.985], [0.166, 1.02], [0.156, 1.13], [0.17, 1.29], [0.191, 1.405], [0.182, 1.455], [0.126, 1.495], [0.063, 1.515]]
+    .map(([r, y]) => new Vector2(r, y));
+  const coatShell = mesh(new LatheGeometry(coatProfile, detail * 2, 0.27, Math.PI * 2 - 0.54), jacket, [0, 0, 0], coat);
+  coatShell.scale.set(1.15, 1, 0.72);
+  for (const s of [-1, 1]) {
+    mesh(garmentPanelGeometry([
+      [s * 0.048, 1.505, 0.073], [s * 0.135, 1.451, 0.101],
+      [s * 0.105, 1.415, 0.124], [s * 0.12, 1.398, 0.126],
+      [s * 0.042, 1.265, 0.125], [s * 0.061, 1.398, 0.125],
+    ]), lapel, [0, 0, 0], coat);
+    mesh(new RoundedBoxGeometry(0.068, 0.009, 0.006, 2, 0.002), lapel, [s * 0.111, 1.12, 0.104], coat);
+  }
+  mesh(new RoundedBoxGeometry(0.047, 0.009, 0.006, 2, 0.002), lapel, [-0.11, 1.365, 0.126], coat);
+  mesh(garmentPanelGeometry([[-0.13, 1.373, 0.127], [-0.124, 1.389, 0.126], [-0.098, 1.376, 0.127]]), shirtLight, [0, 0, 0], coat);
+  for (const y of [1.18, 1.265]) mesh(new SphereGeometry(0.006, 10, 8), buckle, [0.049, y, 0.128], coat).scale.z = 0.45;
   // Robot-only: a glowing core in the chest
   mesh(new CircleGeometry(0.02, 24), glowOnly, [-0.075, 1.34, 0.121], torso).rotation.y = -0.25;
 
@@ -510,7 +526,15 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     const elbow = group(shoulder, [0, -0.27, 0]);
     const cuff = mesh(new TorusGeometry(0.043, 0.013, 8, detail), shirtLight, [0, -0.02, 0], elbow);
     cuff.rotation.x = Math.PI / 2;
+    cuff.visible = false;
+    casualParts.push(cuff);
     limb(elbow, 0.041, 0.031, 0.25, skin);
+    const upperSleeve = tailoring(shoulder);
+    limb(upperSleeve, 0.067, 0.05, 0.27, jacket);
+    const lowerSleeve = tailoring(elbow);
+    limb(lowerSleeve, 0.05, 0.037, 0.225, jacket);
+    mesh(new CylinderGeometry(0.036, 0.035, 0.018, detail), shirtLight, [0, -0.229, 0], lowerSleeve);
+    for (let k = 0; k < 3; k++) mesh(new SphereGeometry(0.0035, 8, 6), buckle, [s * 0.035, -0.184 - k * 0.013, 0.014], lowerSleeve);
     const wrist = group(elbow, [0, -0.25, 0]);
     const palm = mesh(new SphereGeometry(0.042, detail, 12), skin, [0, -0.045, 0.004], wrist);
     palm.scale.set(0.5, 1.05, 0.92);
@@ -529,47 +553,73 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   // Neck and head
   mesh(new CylinderGeometry(0.043, 0.049, 0.13, detail), skin, [0, 1.55, 0], torso);
   const head = group(body, [0, 1.66, 0]);
+  head.scale.setScalar(1.42);
   const HC = 0.045;
   mesh(headGeometry(0.118, detail), skin, [0, HC, 0], head);
   const hairCap = mesh(hairGeometry(0.128, detail), hair, [0, HC + 0.012, -0.008], head);
-  hairCap.rotation.x = -0.28;
-  const fringe = mesh(new SphereGeometry(0.06, detail, 12), hair, [0.018, HC + 0.102, 0.072], head);
-  fringe.scale.set(1.75, 0.5, 0.95); fringe.rotation.z = -0.22;
-  for (const s of [-1, 1]) {
-    const side = mesh(new SphereGeometry(0.05, detail, 10), hair, [s * 0.095, HC + 0.05, -0.02], head);
-    side.scale.set(0.45, 0.85, 1.1);
+  hairCap.rotation.x = -0.12;
+  // Broad swept locks, with a few smaller tips, instead of a single spherical fringe.
+  for (let k = 0; k < 5; k++) {
+    const x = -0.074 + k * 0.031;
+    mesh(hairLockGeometry([
+      [x, HC + 0.072, 0.073],
+      [x - 0.012, HC + 0.132, 0.064],
+      [x + 0.026, HC + 0.142 + Math.sin(k * 0.65) * 0.012, 0.026],
+      [x + 0.045, HC + 0.12, -0.036],
+    ], 0.028, 0.02), hair, [0, 0, 0], head);
   }
-  // Nose, lips, ears, brows
-  const bridge = mesh(new CapsuleGeometry(0.0095, 0.03, 4, 10), skin, [0, HC - 0.005, 0.113], head);
-  bridge.rotation.x = -0.28;
-  const tip = mesh(new SphereGeometry(0.016, 14, 10), skin, [0, HC - 0.029, 0.119], head);
-  tip.scale.set(1.05, 0.78, 0.85);
-  for (const s of [-1, 1]) { const nostril = mesh(new SphereGeometry(0.009, 10, 8), skin, [s * 0.012, HC - 0.033, 0.112], head); nostril.scale.set(1, 0.7, 0.9); }
-  const upperLip = mesh(new CapsuleGeometry(0.0056, 0.03, 4, 10), lips, [0, HC - 0.055, 0.106], head);
-  upperLip.rotation.z = Math.PI / 2;
-  const lowerLip = mesh(new CapsuleGeometry(0.0066, 0.025, 4, 10), lips, [0, HC - 0.066, 0.103], head);
-  lowerLip.rotation.z = Math.PI / 2;
   for (const s of [-1, 1]) {
-    const ear = mesh(new SphereGeometry(0.03, 14, 10), skinOnlyHuman, [s * 0.104, HC + 0.004, -0.004], head);
-    ear.scale.set(0.36, 1, 0.62);
-    const brow = mesh(new CapsuleGeometry(0.0042, 0.03, 4, 8), hair, [s * 0.042, HC + 0.046, 0.103], head);
-    brow.rotation.z = Math.PI / 2 - s * 0.12;
+    mesh(hairLockGeometry([
+      [s * 0.095, HC + 0.078, 0.015], [s * 0.106, HC + 0.04, -0.014],
+      [s * 0.101, HC - 0.005, -0.018],
+    ], 0.013, 0.011), hair, [0, 0, 0], head);
+  }
+  // A soft nose and a restrained, friendly smile.
+  const bridge = mesh(new CapsuleGeometry(0.011, 0.021, 4, 14), skin, [0, HC - 0.001, 0.112], head);
+  bridge.rotation.x = -0.24;
+  const tip = mesh(new SphereGeometry(0.018, 20, 14), skin, [0, HC - 0.02, 0.125], head);
+  tip.scale.set(1.05, 0.82, 0.85);
+  for (const s of [-1, 1]) {
+    mesh(new SphereGeometry(0.008, 12, 8), skin, [s * 0.013, HC - 0.024, 0.116], head).scale.set(1, 0.7, 0.8);
+  }
+  mesh(hairLockGeometry([
+    [-0.031, HC - 0.049, 0.105], [-0.014, HC - 0.057, 0.112],
+    [0.012, HC - 0.057, 0.112], [0.033, HC - 0.046, 0.104],
+  ], 0.0022, 0.0022), smile, [0, 0, 0], head);
+  mesh(hairLockGeometry([
+    [-0.027, HC - 0.054, 0.105], [0, HC - 0.064, 0.111], [0.028, HC - 0.052, 0.105],
+  ], 0.004, 0.003), lips, [0, 0, 0], head);
+  for (const s of [-1, 1]) {
+    const ear = mesh(new SphereGeometry(0.029, 20, 14), skinOnlyHuman, [s * 0.11, HC + 0.002, -0.004], head);
+    ear.scale.set(0.48, 1, 0.7);
+    const inner = mesh(new SphereGeometry(0.018, 14, 10), lips, [s * 0.119, HC + 0.002, 0.009], head);
+    inner.scale.set(0.28, 1, 0.5);
+    mesh(hairLockGeometry([
+      [s * 0.024, HC + 0.061, 0.104], [s * 0.044, HC + 0.066, 0.107],
+      [s * 0.068, HC + 0.056, 0.094],
+    ], 0.005, 0.004), hair, [0, 0, 0], head);
   }
   // Robot-only ear: a metal disc with a glowing ring
   const disc = mesh(new CylinderGeometry(0.036, 0.036, 0.02, detail), metalOnly, [-0.108, HC + 0.004, -0.004], head);
   disc.rotation.z = Math.PI / 2;
   const discGlow = mesh(new TorusGeometry(0.026, 0.004, 8, detail), glowOnly, [-0.119, HC + 0.004, -0.004], head);
   discGlow.rotation.y = Math.PI / 2;
-  // Eyes with lids that blink
+  // Large inset eyes, layered irises, wet highlights and blinking upper lids.
   const lids = [];
   for (const s of [-1, 1]) {
-    const eye = group(head, [s * 0.041, HC + 0.018, 0.097]);
-    mesh(new SphereGeometry(0.0155, 20, 14), sclera, [0, 0, 0], eye);
-    const ir = mesh(new SphereGeometry(0.0085, 16, 12), iris, [0, 0, 0.0128], eye);
-    ir.scale.z = 0.4;
-    const pu = mesh(new SphereGeometry(0.0045, 12, 8), pupil, [0, 0, 0.0152], eye);
-    pu.scale.z = 0.4;
-    const lid = mesh(new SphereGeometry(0.0168, 18, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), skin, [0, 0, 0], eye);
+    const eye = group(head, [s * 0.046, HC + 0.024, 0.097]);
+    mesh(new SphereGeometry(0.023, 28, 20), sclera, [0, 0, 0], eye).scale.set(1, 0.88, 0.92);
+    const ir = mesh(new SphereGeometry(0.0124, 24, 16), iris, [0, -0.001, 0.0193], eye);
+    ir.scale.z = 0.26;
+    const pu = mesh(new SphereGeometry(0.0062, 18, 12), pupil, [0, -0.001, 0.022], eye);
+    pu.scale.z = 0.3;
+    mesh(new SphereGeometry(0.0024, 10, 8), sclera, [-0.0035, 0.0045, 0.0234], eye);
+    mesh(hairLockGeometry([
+      [-0.021, -0.002, 0.007], [-0.011, -0.017, 0.012],
+      [0.01, -0.017, 0.012], [0.021, -0.002, 0.007],
+    ], 0.0025, 0.002), skin, [0, 0, 0], eye);
+    const lid = mesh(new SphereGeometry(0.0247, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), skin, [0, 0, 0], eye);
+    lid.scale.y = 0.9;
     lids.push(lid);
   }
 
@@ -728,10 +778,10 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     mesh(new PlaneGeometry(0.3, 0.19), mat({ map: screens.vitals.tx, emissive: new Color('#FFFFFF'), emissiveMap: screens.vitals.tx, emissiveIntensity: 0.9 }), [0, 0, 0.041], m); }
 
   // Glasses (teaching, office)
-  { const g = set('glasses', head); g.position.set(0, HC + 0.018, 0.113);
-    for (const sx of [-1, 1]) mesh(new TorusGeometry(0.02, 0.0025, 8, 24), black, [sx * 0.041, 0, 0], g);
+  { const g = set('glasses', head); g.position.set(0, HC + 0.024, 0.124);
+    for (const sx of [-1, 1]) mesh(new TorusGeometry(0.027, 0.0023, 8, 32), black, [sx * 0.046, 0, 0], g);
     mesh(new BoxGeometry(0.02, 0.003, 0.003), black, [0, 0.004, 0], g);
-    for (const sx of [-1, 1]) { const a = mesh(new BoxGeometry(0.003, 0.003, 0.11), black, [sx * 0.06, 0.004, -0.055], g); a.rotation.y = sx * 0.12; } }
+    for (const sx of [-1, 1]) { const a = mesh(new BoxGeometry(0.003, 0.003, 0.11), black, [sx * 0.073, 0.004, -0.055], g); a.rotation.y = sx * 0.12; } }
   // Teaching: a book in the right hand, pointing at a whiteboard
   { const g = set('book', Rt.wrist); g.position.set(0.025, -0.1, 0.02);
     mesh(new BoxGeometry(0.035, 0.2, 0.15), mat({ color: '#3B5BA9', roughness: 0.55 }), [0, 0, 0], g);
@@ -827,8 +877,8 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
 
   // Each role: the place, shirt colour, what it shows, how the arms work and where the eyes go.
   const ROLES = {
-    default: { scene: 'stand', shirt: '#6D3FE0', show: [], pose: 'relaxed' },
-    tech: { scene: 'desk', screen: 'code', shirt: '#2B2340', show: ['desk', 'keyboard'], pose: 'type', gaze: [-0.55, 0.12] },
+    default: { scene: 'stand', shirt: '#E4EBF2', show: [], pose: 'relaxed' },
+    tech: { scene: 'desk', screen: 'code', shirt: '#D6E3F0', show: ['desk', 'keyboard'], pose: 'type', gaze: [-0.55, 0.12] },
     creative: { scene: 'desk', screen: 'design', shirt: '#FF7A59', show: ['desk', 'minikey', 'pentab', 'stylus', 'beret'], pose: 'draw', gaze: [-0.55, 0.1] },
     office: { scene: 'desk', screen: 'sheet', shirt: '#BFD4F2', show: ['desk', 'papers', 'pen', 'glasses'], pose: 'write', gaze: [-0.05, 0.42] },
     driver: { scene: 'car', shirt: '#F2F0EA', show: ['car', 'cap'], pose: 'drive', gaze: [0, 0.02] },
@@ -841,7 +891,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   };
   // Camera framing for each place: where it looks, its height and distance.
   const FRAME = {
-    stand: { x: 0.17, y: 0.92, cy: 1.12, d: 4.95 },
+    stand: { x: 0.17, y: 0.98, cy: 1.17, d: 5.2 },
     side: { x: -0.28, y: 0.95, cy: 1.15, d: 5.6 },
     clinic: { x: -0.1, y: 0.95, cy: 1.15, d: 5.5 },
     desk: { x: -0.02, y: 0.8, cy: 1.55, d: 5.3 },
@@ -861,7 +911,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     cook: (s) => (s > 0 ? [-0.02, -0.2, -0.75 + Math.sin(t * 3) * 0.06, 0] : [0.06, -0.22, -0.78, 0]),
   };
 
-  const shirtFrom = new Color(), shirtTo = new Color('#6D3FE0');
+  const shirtFrom = new Color(), shirtTo = new Color('#E4EBF2');
   let role = 'default', roleAt = -10, sceneName = 'stand';
   const popIn = [];
   let liveScreens = [];
@@ -871,6 +921,9 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     if (next === role && roleAt > 0) return;
     const r = ROLES[next];
     for (const list of Object.values(sets)) for (const g of list) g.visible = false;
+    const professional = ['default', 'tech', 'office', 'teacher'].includes(next);
+    for (const part of professionalParts) part.visible = professional;
+    for (const part of casualParts) part.visible = !professional;
     popIn.length = 0;
     for (const n of r.show) for (const g of sets[n]) { g.visible = true; popIn.push(g); }
     shirtFrom.copy(shirt.color); shirtTo.set(r.shirt);
@@ -917,7 +970,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   if (N) scene.add(sparks);
   disposables.push(sGeo, sMat);
   let sNext = 0;
-  const bodyTop = () => 1.82 - SIT * sit, bodyBottom = () => 0.08 + 0.42 * sit;
+  const bodyTop = () => 2.02 - SIT * sit, bodyBottom = () => 0.08 + 0.42 * sit;
   const spark = () => {
     if (!N) return;
     const s = sNext; sNext = (sNext + 1) % N;
