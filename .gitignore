@@ -34,3 +34,7 @@ public/uploads/
 
 # WEF Future of Jobs Report PDF: source for scripts/build-wef-2027.mjs, not republished (WEF reserves rights)
 public/WEF_*.pdf
+
+# Jobs 2027 person: the 15 MB master model. The site uses the web copy public/models/job-web.glb,
+# made from it by scripts/optimize-job-model.mjs.
+public/models/job.glb

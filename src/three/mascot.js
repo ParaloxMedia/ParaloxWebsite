@@ -1,4 +1,4 @@
-// Jobs 2027 hero: "You", a 3D person lit like a studio photo, at work. When a job is checked they go to
+// Jobs 2027 hero: "You", a 3D person (public/models/job-web.glb) lit like a studio photo, at work. When a job is checked they go to
 // that work (a coder sits at a desk writing code, a driver sits in a taxi, a chef stands at the stove),
 // a scanner sweeps over them and a glowing seam moves across the body: everything behind it becomes an
 // AI machine of white ceramic and graphite with live circuits. The machine share is the share of the
@@ -6,19 +6,21 @@
 // Loaded on demand, so three.js stays out of the main bundle.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, ShaderMaterial, MeshPhysicalMaterial, ShadowMaterial,
-  Vector2, Vector3, Color, CapsuleGeometry, SphereGeometry, BoxGeometry, CylinderGeometry, TorusGeometry, PlaneGeometry,
+  Vector2, Vector3, Color, SphereGeometry, BoxGeometry, CylinderGeometry, TorusGeometry, PlaneGeometry,
   CircleGeometry, LatheGeometry, ConeGeometry, BufferGeometry, BufferAttribute, Points, AdditiveBlending, DoubleSide,
   DynamicDrawUsage, DirectionalLight, HemisphereLight, PMREMGenerator, CanvasTexture, SRGBColorSpace, RepeatWrapping, ClampToEdgeWrapping,
-  ACESFilmicToneMapping, PCFSoftShadowMap,
+  ACESFilmicToneMapping, PCFSoftShadowMap, SkinnedMesh,
 } from 'three';
 import { createMascotStudio } from './mascotStudio.js';
-import { headGeometry, hairLockGeometry, limbGeometry, garmentPanelGeometry } from './mascotGeometry.js';
+import { takePerson, rigGeometry, createPoser, JOINTS } from './mascotRig.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const TINT = { ai: new Color('#8B5CF6'), robot: new Color('#FF6A45'), low: new Color('#22C58B') };
 const LEFT = -0.34, RIGHT = 0.34; // the body's reach in x: the seam travels between these
 const HIDDEN = LEFT - 0.2;
-const SIT = 0.4; // how far the body drops to sit
+const MODEL = '/models/job-web.glb';
+const S = 1.05; // the model's units (1.9 tall, centred on the origin) to scene units: 2 tall, feet on the floor
 
 /**
  * Makes a physical material turn into an AI machine on the far side of the seam (world x < uSplit).
@@ -26,10 +28,10 @@ const SIT = 0.4; // how far the body drops to sit
  * hex plating and circuit traces with data pulses running through them. A digital wireframe runs
  * just ahead of the seam. Some parts exist only on one side (uOnly), eyes glow (uEye).
  */
-function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0 } = {}) {
+function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0, auto = false } = {}) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared, {
-      uEye: { value: eye ? 1 : 0 }, uOnly: { value: only }, uShell: { value: shell }, uSkin: { value: skin },
+      uEye: { value: eye ? 1 : 0 }, uOnly: { value: only }, uShell: { value: shell }, uSkin: { value: skin }, uAuto: { value: auto ? 1 : 0 },
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec3 vLPos;\nvarying vec3 vLNrm;')
@@ -37,7 +39,7 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uSplit; uniform float uGlitch; uniform float uTime; uniform float uGlow;
-        uniform float uEye; uniform float uOnly; uniform float uShell; uniform float uSkin;
+        uniform float uEye; uniform float uOnly; uniform float uShell; uniform float uSkin; uniform float uAuto;
         uniform vec3 uTint;
         varying vec3 vWPos; varying vec3 vLPos; varying vec3 vLNrm;
         float rHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -73,8 +75,11 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
         if (uOnly < -0.5 && robot > 0.5) discard;
         float ahead = vWPos.x - edge;
         if (robot < 0.5 && ahead < 0.035 && uSplit > -0.45 && rHash(floor(vWPos * 170.0)) < (1.0 - ahead / 0.035) * 0.6) discard;
-        float rTr = 0.0, rGr = 0.0, rBr = 0.0;`)
+        float rTr = 0.0, rGr = 0.0, rBr = 0.0, rShell = uShell;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        // One textured material (the loaded person): light surfaces (skin, shirt) turn ceramic,
+        // dark ones (suit, hair, shoes) graphite.
+        if (uAuto > 0.5) rShell = smoothstep(0.1, 0.28, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
         // Broad, restrained variation retains the character's warm brown skin tone.
         float skinVariation = rSoftNoise(vLPos * 65.0) - 0.5;
         diffuseColor.rgb *= 1.0 + skinVariation * 0.12 * uSkin * (1.0 - robot);
@@ -89,13 +94,13 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
           float speck = rHash(floor(vLPos * 700.0));
           vec3 graphite = vec3(0.075, 0.075, 0.1) * (0.82 + rBr * 0.36);
           vec3 ceramic = vec3(0.74, 0.76, 0.8) * (0.98 + speck * 0.025);
-          vec3 base = mix(graphite, ceramic, uShell);
-          base = mix(base, base * mix(1.6, 0.9, uShell), hex * 0.35);
+          vec3 base = mix(graphite, ceramic, rShell);
+          base = mix(base, base * mix(1.6, 0.9, rShell), hex * 0.35);
           diffuseColor.rgb = mix(base, vec3(0.02, 0.02, 0.035), rGr * 0.85);
-          diffuseColor.rgb = mix(diffuseColor.rgb, uTint * 0.5, rTr * (1.0 - uShell) * 0.7);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uTint * 0.5, rTr * (1.0 - rShell) * 0.7);
         }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.26 + rBr * 0.18, 0.2, uShell) + rGr * 0.3, robot);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, mix(0.8, 0.0, uShell), robot);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.26 + rBr * 0.18, 0.2, rShell) + rGr * 0.3, robot);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, mix(0.8, 0.0, rShell), robot);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         // Machine panels replace the fabric/skin relief when the seam passes.
         // Screen-space derivatives give the panel seams real grazing-light detail.
@@ -109,8 +114,8 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
         normal = normalize(mix(normal, panelNormal, robot));`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
-          material.clearcoat = mix(material.clearcoat, mix(0.12, 0.5, uShell), robot);
-          material.clearcoatRoughness = mix(material.clearcoatRoughness, mix(0.32, 0.2, uShell), robot);
+          material.clearcoat = mix(material.clearcoat, mix(0.12, 0.5, rShell), robot);
+          material.clearcoatRoughness = mix(material.clearcoatRoughness, mix(0.32, 0.2, rShell), robot);
         #endif
         #ifdef USE_SHEEN
           material.sheenColor *= 1.0 - robot;
@@ -121,7 +126,7 @@ function robotize(material, shared, { eye = false, only = 0, shell = 0, skin = 0
         float rFr = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.0);
         if (robot > 0.5) {
           float pulse = pow(fract(vLPos.y * 2.5 - uTime * 0.7 + rHash(floor(vLPos * 34.0)) * 0.25), 5.0);
-          totalEmissiveRadiance += uTint * rTr * mix(0.65, 0.18, uShell) * (0.35 + pulse * 1.1 + uGlow * 0.3);
+          totalEmissiveRadiance += uTint * rTr * mix(0.65, 0.18, rShell) * (0.35 + pulse * 1.1 + uGlow * 0.3);
           totalEmissiveRadiance += uTint * rFr * (0.035 + uGlow * 0.08);
         } else {
           // Warm light through the edges of skin
@@ -182,25 +187,6 @@ const SPARK_FRAG = /* glsl */ `
 const easeOutBack = (p) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2;
 const easeInOut = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
 
-/** Hair: a cap with soft tufts. */
-function hairGeometry(r, detail) {
-  const g = new SphereGeometry(r, detail * 2, detail, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const a = Math.atan2(z, x);
-    // High forehead at the front; a lower, fitted hairline around the back.
-    const theta = Math.acos(Math.max(-1, Math.min(1, y / r)));
-    const front = (Math.sin(a) + 1) / 2;
-    const angle = theta / (Math.PI * 0.56) * Math.PI * (0.67 - 0.29 * front);
-    const k = 1 + 0.015 * Math.sin(a * 9 + y * 30);
-    p.setXYZ(i, Math.cos(a) * Math.sin(angle) * r * k * 0.95, Math.cos(angle) * r, Math.sin(a) * Math.sin(angle) * r * k * 1.03);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-/** A texture drawn on a canvas. */
 function canvasTex(w, h, draw, { repeat = [1, 1], color = false } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -399,37 +385,15 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   const disposables = [];
   const keep = (x) => { disposables.push(x); return x; };
 
-  // Surface detail: pores, woven cotton, twill, hair strands, leather
-  const skinBump = keep(canvasTex(256, 256, relief(() => 0.5 + (R() - 0.5) * 0.35 + (R() < 0.012 ? -0.35 : 0)), { repeat: [5, 5] }));
+  // Surface detail for props: woven cotton, twill, leather
   const weave = keep(canvasTex(128, 128, relief((x, y) => 0.5 + ((((x >> 2) + (y >> 2)) & 1) ? Math.sin(x * Math.PI / 2) : Math.sin(y * Math.PI / 2)) * 0.22 + (R() - 0.5) * 0.12), { repeat: [16, 16] }));
   const twill = keep(canvasTex(128, 128, relief((x, y) => 0.5 + Math.sin((x + y) * Math.PI / 3) * 0.25 + (R() - 0.5) * 0.15), { repeat: [14, 14] }));
-  const cols = Array.from({ length: 256 }, () => R());
-  const strands = keep(canvasTex(256, 64, relief((x, y) => 0.25 + cols[x] * 0.6 + Math.sin(y * 0.3 + cols[x] * 9) * 0.05), { repeat: [6, 1] }));
   const leather = keep(canvasTex(128, 128, relief(() => 0.5 + (R() - 0.5) * 0.25), { repeat: [3, 3] }));
 
   const phys = (params, opts) => keep(robotize(new MeshPhysicalMaterial({ clearcoat: 0.08, clearcoatRoughness: 0.35, ...params }), shared, opts));
-  // Microrelief is measured against a 1.8-unit figure: deep bumps make skin look like stone.
-  const SKIN = { color: '#B0724F', roughness: 0.48, bumpMap: skinBump, bumpScale: 0.0007, clearcoat: 0.12, clearcoatRoughness: 0.42, sheen: 0.12, sheenColor: new Color('#D78B69'), sheenRoughness: 0.8, specularIntensity: 0.45, ior: 1.4 };
-  const skin = phys(SKIN, { shell: 1, skin: 1 });
-  const skinOnlyHuman = phys(SKIN, { only: -1, shell: 1, skin: 1 });
-  const shirt = phys({ color: '#E4EBF2', roughness: 0.85, bumpMap: weave, bumpScale: 0.0012, sheen: 0.7, sheenColor: new Color('#C9B5FF'), sheenRoughness: 0.5 });
-  const shirtLight = phys({ color: '#F5F1E8', roughness: 0.8, bumpMap: weave, bumpScale: 0.001, sheen: 0.6, sheenColor: new Color('#D8C9FF') });
-  const pants = phys({ color: '#2A2935', roughness: 0.88, bumpMap: twill, bumpScale: 0.0015, sheen: 0.35, sheenColor: new Color('#55536A') });
-  const shoes = phys({ color: '#3A2A22', roughness: 0.38, bumpMap: leather, bumpScale: 0.0008, clearcoat: 0.6, clearcoatRoughness: 0.35 });
-  const sole = phys({ color: '#28232C', roughness: 0.6 });
-  const belt = phys({ color: '#1D1A22', roughness: 0.42, bumpMap: leather, bumpScale: 0.0008, clearcoat: 0.3 });
-  const buckle = phys({ color: '#C9CCD6', roughness: 0.25, metalness: 1 });
-  const hair = phys({ color: '#251812', roughness: 0.38, bumpMap: strands, bumpScale: 0.001, sheen: 0.8, sheenColor: new Color('#6B4A3A'), sheenRoughness: 0.35, anisotropy: 0.6, anisotropyRotation: Math.PI / 2 });
-  const lips = phys({ color: '#8E4B40', roughness: 0.4, clearcoat: 0.25, bumpMap: skinBump, bumpScale: 0.0004 }, { shell: 1, skin: 1 });
-  const sclera = phys({ color: '#F3EFE9', roughness: 0.15, clearcoat: 1 }, { eye: true });
-  const iris = phys({ color: '#63442C', roughness: 0.25, clearcoat: 1 }, { eye: true });
-  const pupil = phys({ color: '#070508', roughness: 0.2, clearcoat: 1 }, { eye: true });
   const metalOnly = phys({ color: '#C9CCD8', roughness: 0.22, metalness: 1 }, { only: 1 });
   const glowOnly = phys({ color: '#C9CCD8', roughness: 0.2, metalness: 1 }, { eye: true, only: 1 });
 
-  const jacket = phys({ color: '#28384F', roughness: 0.75, bumpMap: twill, bumpScale: 0.0008, sheen: 0.3, sheenColor: new Color('#64748B'), side: DoubleSide });
-  const lapel = phys({ color: '#34465F', roughness: 0.7, bumpMap: twill, bumpScale: 0.0006, sheen: 0.35, sheenColor: new Color('#7B8EA6'), side: DoubleSide });
-  const smile = phys({ color: '#6E392D', roughness: 0.65 }, { shell: 1 });
   const detail = mobile ? 18 : 28;
   const root = new Group();
   scene.add(root);
@@ -445,11 +409,6 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     return m;
   };
   const group = (parent, [x, y, z] = [0, 0, 0]) => { const g = new Group(); g.position.set(x, y, z); parent.add(g); return g; };
-  /** A tapered limb hanging down from its joint. */
-  const limb = (parent, rTop, rBottom, len, material) => {
-    mesh(limbGeometry(rTop, rBottom, len, detail, material !== skin), material, [0, 0, 0], parent);
-    mesh(new SphereGeometry(rTop * 0.96, detail, 12), material, [0, 0, 0], parent);
-  };
   const up = new Vector3(0, 1, 0);
   /** A rod from a to b. */
   const beam = (a, b, r, material, parent) => {
@@ -459,169 +418,23 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     return m;
   };
 
-  // Legs: hips, thighs, knees, shins, shoes
-  const hips = [], knees = [];
-  for (const s of [-1, 1]) {
-    const hip = group(body, [s * 0.085, 0.93, 0]);
-    limb(hip, 0.074, 0.058, 0.44, pants);
-    const knee = group(hip, [0, -0.44, 0]);
-    limb(knee, 0.056, 0.046, 0.42, pants);
-    const foot = group(knee, [0, -0.43, 0]);
-    const upper = mesh(new SphereGeometry(0.055, detail, 12), shoes, [0, -0.015, 0.035], foot);
-    upper.scale.set(1.08, 0.75, 2.15);
-    mesh(new RoundedBoxGeometry(0.116, 0.022, 0.255, 2, 0.009), sole, [0, -0.048, 0.035], foot);
-    for (let k = 0; k < 3; k++) {
-      const lace = mesh(new CapsuleGeometry(0.002, 0.043, 2, 6), belt, [0, 0.02 - k * 0.002, 0.035 + k * 0.015], foot);
-      lace.rotation.z = Math.PI / 2;
-    }
-    hips.push(hip); knees.push(knee);
-  }
-  // Pelvis, belt and torso
-  const pelvis = mesh(new SphereGeometry(0.15, detail * 2, detail), pants, [0, 0.95, 0]);
-  pelvis.scale.set(1.08, 0.55, 0.74);
-  const torso = group(body, [0, 0, 0]);
-  const beltRing = mesh(new TorusGeometry(0.152, 0.014, 10, detail * 2), belt, [0, 0.995, 0], torso);
-  beltRing.rotation.x = Math.PI / 2; beltRing.scale.set(1.04, 0.72, 1);
-  mesh(new BoxGeometry(0.04, 0.03, 0.01), buckle, [0, 0.995, 0.112], torso);
-  const profile = [[0.146, 0.98], [0.15, 1.05], [0.145, 1.12], [0.156, 1.22], [0.171, 1.32], [0.181, 1.4], [0.176, 1.45], [0.13, 1.49], [0.06, 1.515], [0.001, 1.52]]
-    .map(([r, y]) => new Vector2(r, y));
-  const chest = mesh(new LatheGeometry(profile, detail * 2), shirt, [0, 0, 0], torso);
-  chest.scale.set(1.15, 1, 0.68);
-  for (let i = 0; i < 4; i++) mesh(new SphereGeometry(0.0065, 8, 6), shirtLight, [0, 1.42 - i * 0.09, 0.118 - (i === 0 ? 0.004 : 0)], torso);
-  mesh(new BoxGeometry(0.012, 0.36, 0.004), shirtLight, [0.012, 1.3, 0.121], torso); // button placket
-  for (const s of [-1, 1]) {
-    mesh(garmentPanelGeometry([
-      [s * 0.012, 1.52, 0.055], [s * 0.055, 1.505, 0.065],
-      [s * 0.069, 1.445, 0.105], [s * 0.025, 1.465, 0.111],
-    ]), shirtLight, [0, 0, 0], torso);
-  }
-  // A fitted, open blazer. Every section is attached to its moving joint.
-  const professionalParts = [];
-  const casualParts = [];
-  const tailoring = (parent) => { const g = group(parent); professionalParts.push(g); return g; };
-  const coat = tailoring(torso);
-  const coatProfile = [[0.158, 0.985], [0.166, 1.02], [0.156, 1.13], [0.17, 1.29], [0.191, 1.405], [0.182, 1.455], [0.126, 1.495], [0.063, 1.515]]
-    .map(([r, y]) => new Vector2(r, y));
-  const coatShell = mesh(new LatheGeometry(coatProfile, detail * 2, 0.27, Math.PI * 2 - 0.54), jacket, [0, 0, 0], coat);
-  coatShell.scale.set(1.15, 1, 0.72);
-  for (const s of [-1, 1]) {
-    mesh(garmentPanelGeometry([
-      [s * 0.048, 1.505, 0.073], [s * 0.135, 1.451, 0.101],
-      [s * 0.105, 1.415, 0.124], [s * 0.12, 1.398, 0.126],
-      [s * 0.042, 1.265, 0.125], [s * 0.061, 1.398, 0.125],
-    ]), lapel, [0, 0, 0], coat);
-    mesh(new RoundedBoxGeometry(0.068, 0.009, 0.006, 2, 0.002), lapel, [s * 0.111, 1.12, 0.104], coat);
-  }
-  mesh(new RoundedBoxGeometry(0.047, 0.009, 0.006, 2, 0.002), lapel, [-0.11, 1.365, 0.126], coat);
-  mesh(garmentPanelGeometry([[-0.13, 1.373, 0.127], [-0.124, 1.389, 0.126], [-0.098, 1.376, 0.127]]), shirtLight, [0, 0, 0], coat);
-  for (const y of [1.18, 1.265]) mesh(new SphereGeometry(0.006, 10, 8), buckle, [0.049, y, 0.128], coat).scale.z = 0.45;
-  // Robot-only: a glowing core in the chest
-  mesh(new CircleGeometry(0.02, 24), glowOnly, [-0.075, 1.34, 0.121], torso).rotation.y = -0.25;
-
-  // Arms: shoulder, sleeve, rolled cuff, forearm, hand with four fingers and a thumb
-  const arms = [-1, 1].map((s) => {
-    const shoulder = group(torso, [s * 0.198, 1.415, 0]);
-    mesh(new SphereGeometry(0.062, detail, 14), shirt, [0, 0, 0], shoulder);
-    limb(shoulder, 0.052, 0.046, 0.27, shirt);
-    const elbow = group(shoulder, [0, -0.27, 0]);
-    const cuff = mesh(new TorusGeometry(0.043, 0.013, 8, detail), shirtLight, [0, -0.02, 0], elbow);
-    cuff.rotation.x = Math.PI / 2;
-    cuff.visible = false;
-    casualParts.push(cuff);
-    limb(elbow, 0.041, 0.031, 0.25, skin);
-    const upperSleeve = tailoring(shoulder);
-    limb(upperSleeve, 0.067, 0.05, 0.27, jacket);
-    const lowerSleeve = tailoring(elbow);
-    limb(lowerSleeve, 0.05, 0.037, 0.225, jacket);
-    mesh(new CylinderGeometry(0.036, 0.035, 0.018, detail), shirtLight, [0, -0.229, 0], lowerSleeve);
-    for (let k = 0; k < 3; k++) mesh(new SphereGeometry(0.0035, 8, 6), buckle, [s * 0.035, -0.184 - k * 0.013, 0.014], lowerSleeve);
-    const wrist = group(elbow, [0, -0.25, 0]);
-    const palm = mesh(new SphereGeometry(0.042, detail, 12), skin, [0, -0.045, 0.004], wrist);
-    palm.scale.set(0.5, 1.05, 0.92);
-    const fingers = group(wrist, [0, -0.082, 0.004]);
-    [0.032, 0.04, 0.043, 0.037].forEach((len, f) => {
-      const fz = -0.022 + f * 0.0145;
-      mesh(new CapsuleGeometry(0.0072, len, 4, 8), skin, [0, -len / 2 - 0.004, fz], fingers);
-    });
-    const thumb = mesh(new CapsuleGeometry(0.0085, 0.032, 4, 8), skin, [s * -0.004, -0.05, 0.036], wrist);
-    thumb.rotation.x = 0.5;
-    shoulder.rotation.z = s * 0.09;
-    elbow.rotation.x = -0.18;
-    return { shoulder, elbow, wrist, fingers, s };
-  });
-
-  // Neck and head
-  mesh(new CylinderGeometry(0.043, 0.049, 0.13, detail), skin, [0, 1.55, 0], torso);
-  const head = group(body, [0, 1.66, 0]);
-  head.scale.setScalar(1.42);
+  // "You": the person in public/models/job-web.glb, rigged as it loads (mascotRig.js).
+  // Props worn or held hang from mounts that move onto the bones once they exist: head props in the
+  // units of a 0.17-radius head, chest props in body units (feet at 0), hand props at the left hand.
+  const person = group(body);
+  const head = group(person), torso = group(person), handMount = group(person);
   const HC = 0.045;
-  mesh(headGeometry(0.118, detail), skin, [0, HC, 0], head);
-  const hairCap = mesh(hairGeometry(0.128, detail), hair, [0, HC + 0.012, -0.008], head);
-  hairCap.rotation.x = -0.12;
-  // Broad swept locks, with a few smaller tips, instead of a single spherical fringe.
-  for (let k = 0; k < 5; k++) {
-    const x = -0.074 + k * 0.031;
-    mesh(hairLockGeometry([
-      [x, HC + 0.072, 0.073],
-      [x - 0.012, HC + 0.132, 0.064],
-      [x + 0.026, HC + 0.142 + Math.sin(k * 0.65) * 0.012, 0.026],
-      [x + 0.045, HC + 0.12, -0.036],
-    ], 0.028, 0.02), hair, [0, 0, 0], head);
-  }
-  for (const s of [-1, 1]) {
-    mesh(hairLockGeometry([
-      [s * 0.095, HC + 0.078, 0.015], [s * 0.106, HC + 0.04, -0.014],
-      [s * 0.101, HC - 0.005, -0.018],
-    ], 0.013, 0.011), hair, [0, 0, 0], head);
-  }
-  // A soft nose and a restrained, friendly smile.
-  const bridge = mesh(new CapsuleGeometry(0.011, 0.021, 4, 14), skin, [0, HC - 0.001, 0.112], head);
-  bridge.rotation.x = -0.24;
-  const tip = mesh(new SphereGeometry(0.018, 20, 14), skin, [0, HC - 0.02, 0.125], head);
-  tip.scale.set(1.05, 0.82, 0.85);
-  for (const s of [-1, 1]) {
-    mesh(new SphereGeometry(0.008, 12, 8), skin, [s * 0.013, HC - 0.024, 0.116], head).scale.set(1, 0.7, 0.8);
-  }
-  mesh(hairLockGeometry([
-    [-0.031, HC - 0.049, 0.105], [-0.014, HC - 0.057, 0.112],
-    [0.012, HC - 0.057, 0.112], [0.033, HC - 0.046, 0.104],
-  ], 0.0022, 0.0022), smile, [0, 0, 0], head);
-  mesh(hairLockGeometry([
-    [-0.027, HC - 0.054, 0.105], [0, HC - 0.064, 0.111], [0.028, HC - 0.052, 0.105],
-  ], 0.004, 0.003), lips, [0, 0, 0], head);
-  for (const s of [-1, 1]) {
-    const ear = mesh(new SphereGeometry(0.029, 20, 14), skinOnlyHuman, [s * 0.11, HC + 0.002, -0.004], head);
-    ear.scale.set(0.48, 1, 0.7);
-    const inner = mesh(new SphereGeometry(0.018, 14, 10), lips, [s * 0.119, HC + 0.002, 0.009], head);
-    inner.scale.set(0.28, 1, 0.5);
-    mesh(hairLockGeometry([
-      [s * 0.024, HC + 0.061, 0.104], [s * 0.044, HC + 0.066, 0.107],
-      [s * 0.068, HC + 0.056, 0.094],
-    ], 0.005, 0.004), hair, [0, 0, 0], head);
-  }
-  // Robot-only ear: a metal disc with a glowing ring
-  const disc = mesh(new CylinderGeometry(0.036, 0.036, 0.02, detail), metalOnly, [-0.108, HC + 0.004, -0.004], head);
+  { const k = 1.38 / S; head.scale.setScalar(k); head.position.set(0, 0.15 - HC * k - 0.02, 0.0); }
+  { const k = 1.02 / S; torso.scale.setScalar(k); torso.position.set(0, JOINTS.shoulderL[1] - JOINTS.chest[1] - 1.415 * k, 0.05); }
+  { const [w, h] = [JOINTS.wristL, JOINTS.handL];
+    handMount.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), new Vector3(h[0] - w[0], h[1] - w[1], h[2] - w[2]).normalize());
+    handMount.scale.setScalar(1 / S); }
+  // Robot-only: a glowing core in the chest, a metal ear disc with a glowing ring
+  mesh(new CircleGeometry(0.02, 24), glowOnly, [-0.075, 1.34, 0.135], torso).rotation.y = -0.25;
+  const disc = mesh(new CylinderGeometry(0.036, 0.036, 0.02, detail), metalOnly, [-0.1, HC - 0.01, 0.0], head);
   disc.rotation.z = Math.PI / 2;
-  const discGlow = mesh(new TorusGeometry(0.026, 0.004, 8, detail), glowOnly, [-0.119, HC + 0.004, -0.004], head);
+  const discGlow = mesh(new TorusGeometry(0.026, 0.004, 8, detail), glowOnly, [-0.111, HC - 0.01, 0.0], head);
   discGlow.rotation.y = Math.PI / 2;
-  // Large inset eyes, layered irises, wet highlights and blinking upper lids.
-  const lids = [];
-  for (const s of [-1, 1]) {
-    const eye = group(head, [s * 0.046, HC + 0.024, 0.097]);
-    mesh(new SphereGeometry(0.023, 28, 20), sclera, [0, 0, 0], eye).scale.set(1, 0.88, 0.92);
-    const ir = mesh(new SphereGeometry(0.0124, 24, 16), iris, [0, -0.001, 0.0193], eye);
-    ir.scale.z = 0.26;
-    const pu = mesh(new SphereGeometry(0.0062, 18, 12), pupil, [0, -0.001, 0.022], eye);
-    pu.scale.z = 0.3;
-    mesh(new SphereGeometry(0.0024, 10, 8), sclera, [-0.0035, 0.0045, 0.0234], eye);
-    mesh(hairLockGeometry([
-      [-0.021, -0.002, 0.007], [-0.011, -0.017, 0.012],
-      [0.01, -0.017, 0.012], [0.021, -0.002, 0.007],
-    ], 0.0025, 0.002), skin, [0, 0, 0], eye);
-    const lid = mesh(new SphereGeometry(0.0247, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), skin, [0, 0, 0], eye);
-    lid.scale.y = 0.9;
-    lids.push(lid);
-  }
 
   // ---- Workplaces, outfits and props. Each set is hidden until its role is chosen. ----
   // Props stay themselves on the robot side too, so the job still reads at 90%.
@@ -649,7 +462,6 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   const glass = mat({ color: '#CFE3FF', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false });
   const sets = {};
   const set = (name, parent = root) => { const g = group(parent); g.visible = false; sets[name] = sets[name] || []; sets[name].push(g); return g; };
-  const [L, Rt] = [arms[0], arms[1]];
 
   // Screens that update while visible
   const screens = {};
@@ -698,7 +510,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   { const g = set('pentab');
     mesh(new RoundedBoxGeometry(0.3, 0.012, 0.2, 2, 0.008), black, [0.16, 0.703, 0.44], g);
     mesh(new PlaneGeometry(0.24, 0.15), mat({ color: '#2B2A33', roughness: 0.3 }), [0.16, 0.7101, 0.44], g).rotation.x = -Math.PI / 2; }
-  { const g = set('stylus', Rt.wrist); g.position.set(0, -0.1, 0.01);
+  { const g = set('stylus', handMount); g.position.set(0, -0.1, 0.01);
     const pen = mesh(new CylinderGeometry(0.006, 0.004, 0.16, 10), mat({ color: '#EDEAF5', roughness: 0.3 }), [0, 0, 0.02], g); pen.rotation.x = 1.1; }
   { const g = set('papers');
     const sheetTex = keep(canvasTex(128, 170, (c, w, h) => {
@@ -715,7 +527,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
       for (let r = 0; r < 5; r++) for (let q = 0; q < 4; q++) { c.fillStyle = q === 3 ? '#FF8A4C' : '#E8E6EE'; c.fillRect(6 + q * 13.5, 30 + r * 12.5, 10, 9); }
     }, { color: true }));
     const calc = mesh(new RoundedBoxGeometry(0.1, 0.016, 0.15, 2, 0.006), mat({ map: calcTex, roughness: 0.5 }), [0.3, 0.705, 0.42], g); calc.rotation.y = -0.2; }
-  { const g = set('pen', Rt.wrist); g.position.set(0, -0.1, 0.02);
+  { const g = set('pen', handMount); g.position.set(0, -0.1, 0.02);
     const p = mesh(new CylinderGeometry(0.005, 0.004, 0.14, 10), mat({ color: '#1B3A8A', roughness: 0.3, clearcoat: 1 }), [0, 0, 0.02], g); p.rotation.x = 1.1; }
 
   // Taxi: seated behind the wheel, seen through the windscreen
@@ -735,16 +547,16 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
       mesh(new CylinderGeometry(0.12, 0.12, 0.17, 20), steel, [s * 0.56, 0.22, 0.86], g).rotation.z = Math.PI / 2;
       mesh(new TorusGeometry(0.068, 0.012, 8, 24), steel, [s * 0.38, 0.5, 1.18], g);
       mesh(new CircleGeometry(0.062, 24), mat({ color: '#FFFFFF', emissive: new Color('#FFF4D6'), emissiveIntensity: 1.1 }), [s * 0.38, 0.5, 1.182], g);
-      beam(new Vector3(s * 0.56, 0.84, 0.66), new Vector3(s * 0.52, 1.6, 0.12), 0.026, yellow, g);
-      beam(new Vector3(s * 0.56, 0.84, -0.42), new Vector3(s * 0.52, 1.6, -0.42), 0.026, yellow, g);
+      beam(new Vector3(s * 0.56, 0.84, 0.66), new Vector3(s * 0.52, 1.8, 0.1), 0.026, yellow, g);
+      beam(new Vector3(s * 0.56, 0.84, -0.42), new Vector3(s * 0.52, 1.8, -0.42), 0.026, yellow, g);
       const mirror = mesh(new RoundedBoxGeometry(0.09, 0.06, 0.03, 2, 0.01), black, [s * 0.66, 0.9, 0.6], g); mirror.rotation.y = s * 0.3;
     }
     const grille = keep(canvasTex(128, 32, (c) => { c.fillStyle = '#2B2A33'; c.fillRect(0, 0, 128, 32); c.fillStyle = '#4A4852'; for (let y = 4; y < 32; y += 7) c.fillRect(4, y, 120, 3); }, { color: true }));
     mesh(new PlaneGeometry(0.42, 0.1), mat({ map: grille, roughness: 0.4, metalness: 0.5 }), [0, 0.47, 1.182], g);
     mesh(new RoundedBoxGeometry(1.16, 0.06, 0.08, 2, 0.02), steel, [0, 0.28, 1.17], g);
-    mesh(new RoundedBoxGeometry(1.1, 0.05, 0.64, 3, 0.02), yellow, [0, 1.62, -0.15], g);
-    mesh(new RoundedBoxGeometry(0.34, 0.1, 0.12, 2, 0.02), mat({ map: taxiTex, emissive: new Color('#FFFFFF'), emissiveMap: taxiTex, emissiveIntensity: 0.3, roughness: 0.4 }), [0, 1.7, -0.12], g);
-    const ws = mesh(new PlaneGeometry(1.06, 0.94), glass, [0, 1.22, 0.39], g); ws.rotation.x = -0.62; ws.castShadow = false;
+    mesh(new RoundedBoxGeometry(1.1, 0.05, 0.64, 3, 0.02), yellow, [0, 1.82, -0.15], g);
+    mesh(new RoundedBoxGeometry(0.34, 0.1, 0.12, 2, 0.02), mat({ map: taxiTex, emissive: new Color('#FFFFFF'), emissiveMap: taxiTex, emissiveIntensity: 0.3, roughness: 0.4 }), [0, 1.9, -0.12], g);
+    const ws = mesh(new PlaneGeometry(1.06, 1.16), glass, [0, 1.3, 0.34], g); ws.rotation.x = -0.62; ws.castShadow = false;
     // Dashboard and wheel
     mesh(new RoundedBoxGeometry(1.08, 0.1, 0.26, 3, 0.04), mat({ color: '#24222B', roughness: 0.6, bumpMap: leather, bumpScale: 0.0008 }), [0, 0.8, 0.66], g);
     const w = group(g, [0, 0.87, 0.5]); w.rotation.x = -0.5;
@@ -754,7 +566,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     beam(new Vector3(0, 0.87, 0.5), new Vector3(0, 0.8, 0.64), 0.02, black, g);
     return w;
   })();
-  { const g = set('cap', head); g.position.set(0, HC + 0.075, -0.005);
+  { const g = set('cap', head); g.position.set(0, HC + 0.09, -0.005);
     const crown = mesh(new SphereGeometry(0.13, detail, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), yellow, [0, 0, 0], g); crown.scale.set(0.98, 0.72, 1.06);
     const band = mesh(new CylinderGeometry(0.128, 0.13, 0.02, detail, 1, true), black, [0, 0.008, 0], g); band.scale.z = 1.06;
     const visor = mesh(new CylinderGeometry(0.09, 0.09, 0.008, detail, 1, false, -Math.PI / 2, Math.PI), black, [0, -0.002, 0.12], g); visor.scale.set(1, 1, 0.85); }
@@ -766,7 +578,8 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     mesh(new SphereGeometry(0.012, 12, 8), steel, [0.018, 1.335, 0.125], g);
     const tube = mesh(new CylinderGeometry(0.008, 0.008, 0.1, 8), black, [0.03, 1.285, 0.128], g); tube.rotation.z = 0.2;
     const bell = mesh(new CylinderGeometry(0.032, 0.032, 0.014, 24), steel, [0.042, 1.225, 0.132], g); bell.rotation.x = Math.PI / 2; }
-  { const g = set('clipboard', torso); g.position.set(-0.1, 1.2, 0.3); g.rotation.set(-0.55, 0.25, 0);
+  const clipboardBody = set('clipboard', torso);
+  { const g = clipboardBody; g.position.set(-0.1, 1.2, 0.3); g.rotation.set(-0.55, 0.25, 0);
     mesh(new RoundedBoxGeometry(0.2, 0.27, 0.01, 2, 0.006), mat({ color: '#8A5A34', roughness: 0.6 }), [0, 0, 0], g);
     mesh(new PlaneGeometry(0.18, 0.23), paper, [0, -0.01, 0.0055], g);
     mesh(new BoxGeometry(0.08, 0.025, 0.015), steel, [0, 0.12, 0.008], g); }
@@ -777,13 +590,8 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     mesh(new RoundedBoxGeometry(0.36, 0.26, 0.08, 3, 0.02), mat({ color: '#E9E7EE', roughness: 0.4 }), [0, 0, 0], m);
     mesh(new PlaneGeometry(0.3, 0.19), mat({ map: screens.vitals.tx, emissive: new Color('#FFFFFF'), emissiveMap: screens.vitals.tx, emissiveIntensity: 0.9 }), [0, 0, 0.041], m); }
 
-  // Glasses (teaching, office)
-  { const g = set('glasses', head); g.position.set(0, HC + 0.024, 0.124);
-    for (const sx of [-1, 1]) mesh(new TorusGeometry(0.027, 0.0023, 8, 32), black, [sx * 0.046, 0, 0], g);
-    mesh(new BoxGeometry(0.02, 0.003, 0.003), black, [0, 0.004, 0], g);
-    for (const sx of [-1, 1]) { const a = mesh(new BoxGeometry(0.003, 0.003, 0.11), black, [sx * 0.073, 0.004, -0.055], g); a.rotation.y = sx * 0.12; } }
   // Teaching: a book in the right hand, pointing at a whiteboard
-  { const g = set('book', Rt.wrist); g.position.set(0.025, -0.1, 0.02);
+  { const g = set('book', handMount); g.position.set(0.025, -0.1, 0.02);
     mesh(new BoxGeometry(0.035, 0.2, 0.15), mat({ color: '#3B5BA9', roughness: 0.55 }), [0, 0, 0], g);
     mesh(new BoxGeometry(0.03, 0.19, 0.145), paper, [-0.004, 0, 0.004], g); }
   { const g = set('board'); g.position.set(-0.8, 0, -0.3); g.rotation.y = 0.35;
@@ -803,11 +611,12 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     for (const sx of [-1, 1]) mesh(new BoxGeometry(0.025, 1.04, 0.025), steel, [sx * 0.38, 0.52, -0.02], g); }
 
   // Design and art: a beret
-  { const g = set('beret', head); g.position.set(-0.02, HC + 0.11, -0.01);
+  { const g = set('beret', head); g.position.set(-0.02, HC + 0.15, -0.01);
     const b = mesh(new SphereGeometry(0.12, detail, 10), mat({ color: '#1C1B22', roughness: 0.9, bumpMap: weave, bumpScale: 0.5 }), [0, 0, 0], g); b.scale.set(1.05, 0.34, 1.05); b.rotation.z = 0.22;
     mesh(new SphereGeometry(0.01, 8, 6), black, [0.0, 0.045, 0], g); }
   // Film and photo: a camera in both hands, a softbox light
-  { const g = set('camera', torso); g.position.set(0, 1.16, 0.33);
+  const cameraBody = set('camera', torso);
+  { const g = cameraBody; g.position.set(0, 1.2, 0.33); g.scale.setScalar(1.6); // sized for his hands
     mesh(new RoundedBoxGeometry(0.15, 0.09, 0.07, 2, 0.01), black, [0, 0, 0], g);
     const lens = mesh(new CylinderGeometry(0.035, 0.038, 0.08, 24), black, [0.015, -0.005, 0.07], g); lens.rotation.x = Math.PI / 2;
     mesh(new CircleGeometry(0.03, 24), mat({ color: '#3B2F7A', roughness: 0.05, metalness: 0.5, clearcoat: 1 }), [0.015, -0.005, 0.111], g);
@@ -820,15 +629,15 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     mesh(new BoxGeometry(0.04, 0.08, 0.12), black, [0, -0.24, -0.12], box);
     mesh(new PlaneGeometry(0.4, 0.4), mat({ color: '#FFFFFF', emissive: new Color('#FFF3E0'), emissiveIntensity: 0.9, roughness: 0.9 }), [0, 0, 0.002], box); }
   // Construction and trades
-  { const g = set('hardhat', head); g.position.set(0, HC + 0.07, -0.005);
+  { const g = set('hardhat', head); g.position.set(0, HC + 0.035, -0.005);
     const dome = mesh(new SphereGeometry(0.135, detail, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), yellow, [0, 0, 0], g); dome.scale.set(1, 0.85, 1.08);
     mesh(new CylinderGeometry(0.165, 0.165, 0.01, detail), yellow, [0, 0, 0.012], g);
     const ridge = mesh(new BoxGeometry(0.022, 0.03, 0.26), yellow, [0, 0.105, 0], g); ridge.scale.y = 0.8; }
-  { const g = set('vest', torso);
-    const vp = [[0.16, 1.0], [0.163, 1.1], [0.168, 1.22], [0.182, 1.32], [0.19, 1.4], [0.184, 1.45], [0.14, 1.48]].map(([r, y]) => new Vector2(r, y));
-    const v = mesh(new LatheGeometry(vp, detail * 2), orange, [0, 0, 0], g); v.scale.set(1.15, 1, 0.7);
-    for (const y of [1.12, 1.27]) { const b = mesh(new TorusGeometry(0.168, 0.011, 6, detail * 2), reflect, [0, y, 0], g); b.rotation.x = Math.PI / 2; b.scale.set(1.15, 0.7, 1); } }
-  { const g = set('wrench', Rt.wrist); g.position.set(0, -0.09, 0.03);
+  { const g = set('vest', torso); g.position.z = -0.065; // centred on the body, not in front of it
+    const vp = [[0.185, 0.99], [0.178, 1.1], [0.168, 1.22], [0.182, 1.32], [0.19, 1.4], [0.184, 1.45], [0.14, 1.48]].map(([r, y]) => new Vector2(r, y));
+    const v = mesh(new LatheGeometry(vp, detail * 2), orange, [0, 0, 0], g); v.scale.set(1.3, 1, 1.28);
+    for (const y of [1.12, 1.27]) { const b = mesh(new TorusGeometry(0.168, 0.011, 6, detail * 2), reflect, [0, y, 0], g); b.rotation.x = Math.PI / 2; b.scale.set(1.32, 1.3, 1); } }
+  { const g = set('wrench', handMount); g.position.set(0, -0.09, 0.03);
     mesh(new BoxGeometry(0.018, 0.2, 0.01), steel, [0, -0.06, 0], g);
     mesh(new TorusGeometry(0.02, 0.008, 6, 14, Math.PI * 1.5), steel, [0, -0.17, 0], g); }
   { const g = set('toolbox'); g.position.set(-0.46, 0, 0.18); g.rotation.y = 0.4;
@@ -859,7 +668,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     mesh(new RoundedBoxGeometry(0.3, 0.02, 0.2, 2, 0.008), wood, [-0.2, 0.93, 0.42], g);
     for (let k = 0; k < 4; k++) mesh(new CylinderGeometry(0.018, 0.018, 0.012, 14), mat({ color: '#F08A24', roughness: 0.5 }), [-0.26 + k * 0.03, 0.946, 0.42], g).rotation.z = Math.PI / 2; }
   // Farming: straw hat, a crate of vegetables, crops
-  { const g = set('straw', head); g.position.set(0, HC + 0.08, -0.005);
+  { const g = set('straw', head); g.position.set(0, HC + 0.07, -0.005);
     const straw = mat({ color: '#D9B56A', roughness: 0.9, bumpMap: weave, bumpScale: 0.001 });
     mesh(new CylinderGeometry(0.24, 0.25, 0.01, detail * 2), straw, [0, 0, 0], g);
     const crown = mesh(new CylinderGeometry(0.1, 0.125, 0.09, detail), straw, [0, 0.045, 0], g); crown.scale.z = 1.05;
@@ -875,19 +684,19 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
       for (let j = 0; j < 5; j++) { const l = mesh(new ConeGeometry(0.03, 0.32 + R() * 0.15, 4), leaf, [0, 0.16, 0], p); l.rotation.set((R() - 0.5) * 0.6, j, (R() - 0.5) * 0.6); }
     } }
 
-  // Each role: the place, shirt colour, what it shows, how the arms work and where the eyes go.
+  // Each role: the place, what it shows, how the arms work and where the eyes go.
   const ROLES = {
-    default: { scene: 'stand', shirt: '#E4EBF2', show: [], pose: 'relaxed' },
-    tech: { scene: 'desk', screen: 'code', shirt: '#D6E3F0', show: ['desk', 'keyboard'], pose: 'type', gaze: [-0.55, 0.12] },
-    creative: { scene: 'desk', screen: 'design', shirt: '#FF7A59', show: ['desk', 'minikey', 'pentab', 'stylus', 'beret'], pose: 'draw', gaze: [-0.55, 0.1] },
-    office: { scene: 'desk', screen: 'sheet', shirt: '#BFD4F2', show: ['desk', 'papers', 'pen', 'glasses'], pose: 'write', gaze: [-0.05, 0.42] },
-    driver: { scene: 'car', shirt: '#F2F0EA', show: ['car', 'cap'], pose: 'drive', gaze: [0, 0.02] },
-    health: { scene: 'clinic', shirt: '#3FA7B8', show: ['stetho', 'clipboard', 'vitals'], pose: 'clip', gaze: [-0.1, 0.25] },
-    teacher: { scene: 'side', shirt: '#4C6FAE', show: ['glasses', 'book', 'board'], pose: 'point', gaze: [-0.55, 0] },
-    media: { scene: 'clinic', shirt: '#1F1D29', show: ['camera', 'softbox'], pose: 'hold' },
-    trades: { scene: 'stand', shirt: '#5C6B7A', show: ['hardhat', 'vest', 'wrench', 'toolbox', 'cone'], pose: 'relaxed' },
-    chef: { scene: 'kitchen', shirt: '#F4F2EE', show: ['toque', 'counter'], pose: 'cook', gaze: [0.15, 0.4] },
-    farm: { scene: 'stand', shirt: '#A4462E', show: ['straw', 'crate', 'plants'], pose: 'relaxed' },
+    default: { scene: 'stand', show: [], pose: 'relaxed' },
+    tech: { scene: 'desk', screen: 'code', show: ['desk', 'keyboard'], pose: 'type', gaze: [-0.55, 0.15] },
+    creative: { scene: 'desk', screen: 'design', show: ['desk', 'minikey', 'pentab', 'stylus', 'beret'], pose: 'draw', gaze: [-0.55, 0.12] },
+    office: { scene: 'desk', screen: 'sheet', show: ['desk', 'papers', 'pen'], pose: 'write', gaze: [-0.05, 0.45] },
+    driver: { scene: 'car', show: ['car', 'cap'], pose: 'drive', gaze: [0, 0.02] },
+    health: { scene: 'clinic', show: ['stetho', 'clipboard', 'vitals'], pose: 'clip', gaze: [-0.1, 0.3] },
+    teacher: { scene: 'side', show: ['book', 'board'], pose: 'point', gaze: [-0.55, 0] },
+    media: { scene: 'clinic', show: ['camera', 'softbox'], pose: 'hold' },
+    trades: { scene: 'stand', show: ['hardhat', 'vest', 'wrench', 'toolbox', 'cone'], pose: 'relaxed' },
+    chef: { scene: 'kitchen', show: ['toque', 'counter'], pose: 'cook', gaze: [0.15, 0.4] },
+    farm: { scene: 'stand', show: ['straw', 'crate', 'plants'], pose: 'relaxed' },
   };
   // Camera framing for each place: where it looks, its height and distance.
   const FRAME = {
@@ -895,23 +704,34 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     side: { x: -0.28, y: 0.95, cy: 1.15, d: 5.6 },
     clinic: { x: -0.1, y: 0.95, cy: 1.15, d: 5.5 },
     desk: { x: -0.02, y: 0.8, cy: 1.55, d: 5.3 },
-    car: { x: 0, y: 0.92, cy: 2.0, d: 5.5 },
+    car: { x: 0, y: 1.0, cy: 2.05, d: 5.8 },
     kitchen: { x: 0.05, y: 1.0, cy: 1.75, d: 5.2 },
   };
-  // Arm targets per pose: [shoulder z, shoulder x, elbow x, wrist twist] for the arm on side s.
+  const LEAN = { desk: 0.14, car: -0.04, kitchen: 0.1 };
+  // Where each hand goes, in scene units: null hangs the arm relaxed. s = 1 is the hand on our right.
+  // goal: a point or a prop to hold; pole: which way the elbow bends; twist: turns the palm.
+  const hand = (goal, pole, twist = 0) => ({ goal, pole, twist });
   const POSE = {
-    relaxed: (s) => [s * 0.09 + Math.sin(t * 1.3 + (s > 0 ? 1 : 0)) * 0.02, 0, -0.18, 0],
-    hold: (s) => [-s * 0.16, -0.32, -1.25, 0],
-    type: (s) => [-s * 0.12, -0.34, -1.12 + Math.max(0, Math.sin(t * 13 + s * 1.7)) * 0.07, -s * 1.3],
-    draw: (s) => (s > 0 ? [-0.1, -0.36 + Math.sin(t * 2.1) * 0.05, -1.08 + Math.sin(t * 2.9) * 0.06, -1.1] : [0.12, -0.34, -1.12, 1.3]),
-    write: (s) => (s > 0 ? [-0.08, -0.36, -1.08 + Math.sin(t * 9) * 0.025, -1.2] : [0.16, -0.32, -1.15, 1.3]),
-    drive: (s) => [-s * 0.1 + Math.sin(t * 0.6) * 0.04, -0.95, -0.55, -s * 0.5],
-    clip: (s) => (s < 0 ? [0.08, -0.55, -1.45, 0.6] : [s * 0.09, 0, -0.18, 0]),
-    point: (s) => (s < 0 ? [-1.12 + Math.sin(t * 1.5) * 0.05, -0.35, -0.22, 0] : [0.06, -0.15, -0.75, 0]),
-    cook: (s) => (s > 0 ? [-0.02, -0.2, -0.75 + Math.sin(t * 3) * 0.06, 0] : [0.06, -0.22, -0.78, 0]),
+    relaxed: () => null,
+    hold: (s) => hand(() => at(cameraBody, s * 0.07, -0.085, -0.02), [s, -1, -0.6], s * 0.3),
+    type: (s) => hand([s * 0.12, 0.735 + Math.max(0, Math.sin(t * 13 + s * 1.7)) * 0.012, 0.4], [s * 0.6, -1, -0.8], s * 1.4),
+    draw: (s) => (s > 0
+      ? hand([0.15 + Math.sin(t * 2.1) * 0.03, 0.74, 0.43 + Math.sin(t * 2.9) * 0.02], [0.6, -1, -0.8], 0.9)
+      : hand([-0.17, 0.735, 0.41], [-0.6, -1, -0.8], -1.4)),
+    write: (s) => (s > 0
+      ? hand([0.04 + Math.sin(t * 9) * 0.006, 0.74, 0.43], [0.6, -1, -0.8], 0.9)
+      : hand([-0.17, 0.725, 0.45], [-0.6, -1, -0.8], -1.4)),
+    drive: (s) => { const a = wheelGroup.rotation.z; return hand([s * 0.13 * Math.cos(a) - 0.06 * Math.sin(a), 0.93 + s * 0.13 * Math.sin(a) * 0.88, 0.47], [s * 0.7, -1, -0.4], s * 0.5); },
+    clip: (s) => (s < 0 ? hand(() => at(clipboardBody, 0.02, -0.08, -0.02), [-0.8, -1, -0.3], -0.5) : null),
+    point: (s) => (s < 0 ? hand([-0.66 + Math.sin(t * 1.5) * 0.02, 1.32, 0.16], [-0.1, -1, -0.4]) : hand([0.22, 1.0, 0.3], [1, -1, -0.2], 1.2)),
+    cook: (s) => (s > 0
+      ? hand([0.19, 0.99 + Math.sin(t * 3) * 0.015, 0.26], [1, -1, -0.5], 1.2)
+      : hand([-0.18, 0.97 + Math.abs(Math.sin(t * 5)) * 0.03, 0.38], [-1, -1, -0.5], -1.3)),
   };
+  /** A point beside a prop that rides on the body, in scene units. */
+  const at = (obj, x, y, z) => { obj.updateWorldMatrix(true, false); return root.worldToLocal(obj.localToWorld(_a.set(x, y, z))); };
+  const _a = new Vector3();
 
-  const shirtFrom = new Color(), shirtTo = new Color('#E4EBF2');
   let role = 'default', roleAt = -10, sceneName = 'stand';
   const popIn = [];
   let liveScreens = [];
@@ -921,12 +741,8 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     if (next === role && roleAt > 0) return;
     const r = ROLES[next];
     for (const list of Object.values(sets)) for (const g of list) g.visible = false;
-    const professional = ['default', 'tech', 'office', 'teacher'].includes(next);
-    for (const part of professionalParts) part.visible = professional;
-    for (const part of casualParts) part.visible = !professional;
     popIn.length = 0;
     for (const n of r.show) for (const g of sets[n]) { g.visible = true; popIn.push(g); }
-    shirtFrom.copy(shirt.color); shirtTo.set(r.shirt);
     sceneName = r.scene;
     liveScreens = [];
     if (r.screen) { monitorScreen.map = screens[r.screen].tx; monitorScreen.emissiveMap = screens[r.screen].tx; monitorScreen.needsUpdate = true; liveScreens.push(screens[r.screen]); }
@@ -934,7 +750,8 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     for (const s of liveScreens) s.draw();
     role = next; roleAt = t;
     ring.visible = r.scene !== 'car';
-    if (still) { shirt.color.copy(shirtTo); for (const g of popIn) g.scale.setScalar(1); sit = r.scene === 'desk' || r.scene === 'car' ? 1 : 0; return; }
+    showCase();
+    if (still) { for (const g of popIn) g.scale.setScalar(1); sit = r.scene === 'desk' || r.scene === 'car' ? 1 : 0; return; }
     for (let k = 0; k < (mobile ? 24 : 48); k++) puff();
   }
 
@@ -970,7 +787,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   if (N) scene.add(sparks);
   disposables.push(sGeo, sMat);
   let sNext = 0;
-  const bodyTop = () => 2.02 - SIT * sit, bodyBottom = () => 0.08 + 0.42 * sit;
+  const bodyTop = () => 1.98 - 0.3 * sit, bodyBottom = () => 0.06 + 0.42 * sit;
   const spark = () => {
     if (!N) return;
     const s = sNext; sNext = (sNext + 1) % N;
@@ -1020,54 +837,74 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
 
   let last = performance.now(), raf = 0, running = false, visible = true;
   let seam = { from: HIDDEN, to: HIDDEN, t0: 0, scanAt: -10, dur: 1.6 };
-  let glitchUntil = 0, nextGlitch = 2.8, blinkAt = 1.5, waveUntil = 2.4, target = 0, happyFrom = -1, token = 0, screenAt = 0;
+  let glitchUntil = 0, nextGlitch = 2.8, target = 0, happyFrom = -1, token = 0, screenAt = 0;
   const SCAN = 1.3;
 
-  function pose() {
+  // The person arrives after the page: a 4.6 MB model, rigged in the browser.
+  let rig = null, poser = null, personMesh = null, disposed = false;
+  const gaze = new Vector2();
+  /** The briefcase he carries in is put down at work. */
+  const showCase = () => { if (rig) personMesh.geometry.setDrawRange(0, role === 'default' ? Infinity : rig.caseStart); };
+  new GLTFLoader().load(MODEL, (gltf) => {
+    const { geometry, material: src } = takePerson(gltf);
+    if (disposed) { geometry.dispose(); src.dispose(); return; }
+    rig = rigGeometry(geometry);
+    const material = robotize(new MeshPhysicalMaterial({
+      map: src.map, normalMap: src.normalMap, normalScale: src.normalScale.clone(), roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap,
+      side: DoubleSide, clearcoat: 0.04, clearcoatRoughness: 0.5,
+    }), shared, { auto: true });
+    src.dispose();
+    for (const x of [geometry, material, material.map, material.normalMap, material.roughnessMap, rig.skeleton]) if (x) keep(x);
+    personMesh = new SkinnedMesh(geometry, material);
+    personMesh.scale.setScalar(S);
+    personMesh.position.y = 0.95 * S;
+    personMesh.castShadow = personMesh.receiveShadow = true;
+    personMesh.frustumCulled = false; // its bounds do not follow the pose
+    personMesh.add(rig.root);
+    personMesh.bind(rig.skeleton);
+    rig.bones.head.add(head); rig.bones.chest.add(torso); rig.bones.handL.add(handMount);
+    person.add(personMesh);
+    poser = createPoser(rig);
+    showCase();
+    pose(true);
+    if (still) { placeCamera(1); renderer.render(scene, camera); } else for (let k = 0; k < (mobile ? 24 : 48); k++) puff();
+  }, undefined, (e) => console.warn('Jobs 2027: the person did not load', e));
+
+  const goal = new Vector3();
+  /** Scene units (root space) to the model's own units. */
+  const toModel = (v, out) => out.set(v.x / S, (v.y - body.position.y) / S - 0.95, v.z / S);
+  const armOf = (spec) => {
+    if (!spec) return null;
+    const g = typeof spec.goal === 'function' ? spec.goal() : goal.fromArray(spec.goal);
+    return { goal: toModel(g, new Vector3()), pole: new Vector3(...spec.pole), twist: spec.twist };
+  };
+
+  function pose(jump = false) {
     const r = ROLES[role];
-    const k = still ? 1 : 0.1;
+    const k = still || jump ? 1 : 0.1;
     // Sit down at a desk or in a car, stand anywhere else.
     const sitT = r.scene === 'desk' || r.scene === 'car' ? 1 : 0;
-    sit += (sitT - sit) * (still ? 1 : 0.08);
-    body.position.y = -SIT * sit;
-    for (let i = 0; i < 2; i++) { hips[i].rotation.x = -1.5 * sit; knees[i].rotation.x = 1.5 * sit; }
-    // Breathing, a relaxed sway, and the head following the pointer or the work.
-    const breath = Math.sin(t * 2.1);
-    torso.scale.set(1 + breath * 0.004, 1 + breath * 0.006, 1 + breath * 0.008);
-    torso.position.y = breath * 0.002;
+    sit += (sitT - sit) * (still || jump ? 1 : 0.08);
     const standing = r.scene === 'stand';
     root.rotation.y = standing ? look.x * 0.28 + Math.sin(t * 0.5) * 0.04 : look.x * 0.05;
     root.rotation.z = standing ? Math.sin(t * 0.7) * 0.008 : 0;
-    hips[0].rotation.z = 0.02 * (1 - sit); hips[1].rotation.z = -0.035 * (1 - sit);
     // At work the eyes go to the work, with a glance at us now and then.
     const glance = r.gaze && Math.sin(t * 0.45) > 0.82;
-    const gy = r.gaze && !glance ? r.gaze[0] : look.x * 0.42;
-    const gx = r.gaze && !glance ? r.gaze[1] : look.y * 0.2;
-    head.rotation.y += (gy - head.rotation.y) * k;
-    head.rotation.x += (gx + Math.sin(t * 1.1) * 0.015 - head.rotation.x) * k;
-    head.rotation.z = Math.sin(t * 0.8) * 0.025;
-    const b = t > blinkAt ? Math.min(1, (t - blinkAt) / 0.16) : 0;
-    const closed = Math.sin(b * Math.PI);
-    for (const l of lids) l.rotation.x = -0.75 + closed * 1.7;
-    if (b >= 1) blinkAt = t + 2 + Math.random() * 3.5;
-    // Arms, eased between poses. A wave hello at the start.
-    const w = t < waveUntil && role === 'default' ? Math.min(1, t / 0.45) * Math.min(1, (waveUntil - t) / 0.45) : 0;
-    for (const a of arms) {
-      const [zT, xT, eT, twist] = POSE[r.pose](a.s);
-      a.shoulder.rotation.z += (zT + (a.s > 0 ? w * 2.55 : 0) - a.shoulder.rotation.z) * (w ? 1 : k);
-      a.shoulder.rotation.x += (xT - a.shoulder.rotation.x) * k;
-      a.elbow.rotation.x += (eT * (a.s > 0 ? 1 - w : 1) - a.elbow.rotation.x) * (w ? 1 : k);
-      a.elbow.rotation.z = a.s > 0 ? w * (0.5 + Math.sin(t * 11) * 0.35) : 0;
-      a.wrist.rotation.y += (twist - a.wrist.rotation.y) * k;
-      a.fingers.rotation.z = (r.pose === 'drive' || r.pose === 'cook' || r.pose === 'clip' ? 1.1 : 0.12) * -a.s;
-    }
+    gaze.x += ((r.gaze && !glance ? r.gaze[0] : look.x * 0.42) - gaze.x) * k;
+    gaze.y += ((r.gaze && !glance ? r.gaze[1] : look.y * 0.2) + Math.sin(t * 1.1) * 0.015 - gaze.y) * k;
     wheelGroup.rotation.z = Math.sin(t * 0.6) * 0.12;
-    // A new outfit: the shirt colour blends over and the pieces pop in.
+    // A new place: the pieces pop in.
     const rp = Math.min(1, (t - roleAt) / 0.5);
-    shirt.color.lerpColors(shirtFrom, shirtTo, still ? 1 : rp);
     for (const g of popIn) g.scale.setScalar(still ? 1 : Math.max(0.001, easeOutBack(rp)));
     const hp = happyFrom >= 0 ? (t - happyFrom) / 1.2 : 2;
-    body.position.y += sit < 0.5 && hp >= 0 && hp < 1 ? Math.abs(Math.sin(hp * Math.PI * 3)) * 0.05 * (1 - hp) : 0;
+    body.position.y = sit < 0.5 && hp >= 0 && hp < 1 ? Math.abs(Math.sin(hp * Math.PI * 3)) * 0.05 * (1 - hp) : 0;
+    if (!poser) return;
+    poser({
+      sit, seat: toModel(goal.set(0, 0.47, 0), goal).y, lean: LEAN[r.scene] || 0,
+      breath: Math.sin(t * 2.1) * 0.01, head: [gaze.x, gaze.y], tilt: Math.sin(t * 0.8) * 0.025,
+      turn: standing ? Math.sin(t * 0.5) * 0.03 : 0,
+      arms: { L: armOf(POSE[r.pose](1)), R: armOf(POSE[r.pose](-1)) },
+    }, k);
   }
 
   function frame(now) {
@@ -1115,7 +952,6 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   }
   const onVis = () => play(visible && !document.hidden);
   document.addEventListener('visibilitychange', onVis);
-  if (still) waveUntil = 0;
   play(true);
 
   /** Scan, then move the seam so `share`% of the body is machine. Returns ms until the change lands. */
@@ -1143,6 +979,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
     setRole,
     setVisible(v) { visible = v; onVis(); },
     dispose() {
+      disposed = true;
       play(false);
       ro.disconnect();
       window.removeEventListener('pointermove', onPointer);
