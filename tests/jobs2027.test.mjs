@@ -100,3 +100,35 @@ test('the report PDF is made with the paths and the plan', () => {
   assert.equal(new TextDecoder().decode(new Uint8Array(bytes).slice(0, 5)), '%PDF-');
   assert.ok(doc.getNumberOfPages() >= 2);
 });
+
+const wef = JSON.parse(readFileSync(new URL('../src/data/wef2027.json', import.meta.url), 'utf8'));
+const GW = createGuide(md, data, wef);
+
+test('the WEF outlook matches the Future of Jobs Report 2027 figures', () => {
+  assert.equal(wef.source.title, 'Future of Jobs Report 2027');
+  assert.deepEqual([wef.headline.created.value, wef.headline.displaced.value, wef.headline.net.value], [217, 128, 89]);
+  assert.equal(wef.industries.length, 28);
+  const aviation = wef.industries.find((i) => i.name === 'Aviation');
+  assert.deepEqual(aviation.churn, { here: 12, global: 23 });
+  assert.deepEqual(aviation.keyRoles[0], { role: 'Commercial pilots', net: 22, global: null });
+  assert.equal(aviation.page, 255);
+  const sa = wef.regions.find((r) => r.name === 'Southern Asia');
+  assert.deepEqual([sa.churn.here, sa.skillDisruption.here, sa.page], [32, 51, 244]);
+  assert.ok(!wef.economies.some((e) => e.name === 'Sri Lanka'), 'no Sri Lanka profile: the page says so');
+  for (const p of [...wef.industries, ...wef.regions]) {
+    assert.ok(p.notable && p.churn && p.skillDisruption && p.keyRoles.length >= 3, p.name);
+    assert.equal(p.skillsOnTheRise.length, 5, p.name);
+    assert.ok(p.keyRoles.every((k) => k.role && Number.isFinite(k.net)), p.name);
+  }
+});
+
+test('every study field points to a WEF industry, and the report carries it into the PDF', () => {
+  for (const f of GW.fields) assert.ok(GW.industryOf(f), `${f.id}: ${f.wef}`);
+  const r = GW.consult({ who: 'student', field: 'hospitality', level: 'final' });
+  assert.equal(r.industry.name, 'Travel and tourism');
+  const pro = GW.consult({ who: 'pro', job: GW.lookup('accountant'), level: '2-5' });
+  assert.equal(pro.industry.name, 'Professional services');
+  assert.equal(G.consult({ who: 'student', field: 'law', level: 'early' }).industry, null, 'works without WEF data');
+  const size = (x) => createCareerReport(x).output('arraybuffer').byteLength;
+  assert.ok(size(r) > size({ ...r, industry: null }) + 300, 'the PDF has the industry section');
+});

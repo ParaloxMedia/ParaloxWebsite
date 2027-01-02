@@ -1,0 +1,6290 @@
+{
+ "source": {
+  "title": "Future of Jobs Report 2027",
+  "publisher": "World Economic Forum",
+  "published": "December 2026",
+  "survey": "Future of Jobs Survey 2026",
+  "period": "2027–2032",
+  "url": "https://www.weforum.org/reports/the-future-of-jobs-report-2027/",
+  "note": "Employer survey expectations, not forecasts of any one person’s job. The report has no Sri Lanka economy profile; Southern Asia is the nearest region."
+ },
+ "headline": {
+  "employers": 1500,
+  "economies": 55,
+  "industries": 28,
+  "workers": "24 million",
+  "created": {
+   "value": 217,
+   "unit": "million jobs",
+   "page": 6
+  },
+  "displaced": {
+   "value": 128,
+   "unit": "million jobs",
+   "page": 6
+  },
+  "net": {
+   "value": 89,
+   "unit": "million jobs",
+   "share": 6,
+   "page": 6
+  },
+  "aiNetJobs": {
+   "value": 0.4,
+   "unit": "million jobs",
+   "page": 6
+  },
+  "aiGrowthDriver": {
+   "value": 60,
+   "page": 6
+  },
+  "skillsChange": {
+   "value": 40,
+   "previous": 39,
+   "page": 7
+  },
+  "needTraining": {
+   "of100": 64,
+   "upskilledInRole": 31,
+   "redeployed": 19,
+   "unlikely": 14,
+   "previous": 59,
+   "page": 7
+  },
+  "aiDeployment": {
+   "value": 79,
+   "augmented": 40,
+   "autonomous": 38,
+   "page": 8
+  },
+  "redesignJobs": {
+   "value": 59,
+   "page": 7
+  },
+  "degreesRelevance": {
+   "value": 23,
+   "page": 7
+  },
+  "programmingFall": {
+   "value": 24,
+   "page": 7
+  },
+  "aiLiteracyRise": {
+   "value": 82,
+   "page": 7
+  }
+ },
+ "fastestGrowing": [
+  {
+   "role": "Security management specialists",
+   "net": 44,
+   "page": 22
+  },
+  {
+   "role": "Process automation specialists",
+   "net": 43,
+   "page": 22
+  },
+  {
+   "role": "AI and machine learning specialists",
+   "net": 38,
+   "page": 22
+  },
+  {
+   "role": "Internet of things specialists",
+   "net": 35,
+   "page": 22
+  },
+  {
+   "role": "Data warehousing specialists",
+   "net": 35,
+   "page": 22
+  },
+  {
+   "role": "Information security analysts",
+   "net": 34,
+   "page": 22
+  },
+  {
+   "role": "Mathematicians, actuaries and statisticians",
+   "net": 33,
+   "page": 22
+  },
+  {
+   "role": "Nurses",
+   "net": 33,
+   "page": 22
+  },
+  {
+   "role": "Full stack engineers",
+   "net": 32,
+   "page": 22
+  },
+  {
+   "role": "Big data specialists",
+   "net": 31,
+   "page": 22
+  },
+  {
+   "role": "Broadcasting technicians",
+   "net": 29,
+   "page": 22
+  },
+  {
+   "role": "Data analysts and scientists",
+   "net": 25,
+   "page": 22
+  }
+ ],
+ "fastestDeclining": [
+  {
+   "role": "Postal workers",
+   "net": -30,
+   "page": 22
+  },
+  {
+   "role": "Data entry clerks",
+   "net": -26,
+   "page": 22
+  },
+  {
+   "role": "Material-recording and stock-keeping clerks",
+   "net": -25,
+   "page": 22
+  },
+  {
+   "role": "Web developers",
+   "net": -22,
+   "page": 22
+  },
+  {
+   "role": "Software testers",
+   "net": -16,
+   "page": 22
+  },
+  {
+   "role": "Cashiers",
+   "net": -16,
+   "page": 22
+  },
+  {
+   "role": "Telemarketers",
+   "net": -14,
+   "page": 22
+  }
+ ],
+ "largestGains": [
+  {
+   "role": "Agricultural workers",
+   "millions": 12,
+   "page": 25
+  },
+  {
+   "role": "Construction trades workers",
+   "millions": 10,
+   "page": 25
+  },
+  {
+   "role": "Nurses",
+   "millions": 8,
+   "page": 25
+  },
+  {
+   "role": "Gardeners, horticultural and nursery workers",
+   "millions": 8,
+   "page": 25
+  },
+  {
+   "role": "Food and beverage serving workers",
+   "millions": 7,
+   "page": 25
+  },
+  {
+   "role": "Social work and counselling professionals",
+   "millions": 5,
+   "page": 25
+  },
+  {
+   "role": "Health technologists and technicians",
+   "millions": 4,
+   "page": 25
+  },
+  {
+   "role": "Personal care workers",
+   "millions": 4,
+   "page": 25
+  },
+  {
+   "role": "Food processing workers",
+   "millions": 4,
+   "page": 25
+  },
+  {
+   "role": "Fishing and hunting workers",
+   "millions": 3,
+   "page": 25
+  },
+  {
+   "role": "Primary school and early childhood teachers",
+   "millions": 2,
+   "page": 25
+  }
+ ],
+ "largestLosses": [
+  {
+   "role": "Cashiers",
+   "millions": -11,
+   "page": 25
+  },
+  {
+   "role": "Material-recording and stock-keeping clerks",
+   "millions": -5,
+   "page": 25
+  },
+  {
+   "role": "Administrative assistants",
+   "millions": -5,
+   "page": 25
+  }
+ ],
+ "industries": [
+  {
+   "kind": "industry",
+   "name": "Aerospace and defense",
+   "notable": "By 2032, 64% of employers in the aerospace and defense sector anticipate workforce growth, above the global average of 49%. Generative and agentic AI leads the trends expected to drive transformation, reported by 60%, ahead of digital infrastructure, at 40%, and geopolitical tensions, at 34%. AI and data application is the most cited core skill; handling and processing material resources is cited by 22%, compared to 6% globally. To turn AI adoption into productivity, building AI skills ranks first, named by 52%, while investing in product quality improvement is cited less often, by 4% of employers, below the global average of 20%.",
+   "churn": {
+    "here": 28,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 45,
+     "global": 38
+    },
+    {
+     "role": "System engineers",
+     "net": 17,
+     "global": 18
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 12,
+     "global": 14
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 0,
+     "global": 19
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -9,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -20,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 39,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "Collaboration",
+    "Analytical and systems thinking",
+    "AI literacy",
+    "Creative thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Leadership and social influence",
+    "Creative thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 28,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 30,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 22,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 20,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 64,
+    "global": 49
+   },
+   "page": 249
+  },
+  {
+   "kind": "industry",
+   "name": "Agriculture, food and beverage",
+   "notable": "By 2032, 60% of employers in the agriculture, food and beverage sector anticipate workforce growth, versus 49% globally. Generative and agentic AI is the most frequently cited trend expected to impact growth, at 55%, whereas societal polarization is cited by 27%, against 15% globally. Employers rank AI literacy first among the skills expected to see rising use by 2032, at 81%, and operating equipment and machinery is cited by 39%, above the global average of 27%. Among business practices, employers prioritize offering higher wages, at 47%, against 38% globally, while caregiver support is named by 33%, above the global average of 20%.",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 31,
+     "global": 38
+    },
+    {
+     "role": "Food processing workers",
+     "net": 18,
+     "global": 10
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 16,
+     "global": 14
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": -1,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -4,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -27,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "AI literacy",
+    "Analytical and systems thinking",
+    "Creative thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience",
+    "Curiosity and lifelong learning"
+   ],
+   "training": {
+    "none": {
+     "here": 38,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 32,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 17,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 12,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 60,
+    "global": 49
+   },
+   "page": 251
+  },
+  {
+   "kind": "industry",
+   "name": "Automotive",
+   "notable": "Employers in the automotive sector see 46% of today's core skills changing by 2032, against 40% globally. Generative and agentic AI leads the trends expected to drive transformation, at 54%, ahead of physical automation, robotics and sensing, at 47%. Among the skills expected to see rising use by 2032, AI literacy tops the list, identified by 86%, against 82% globally, and AI and machine learning specialists are among the fastest-growing jobs in the industry. For workforce strategy, restructuring jobs tops the list, chosen by 48%, below the global average of 59%, with headcount downsizing cited by 28%, versus 17% globally.",
+   "churn": {
+    "here": 22,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 46,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 17,
+     "global": 14
+    },
+    {
+     "role": "General and operations managers",
+     "net": 0,
+     "global": 3
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": -10,
+     "global": 3
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -29,
+     "global": -25
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -32,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 46,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Collaboration",
+    "Agility, flexibility and resilience",
+    "Creative thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "training": {
+    "none": {
+     "here": 37,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 30,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 18,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 15,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 54,
+    "global": 49
+   },
+   "page": 253
+  },
+  {
+   "kind": "industry",
+   "name": "Aviation",
+   "notable": "Employers in the aviation sector are more likely than global peers to expect workforce growth by 2032: 65% do so, above the global average of 49%. Generative and agentic AI leads the trends expected to impact growth, cited by 56%, followed by physical automation and geopolitical tensions, each at 47%. Collaboration leads today's core skills, at 66%, above the global average of 39%, followed by agility and resilience and by AI, automation and data application. For AI productivity strategy, building AI skills leads, at 46%, with reallocating workers to higher-value tasks cited by 39%, twice the global average of 19%.",
+   "churn": {
+    "here": 12,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "Commercial pilots",
+     "net": 22,
+     "global": null
+    },
+    {
+     "role": "Flight attendants",
+     "net": 22,
+     "global": null
+    },
+    {
+     "role": "Lawyers",
+     "net": 5,
+     "global": 1
+    },
+    {
+     "role": "General and operations managers",
+     "net": 3,
+     "global": 3
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -12,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -22,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 36,
+    "global": 40
+   },
+   "coreSkills": [
+    "Collaboration",
+    "Agility, flexibility and resilience",
+    "AI, automation and data application",
+    "AI literacy",
+    "Leadership and social influence"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Collaboration"
+   ],
+   "training": {
+    "none": {
+     "here": 31,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 37,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 17,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 14,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 65,
+    "global": 49
+   },
+   "page": 255
+  },
+  {
+   "kind": "industry",
+   "name": "Banking and capital markets",
+   "notable": "By 2032, employers in the banking and capital markets sector anticipate that 41% of today's core skills will change, against 40% globally. Among the trends expected to drive transformation, generative and agentic AI comes first, named by 65%, against 60% globally, while higher interest rates are cited by 47% of employers, compared to 28% globally. AI literacy tops today's core skills, at 61%, versus 53% globally, and economic and financial literacy is cited by 31%, versus 20% globally. On business practices, reskilling and upskilling ranks first, selected by 48%, whereas pension scheme changes are cited by 20%, versus 11% globally.",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 41,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 26,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 8,
+     "global": 14
+    },
+    {
+     "role": "Financial analysts",
+     "net": 3,
+     "global": 0
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -15,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -18,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 41,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Analytical and systems thinking",
+    "Agility, flexibility and resilience",
+    "AI, automation and data application",
+    "Creative thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Agility, flexibility and resilience"
+   ],
+   "training": {
+    "none": {
+     "here": 32,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 33,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 20,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 14,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 37,
+    "global": 49
+   },
+   "page": 257
+  },
+  {
+   "kind": "industry",
+   "name": "Care, personal and social services",
+   "notable": "By 2032, employers in the care, personal and social services sector foresee disruption to around 34% of roles, against 23% globally. Ageing populations are the most frequently cited trends expected to impact growth, at 44%, versus 32% globally, followed by generative and agentic AI, at 36%. Creative thinking tops today's core skills, named by 50%, against 42% globally, while multilingualism is cited by 32%, above the global average of 15%. To turn AI adoption into productivity, building AI skills leads, at 59%, while aligning leadership KPIs and incentives is cited less often, by 3% of employers, below the global average of 20%.",
+   "churn": {
+    "here": 34,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "Nurses",
+     "net": 98,
+     "global": 33
+    },
+    {
+     "role": "Social work and counselling professionals",
+     "net": 34,
+     "global": 20
+    },
+    {
+     "role": "Vocational education teachers",
+     "net": 10,
+     "global": 8
+    },
+    {
+     "role": "Lawyers",
+     "net": 1,
+     "global": 1
+    },
+    {
+     "role": "Personal care workers",
+     "net": -3,
+     "global": 17
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -12,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 39,
+    "global": 40
+   },
+   "coreSkills": [
+    "Creative thinking",
+    "AI, automation and data application",
+    "Customer service and service orientation",
+    "Curiosity and lifelong learning",
+    "Analytical and systems thinking"
+   ],
+   "skillsOnTheRise": [
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience",
+    "Creative thinking",
+    "Technological literacy (excluding AI)",
+    "Customer service and service orientation"
+   ],
+   "training": {
+    "none": {
+     "here": 39,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 28,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 18,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 15,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 66,
+    "global": 49
+   },
+   "page": 259
+  },
+  {
+   "kind": "industry",
+   "name": "Chemicals",
+   "notable": "By 2032, 78% of employers in the chemicals sector expect human capital constraints to limit their ability to adapt to global trends, above the global average of 71%. Among the trends expected to drive transformation, generative and agentic AI comes first, at 57%; export controls are cited by 45%, against 16% globally. AI, automation and data application leads today's core skills, identified by 57%, against 52% globally, and talent management is named by 52%, compared to 29% globally. On business practices, talent progression and promotion comes first, at 63%, with offering higher wages cited by 59%, compared to 38% globally.",
+   "churn": {
+    "here": 18,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 25,
+     "global": 38
+    },
+    {
+     "role": "Chemical engineers",
+     "net": 11,
+     "global": 13
+    },
+    {
+     "role": "Chemical processing plant operators",
+     "net": 5,
+     "global": 12
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -10,
+     "global": -10
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -16,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -25,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 37,
+    "global": 40
+   },
+   "coreSkills": [
+    "Leadership and social influence",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Creative thinking",
+    "Talent management"
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "training": {
+    "none": {
+     "here": 38,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 33,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 17,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 12,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 44,
+    "global": 49
+   },
+   "page": 261
+  },
+  {
+   "kind": "industry",
+   "name": "Consumer goods, retail and wholesale",
+   "notable": "By 2032, employers in the consumer goods, retail and wholesale sector anticipate that 42% of today's core skills will change, against 40% globally. Generative and agentic AI ranks first among the trends expected to impact growth, at 58%, ahead of ageing and declining working-age populations, at 40%. AI literacy leads the skills expected to see rising use by 2032, at 85%, while marketing and media is cited by 45%, against 32% globally. On business practices, talent progression and promotion ranks first, named by 57%; pathways for underrepresented groups are cited by 28%, versus 20% globally.",
+   "churn": {
+    "here": 24,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 25,
+     "global": 38
+    },
+    {
+     "role": "Digital marketing and strategy specialists",
+     "net": 16,
+     "global": 18
+    },
+    {
+     "role": "Supply chain and logistics specialists",
+     "net": 14,
+     "global": 14
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 10,
+     "global": 14
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": -4,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -22,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 42,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "Analytical and systems thinking",
+    "Creative thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience"
+   ],
+   "training": {
+    "none": {
+     "here": 37,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 30,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 20,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 49,
+    "global": 49
+   },
+   "page": 263
+  },
+  {
+   "kind": "industry",
+   "name": "Education, training and employment services",
+   "notable": "By 2032, employers in the education, training and employment services sector foresee disruption to around 24% of roles, against 23% globally. Among the trends expected to drive transformation, generative and agentic AI comes first, named by 68%, while societal polarization is cited by 25%, versus 15% globally. AI literacy tops skills expected to see rising use by 2032, selected by 81%, and mentoring and teaching is named by 54%, above the global average of 38%. On AI productivity strategy, integrating AI with enterprise systems leads, favoured by 46%.",
+   "churn": {
+    "here": 24,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 29,
+     "global": 38
+    },
+    {
+     "role": "General and operations managers",
+     "net": 10,
+     "global": 3
+    },
+    {
+     "role": "University and higher education teachers",
+     "net": 9,
+     "global": 11
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": -2,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -25,
+     "global": -22
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -25,
+     "global": -21
+    }
+   ],
+   "skillDisruption": {
+    "here": 41,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Analytical and systems thinking",
+    "Creative thinking",
+    "Curiosity and lifelong learning",
+    "Leadership and social influence"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Cybersecurity and networks",
+    "Analytical and systems thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 35,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 32,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 20,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 47,
+    "global": 49
+   },
+   "page": 265
+  },
+  {
+   "kind": "industry",
+   "name": "Electricity",
+   "notable": "By 2032, 50% of employers in the electricity sector expect their overall workforce to grow,against 49% globally. Newer energy technologies lead the trends expected to impact growth, named by 56%, above the global average of 23%, ahead of generative and agentic AI, at 54%. Employers rank AI and data application first among today's core skills, at 57%, compared to 52% globally, while energy and utilities management is cited by 35%, compared to 7% globally. On workforce strategy, restructuring jobs to perform different tasks ranks first, selected by 65%, above the global average of 59%.",
+   "churn": {
+    "here": 21,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "Data engineers",
+     "net": 66,
+     "global": 23
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 24,
+     "global": 38
+    },
+    {
+     "role": "Electrical engineers",
+     "net": 15,
+     "global": 16
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 0,
+     "global": 3
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -17,
+     "global": -25
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -19,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "Creative thinking",
+    "Agility, flexibility and resilience",
+    "Analytical and systems thinking",
+    "AI literacy"
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Creative thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 41,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 31,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 18,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 11,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 50,
+    "global": 49
+   },
+   "page": 267
+  },
+  {
+   "kind": "industry",
+   "name": "Electronics",
+   "notable": "By 2032, 55% of employers in the electronics sector anticipate workforce growth, against 49% globally. Physical automation is the most frequently cited trend expected to drive transformation, at 53%, versus 32% globally, ahead of generative and agentic AI, at 51%. AI literacy leads the skills expected to see rising use by 2032, and assembly and factory workers are among the fastest-growing jobs in the industry. To turn AI adoption into productivity, building AI skills is the top choice, selected by 46%, while investing in product quality improvement is cited less often, by 7% of employers, below the global average of 20%.",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 43,
+     "global": 38
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 27,
+     "global": 19
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": 22,
+     "global": 3
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -23,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -30,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -37,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 37,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "Creative thinking",
+    "AI literacy",
+    "Analytical and systems thinking",
+    "Quality and risk management"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Creative thinking",
+    "Autonomous systems application and design"
+   ],
+   "training": {
+    "none": {
+     "here": 34,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 28,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 20,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 17,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 55,
+    "global": 49
+   },
+   "page": 269
+  },
+  {
+   "kind": "industry",
+   "name": "Energy technology",
+   "notable": "Employers in the energy technology sector foresee 42% of today's core skills changing by 2032, versus 40% globally. Newer energy technologies top the trends expected to impact growth, selected by 64%, above the global average of 23%, ahead of generative and agentic AI, at 56%. AI and data application tops today's core skills, cited by 59%, above the global average of 52%, while energy systems literacy is named by 36%, above the global average of 11%. On business practices, talent progression and promotion tops the list, at 43%, with improving workplace safety cited by 39%, twice the global average of 19%.",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 31,
+     "global": 38
+    },
+    {
+     "role": "Renewable energy engineers",
+     "net": 13,
+     "global": 24
+    },
+    {
+     "role": "General and operations managers",
+     "net": 12,
+     "global": 3
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": -3,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -29,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -30,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 42,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "Analytical and systems thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "training": {
+    "none": {
+     "here": 38,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 29,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 14,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 49,
+    "global": 49
+   },
+   "page": 271
+  },
+  {
+   "kind": "industry",
+   "name": "Engineering, construction and built environment",
+   "notable": "By 2032, 55% of employers in the engineering, construction and built environment sector expect their workforce to grow, compared to 49% globally. Generative and agentic AI is the most frequently cited trend expected to drive transformation, at 54%, ahead of digital infrastructure and climate regulation, each at 40%. Among the skills expected to see rising use by 2032, AI and data application tops the list, whereas constructing and installing is cited by 36% of employers, above the global average of 22%. For AI productivity strategy, building AI skills is the top choice, chosen by 51%, compared to 44% globally.",
+   "churn": {
+    "here": 21,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 35,
+     "global": 38
+    },
+    {
+     "role": "Construction trades workers",
+     "net": 24,
+     "global": 14
+    },
+    {
+     "role": "Civil engineers",
+     "net": 20,
+     "global": 18
+    },
+    {
+     "role": "General and operations managers",
+     "net": 1,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 0,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -21,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "Leadership and social influence"
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "training": {
+    "none": {
+     "here": 41,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 29,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 17,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 12,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 55,
+    "global": 49
+   },
+   "page": 273
+  },
+  {
+   "kind": "industry",
+   "name": "Government, public sector and nonprofit organizations",
+   "notable": "Employers in government, public sector and nonprofit organizations anticipate that around 25% of roles will be disrupted by 2032, a share above the global average of 23%. Generative and agentic AI ranks first among the trends expected to impact growth, reported by 64%, compared to 60% globally, followed by ageing populations, at 48%, above the global average of 32%. Employers rank AI literacy first among today's core skills, at 60%, compared to 53% globally, whereas cybersecurity and networks is cited by 43%, above the global average of 27%. On AI productivity strategy, building AI skills tops the list, chosen by 69%, compared to 44% globally.",
+   "churn": {
+    "here": 25,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 26,
+     "global": 38
+    },
+    {
+     "role": "General and operations managers",
+     "net": 8,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -12,
+     "global": -10
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -19,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -20,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -21,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 43,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Analytical and systems thinking",
+    "AI, automation and data application",
+    "Leadership and social influence",
+    "Agility, flexibility and resilience"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Creative thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 40,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 30,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 12,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 40,
+    "global": 49
+   },
+   "page": 275
+  },
+  {
+   "kind": "industry",
+   "name": "Healthcare",
+   "notable": "Employers in the healthcare sector expect about 26% of roles to be disrupted by 2032, versus 23% globally. Employers see generative and agentic AI as the leading trend expected to drive transformation, at 64%, versus 60% globally, followed by health technologies, at 49%, compared to 12% globally. AI literacy ranks first among the skills expected to see rising use by 2032; attention to detail and dependability is cited by 46% of employers, against 38% globally. To turn AI adoption into productivity, building workforce skills to apply AI is the top choice, named by 43%.",
+   "churn": {
+    "here": 26,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "Nurses",
+     "net": 38,
+     "global": 33
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 29,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 18,
+     "global": 25
+    },
+    {
+     "role": "Specialist medical practitioners",
+     "net": 14,
+     "global": 12
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -18,
+     "global": -22
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -19,
+     "global": -21
+    }
+   ],
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Leadership and social influence",
+    "Curiosity and lifelong learning",
+    "Creative thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Agility, flexibility and resilience"
+   ],
+   "training": {
+    "none": {
+     "here": 36,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 30,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 16,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 54,
+    "global": 49
+   },
+   "page": 277
+  },
+  {
+   "kind": "industry",
+   "name": "Industrial solutions and manufacturing",
+   "notable": "By 2032, employers in the industrial solutions and manufacturing sector expect about 65% of their workers to need training, against 64% globally. Generative and agentic AI tops the trends expected to impact growth, reported by 54%, ahead of physical automation, at 49%, versus 32% globally. AI literacy leads today's core skills, named by 56%, slightly above the global average of 53%, with operating equipment and machinery cited by 24%, against 11% globally. On workforce strategy, restructuring jobs tops the list, named by 55%, while shifting roles across locations comes in at 42%, above the global average of 30%.",
+   "churn": {
+    "here": 23,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 32,
+     "global": 38
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 8,
+     "global": 3
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": 1,
+     "global": 3
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -20,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -23,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -37,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Creative thinking",
+    "Agility, flexibility and resilience"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Creative thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 35,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 33,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 48,
+    "global": 49
+   },
+   "page": 279
+  },
+  {
+   "kind": "industry",
+   "name": "Information and technology services",
+   "notable": "Employers in the information and technology services sector expect 43% of today's core skills to change by 2032, compared to 40% globally. Employers see generative and agentic AI as the leading trend expected to drive transformation, at 71%, against 60% globally, followed by cybersecurity and digital trust, at 57%. Employers rank AI literacy first among today's core skills, at 66%, compared to 53% globally, while cybersecurity and networks is named by 43%, above the global average of 27%. On AI productivity strategy, integrating AI tools with enterprise software and data systems comes first, favoured by 50%, versus 42% globally.",
+   "churn": {
+    "here": 23,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 45,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 26,
+     "global": 25
+    },
+    {
+     "role": "Data engineers",
+     "net": 23,
+     "global": 23
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 16,
+     "global": 14
+    },
+    {
+     "role": "Software and applications developers",
+     "net": 0,
+     "global": 8
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -26,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 43,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Creative thinking",
+    "Curiosity and lifelong learning"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience",
+    "Creative thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 34,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 31,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 21,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 14,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 51,
+    "global": 49
+   },
+   "page": 281
+  },
+  {
+   "kind": "industry",
+   "name": "Institutional and private investors",
+   "notable": "Employers in the institutional and private investors sector expect about 26% of roles to be disrupted by 2032, against 23% globally. Generative and agentic AI tops the trends expected to impact growth, at 63%, versus 60% globally, with foreign investment restrictions cited by 32%, compared to 13% globally. AI literacy tops today's core skills, selected by 47%, with economic and financial literacy cited by 42%, twice the global average of 20%. On business practices, employee well-being support leads, at 42%, slightly above the global average of 41%, while reskilling and upskilling is cited less often, by 26% of employers, against 46% globally.",
+   "churn": {
+    "here": 26,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "Financial analysts",
+     "net": 10,
+     "global": 0
+    },
+    {
+     "role": "Lawyers",
+     "net": 3,
+     "global": 1
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": -3,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -13,
+     "global": -10
+    }
+   ],
+   "skillDisruption": {
+    "here": 34,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Financial and operations management",
+    "Economic and financial literacy",
+    "Curiosity and lifelong learning",
+    "Creative thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Leadership and social influence",
+    "Technological literacy (excluding AI)",
+    "AI, automation and data application",
+    "Business ethics and governance"
+   ],
+   "training": {
+    "none": {
+     "here": 30,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 35,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 20,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 16,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 47,
+    "global": 49
+   },
+   "page": 283
+  },
+  {
+   "kind": "industry",
+   "name": "Insurance and asset management",
+   "notable": "Employers in the insurance and asset management sector expect about 71% of their workforce to require training by 2032, versus 64% globally. Employers see generative and agentic AI as the leading trend expected to drive transformation, at 77%, above the global average of 60%, ahead of cybersecurity, at 48%, and digital infrastructure, at 42%. AI literacy leads the skills expected to see rising use by 2032, selected by 79%, and AI and machine learning specialists are among the fastest-growing jobs in the industry. On workforce strategy, restructuring jobs to perform different tasks comes first, selected by 64%, above the global average of 59%.",
+   "churn": {
+    "here": 23,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 48,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 12,
+     "global": 14
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 9,
+     "global": 3
+    },
+    {
+     "role": "Financial analysts",
+     "net": 5,
+     "global": 0
+    },
+    {
+     "role": "Compliance officers",
+     "net": 1,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -10,
+     "global": -10
+    }
+   ],
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "Analytical and systems thinking",
+    "Curiosity and lifelong learning",
+    "AI, automation and data application"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Cybersecurity and networks",
+    "Creative thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 29,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 37,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 20,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 14,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 42,
+    "global": 49
+   },
+   "page": 285
+  },
+  {
+   "kind": "industry",
+   "name": "Media, entertainment and sport",
+   "notable": "Employers in the media, entertainment and sport sector foresee about 29% of roles to be disrupted by 2032, against 23% globally. Employers see generative and agentic AI as the leading trend expected to impact growth, at 67%, versus 60% globally, ahead of digital infrastructure, at 53%. AI literacy leads today's core skills, at 59%, versus 53% globally, while marketing and media is cited by 41%, above the global average of 12%. On AI productivity strategy, building AI skills is the top choice, selected by 64%, against 44% globally, while automating existing tasks is cited less often, by 16%, below the global average of 38%.",
+   "churn": {
+    "here": 29,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "Broadcasting technicians",
+     "net": 119,
+     "global": 29
+    },
+    {
+     "role": "Media and communication workers",
+     "net": 65,
+     "global": 18
+    },
+    {
+     "role": "Writers and authors",
+     "net": 59,
+     "global": 3
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 17,
+     "global": 14
+    },
+    {
+     "role": "Data engineers",
+     "net": 3,
+     "global": 23
+    },
+    {
+     "role": "Graphic designers",
+     "net": -14,
+     "global": -10
+    }
+   ],
+   "skillDisruption": {
+    "here": 48,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Creative thinking",
+    "Curiosity and lifelong learning",
+    "AI, automation and data application",
+    "Collaboration"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Creative thinking",
+    "Analytical and systems thinking",
+    "Agility, flexibility and resilience"
+   ],
+   "training": {
+    "none": {
+     "here": 37,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 33,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 16,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 14,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 40,
+    "global": 49
+   },
+   "page": 287
+  },
+  {
+   "kind": "industry",
+   "name": "Mining and metals",
+   "notable": "By 2032, 54% of employers in the mining and metals sector expect their workforce to grow by 2032, versus 49% globally. Generative and agentic AI tops the trends expected to drive transformation, cited by 49%, followed by newer energy technologies, at 46%, and climate regulation, at 41%. AI literacy tops skills expected to see rising use by 2032, while sustainable resource management is named by 62% of employers, above the global average of 44%. Among business practices, reskilling and upskilling tops the list, favoured by 50%, while skills-based hiring is cited less often, by 4% of employers, below the global average of 19%.",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 53,
+     "global": 38
+    },
+    {
+     "role": "Mining, petroleum and other extraction workers",
+     "net": 13,
+     "global": 10
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": 5,
+     "global": 3
+    },
+    {
+     "role": "Business services and administration managers",
+     "net": -2,
+     "global": -4
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -15,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -24,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 36,
+    "global": 40
+   },
+   "coreSkills": [
+    "Analytical and systems thinking",
+    "Agility, flexibility and resilience",
+    "AI literacy",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Sustainable resource management"
+   ],
+   "training": {
+    "none": {
+     "here": 28,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 30,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 22,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 20,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 54,
+    "global": 49
+   },
+   "page": 289
+  },
+  {
+   "kind": "industry",
+   "name": "Oil and gas",
+   "notable": "By 2032, employers in oil and gas anticipate that 40% of today's core skills will change, matching the global average of 40%. Newer energy technologies lead the trends expected to impact growth, at 60%, versus 23% globally, while fossil-fuel energy is named by 48%, against 11% globally. AI literacy leads the skills expected to see rising use by 2032, and motivation and self-awareness is named by 60%, compared to 46% globally. On business practices, talent progression and promotion ranks first, chosen by 43%, while caregiver support is cited less often, by 5% of employers, below the global average of 20%.",
+   "churn": {
+    "here": 16,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 29,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 23,
+     "global": 14
+    },
+    {
+     "role": "Project managers",
+     "net": 11,
+     "global": 14
+    },
+    {
+     "role": "General and operations managers",
+     "net": 5,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -15,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -38,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Leadership and social influence",
+    "Creative thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Cybersecurity and networks",
+    "Leadership and social influence"
+   ],
+   "training": {
+    "none": {
+     "here": 39,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 33,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 9,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 35,
+    "global": 49
+   },
+   "page": 291
+  },
+  {
+   "kind": "industry",
+   "name": "Professional services",
+   "notable": "Employers in the professional services sector anticipate that about 28% of roles are set to structurally shift by 2032, above the global average of 23%. Generative and agentic AI tops the trends expected to drive transformation, cited by 69%, against 60% globally, while cross-border services trade comes in at 33%, compared to 18% globally. AI and data application ranks first among the skills expected to see rising use by 2032, and curiosity and lifelong learning is named by 71%, compared to 57% globally. For AI productivity strategy, integrating AI with enterprise systems is the top choice, at 48%, above the global average of 42%.",
+   "churn": {
+    "here": 28,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 69,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 23,
+     "global": 14
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 2,
+     "global": 3
+    },
+    {
+     "role": "Customer service workers",
+     "net": 1,
+     "global": -16
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -7,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -19,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 39,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "Analytical and systems thinking",
+    "Curiosity and lifelong learning"
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "Creative thinking",
+    "Curiosity and lifelong learning"
+   ],
+   "training": {
+    "none": {
+     "here": 33,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 34,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 20,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 47,
+    "global": 49
+   },
+   "page": 293
+  },
+  {
+   "kind": "industry",
+   "name": "Real estate",
+   "notable": "By 2032, 65% of employers in the real estate sector expect their overall workforce to grow, compared to 49% globally. Among the trends expected to impact growth, generative and agentic AI comes first, cited by 64%, versus 60% globally, followed by physical automation, at 38%. Employers rank creative thinking first among today's core skills, at 65%, against 42% globally, while constructing and installing is named by 26%, above the global average of 6%. On business practices, employers most often choose talent progression and promotion, at 51%.",
+   "churn": {
+    "here": 22,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "Construction laborers",
+     "net": 54,
+     "global": 15
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 28,
+     "global": 38
+    },
+    {
+     "role": "Electronics and telecommunications installers and repairers",
+     "net": 2,
+     "global": 10
+    },
+    {
+     "role": "Business services and administration managers",
+     "net": -6,
+     "global": -4
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -21,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -23,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "coreSkills": [
+    "Creative thinking",
+    "AI literacy",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Business ethics and governance"
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Creative thinking",
+    "Cybersecurity and networks",
+    "Customer service and service orientation"
+   ],
+   "training": {
+    "none": {
+     "here": 41,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 28,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 65,
+    "global": 49
+   },
+   "page": 295
+  },
+  {
+   "kind": "industry",
+   "name": "Supply chain, logistics and transportation",
+   "notable": "By 2032, 78% of employers in the supply chain, logistics and transportation sector foresee human capital constraints as limiting their ability to adapt to global trends, versus 71% globally. Generative and agentic AI is the most frequently cited trend expected to drive transformation, at 63%, slightly above the global average of 60%, ahead of physical automation, at 45%. Employers rank agility, flexibility and resilience first among today's core skills, at 57%, versus 46% globally, followed by AI literacy and AI and data application. On workforce strategy, restructuring jobs to perform different tasks ranks first, named by 64%, compared to 59% globally.",
+   "churn": {
+    "here": 22,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 51,
+     "global": 38
+    },
+    {
+     "role": "Supply chain and logistics specialists",
+     "net": 13,
+     "global": 14
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 12,
+     "global": 14
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -27,
+     "global": -21
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -28,
+     "global": -25
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -29,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "coreSkills": [
+    "Agility, flexibility and resilience",
+    "AI literacy",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Leadership and social influence"
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Analytical and systems thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 35,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 33,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 49,
+    "global": 49
+   },
+   "page": 297
+  },
+  {
+   "kind": "industry",
+   "name": "Telecommunications",
+   "notable": "By 2032, employers in the telecommunications sector foresee disruption to about 30% of roles, versus 23% globally. Generative and agentic AI tops the trends expected to impact growth, at 80%, versus 60% globally, followed by digital infrastructure, at 67%, above the global 39%. Employers rank AI and data application first among today's core skills, at 74%, above the global average of 52%, followed by AI literacy and analytical and systems thinking. Among business practices, reskilling and upskilling leads, at 54%, above the global average of 46%, while cross-border remote work comes in at 36%, above the global average of 21%.",
+   "churn": {
+    "here": 30,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 59,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 42,
+     "global": 25
+    },
+    {
+     "role": "Digital transformation specialists",
+     "net": 17,
+     "global": 25
+    },
+    {
+     "role": "Lawyers",
+     "net": -4,
+     "global": 1
+    },
+    {
+     "role": "Customer service workers",
+     "net": -12,
+     "global": -16
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -29,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 41,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Analytical and systems thinking",
+    "Creative thinking",
+    "Cybersecurity and networks"
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Analytical and systems thinking",
+    "Agility, flexibility and resilience"
+   ],
+   "training": {
+    "none": {
+     "here": 31,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 31,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 23,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 15,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 46,
+    "global": 49
+   },
+   "page": 299
+  },
+  {
+   "kind": "industry",
+   "name": "Travel and tourism",
+   "notable": "By 2032, 57% of employers in the travel and tourism sector expect their workforce to grow, compared to 49% globally. Generative and agentic AI is the most frequently cited trend expected to drive transformation, at 50%, followed by geopolitical tensions, at 40%. Employers rank AI literacy first among the skills expected to see rising use by 2032, at 72%; assisting and caring is cited by 38%, compared to 26% globally. On business practices, employers most often choose talent progression and promotion, at 55%, while caregiver support is named by 40%, twice the global average of 20%.",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 71,
+     "global": 38
+    },
+    {
+     "role": "Chefs and cooks",
+     "net": 24,
+     "global": 17
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 15,
+     "global": 14
+    },
+    {
+     "role": "Food and beverage serving workers",
+     "net": 7,
+     "global": 7
+    },
+    {
+     "role": "General and operations managers",
+     "net": -2,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -23,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 42,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Customer service and service orientation",
+    "Agility, flexibility and resilience",
+    "Creative thinking",
+    "Leadership and social influence"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "Curiosity and lifelong learning",
+    "Cybersecurity and networks",
+    "Talent management"
+   ],
+   "training": {
+    "none": {
+     "here": 37,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 31,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 57,
+    "global": 49
+   },
+   "page": 301
+  },
+  {
+   "kind": "industry",
+   "name": "Water and waste management",
+   "notable": "Employers in the water and waste management sector anticipate that about 28% of roles will be disrupted by 2032, a share above the global average of 23%. Employers see generative and agentic AI as the leading trend expected to impact growth, at 50%, followed by physical automation, at 40%, and ageing populations, at 35%. Agility, flexibility and resilience, AI, automation and data application, and customer services and service orientation skills tie first among today's core skills, followed by agility and resilience and by customer service and service orientation. Among business practices, employee well-being support ranks first, at 44%.",
+   "churn": {
+    "here": 28,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 32,
+     "global": 38
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -18,
+     "global": -22
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -26,
+     "global": -10
+    }
+   ],
+   "skillDisruption": {
+    "here": 34,
+    "global": 40
+   },
+   "coreSkills": [
+    "Agility, flexibility and resilience",
+    "AI, automation and data application",
+    "Customer service and service orientation",
+    "Leadership and social influence",
+    "Creative thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Customer service and service orientation",
+    "Creative thinking",
+    "Agility, flexibility and resilience"
+   ],
+   "training": {
+    "none": {
+     "here": 43,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 28,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 10,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 56,
+    "global": 49
+   },
+   "page": 303
+  }
+ ],
+ "regions": [
+  {
+   "kind": "region",
+   "name": "Central Asia",
+   "notable": "By 2032, employers headquartered in Central Asia anticipate that 43% of today's core skills will change, against 40% globally. Generative and agentic AI leads the trends expected to impact growth, at 51%, followed by digital infrastructure and cybersecurity, at 43% and 41%, respectively. AI literacy tops today's core skills, selected by 68%, above the global average of 53%, while quality and risk management are cited by 51%, twice the global average of 26%. On public policy, public reskilling funding ranks first, chosen by 54%, above the global average of 37%, followed by public education improvements, at 45%, compared to 30% globally.",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 34,
+     "global": 38
+    },
+    {
+     "role": "Lawyers",
+     "net": 4,
+     "global": 1
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -18,
+     "global": -22
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -26,
+     "global": -21
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -30,
+     "global": -10
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -33,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 43,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Agility, flexibility and resilience",
+    "Quality and risk management"
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Technological literacy (excluding AI)",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience"
+   ],
+   "training": {
+    "none": {
+     "here": 47,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 28,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 16,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 10,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 42,
+    "global": 49
+   },
+   "page": 230
+  },
+  {
+   "kind": "region",
+   "name": "Eastern Asia",
+   "notable": "By 2032, 72% of employers headquartered in Eastern Asia foresee human capital constraints as limiting their ability to adapt to global trends, slightly above the global average of 71%. Generative and agentic AI is the most frequently cited trend expected to drive transformation, at 66%, against 60% globally, whereas low or uneven economic growth is cited by 41%, compared to 27% globally. Employers rank AI literacy first among today's core skills, at 64%, above the global average of 53%, while creative thinking is cited by 54%, above the global average of 42%. On business practices, talent progression and promotion ranks first, cited by 48%.",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 39,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 24,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 8,
+     "global": 14
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": -11,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -26,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -32,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 39,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Creative thinking",
+    "Collaboration",
+    "Analytical and systems thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Creative thinking",
+    "Cybersecurity and networks"
+   ],
+   "training": {
+    "none": {
+     "here": 37,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 30,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 18,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 15,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 38,
+    "global": 49
+   },
+   "page": 232
+  },
+  {
+   "kind": "region",
+   "name": "Europe",
+   "notable": "Employers headquartered in Europe foresee about 67% of their workforce to require training by 2032, above the global average of 64%. Generative and agentic AI leads the trends expected to impact growth, named by 61%, followed by ageing populations, at 41%, above the global average of 32%, and geopolitical tensions, at 38%. Among today's core skills, AI literacy leads, followed by agility and resilience and by AI and data application, whereas curiosity and lifelong learning is cited by 44%, versus 39% globally. To turn AI adoption into productivity, integrating AI tools with enterprise systems and automating AI tasks are the top strategies, cited by 43% of employers headquartered in the region.",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 37,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 11,
+     "global": 14
+    },
+    {
+     "role": "General and operations managers",
+     "net": 2,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 1,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -13,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -21,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 37,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Curiosity and lifelong learning"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience",
+    "Technological literacy (excluding AI)"
+   ],
+   "training": {
+    "none": {
+     "here": 33,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 33,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 19,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 15,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 44,
+    "global": 49
+   },
+   "page": 234
+  },
+  {
+   "kind": "region",
+   "name": "Latin America and the Caribbean",
+   "notable": "Employers headquartered in Latin America and the Caribbean foresee 45% of today's core skills changing by 2032, above the global average of 40%. Generative and agentic AI tops the trends expected to drive transformation, at 64%, against 60% globally, followed by cybersecurity and digital trust, at 48%, compared to 37% globally. AI and data application ranks first among today's core skills, selected by 57%, above the global average of 52%, whereas agility and resilience is cited by 55%, compared to 46% globally. On business practices, employee well-being support ranks first, named by 54%, compared to 41% globally.",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 44,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 19,
+     "global": 25
+    },
+    {
+     "role": "Lawyers",
+     "net": 0,
+     "global": 1
+    },
+    {
+     "role": "Customer service workers",
+     "net": -17,
+     "global": -16
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -18,
+     "global": -22
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -18,
+     "global": -21
+    }
+   ],
+   "skillDisruption": {
+    "here": 45,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Analytical and systems thinking",
+    "AI literacy",
+    "Leadership and social influence"
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Creative thinking",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience"
+   ],
+   "training": {
+    "none": {
+     "here": 35,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 32,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 20,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 47,
+    "global": 49
+   },
+   "page": 236
+  },
+  {
+   "kind": "region",
+   "name": "Middle East and Northern Africa",
+   "notable": "By 2032, 64% of employers headquartered in the Middle East and Northern Africa expect their workforce to grow, above the global average of 49%. Geopolitical tensions rank first among the trends expected to impact growth, at 46%, above the global average of 34%, followed by generative and agentic AI, at 45%, and higher interest rates, at 40%, above the global average of 28%. AI and data application tops today's core skills, followed by AI literacy and by creative thinking. On public policy, public reskilling provision comes first, selected by 43%; wage subsidies are cited by 34%, above the global average of 21%.",
+   "churn": {
+    "here": 30,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 32,
+     "global": 38
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 2,
+     "global": 3
+    },
+    {
+     "role": "Business services and administration managers",
+     "net": -6,
+     "global": -4
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -6,
+     "global": -10
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -21,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -24,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Creative thinking",
+    "Analytical and systems thinking",
+    "Agility, flexibility and resilience"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "training": {
+    "none": {
+     "here": 39,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 30,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 18,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 64,
+    "global": 49
+   },
+   "page": 238
+  },
+  {
+   "kind": "region",
+   "name": "Northern America",
+   "notable": "By 2032, 51% of employers headquartered in Northern America anticipate workforce growth, compared to 49% globally. Generative and agentic AI leads the trends expected to drive transformation, named by 78%, against 60% globally, followed by digital infrastructure, at 52%, above the global average of 39%. AI literacy ranks first among today's core skills, named by 74%, above the global 53%; collaboration is cited by 61%, compared to 39% globally. On workforce strategy, restructuring jobs to perform different tasks comes first, selected by 69%, against 59% globally, while shifting roles across locations is cited by 49%, above the global average of 30%.",
+   "churn": {
+    "here": 22,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 40,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 34,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 18,
+     "global": 14
+    },
+    {
+     "role": "Customer service workers",
+     "net": -24,
+     "global": -16
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -28,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -31,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 39,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "AI, automation and data application",
+    "Collaboration",
+    "Analytical and systems thinking"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Curiosity and lifelong learning",
+    "Agility, flexibility and resilience",
+    "Analytical and systems thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 28,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 37,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 23,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 12,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 51,
+    "global": 49
+   },
+   "page": 240
+  },
+  {
+   "kind": "region",
+   "name": "South-eastern Asia",
+   "notable": "By 2032, employers headquartered in South-eastern Asia foresee disruption to about 28% of roles, above the global average of 23%. Employers see Generative and agentic AI as the leading trend expected to drive transformation, at 63%, followed by physical automation, at 44%, versus 32% globally. Employers rank AI literacy first among the skills expected to see rising use by 2032, at 88%, versus 82% globally, while cybersecurity and networks is cited by 84%, versus 68% globally. On public policy, reskilling provision ranks first, named by 54%, against 41% globally, followed by public reskilling funding, at 51%, above the global average of 37%.",
+   "churn": {
+    "here": 28,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 29,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 16,
+     "global": 25
+    },
+    {
+     "role": "General and operations managers",
+     "net": 7,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -2,
+     "global": -10
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -17,
+     "global": -25
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -22,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Curiosity and lifelong learning",
+    "Analytical and systems thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Cybersecurity and networks",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Analytical and systems thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 37,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 32,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 20,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 11,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 59,
+    "global": 49
+   },
+   "page": 242
+  },
+  {
+   "kind": "region",
+   "name": "Southern Asia",
+   "notable": "By 2032, employers headquartered in Southern Asia foresee disruption to about 32% of roles, above the global average of 23%. Employers see generative and agentic AI as the leading trend expected to impact growth, at 72%, compared to 60% globally, followed by digital infrastructure, at 59%, compared to 39% globally. Among today's core skills, AI literacy and collaboration top the list, each named by 68%, compared to 53% and 39%, respectively, globally. On public policy, public reskilling provision ranks first, chosen by 61%, against 41% globally, followed by public education improvements, at 39%, above the global average of 30%.",
+   "churn": {
+    "here": 32,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "Assembly and factory workers",
+     "net": 79,
+     "global": 3
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 15,
+     "global": 14
+    },
+    {
+     "role": "General and operations managers",
+     "net": 11,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 9,
+     "global": 3
+    },
+    {
+     "role": "Power production plant operators",
+     "net": -3,
+     "global": 19
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -43,
+     "global": -25
+    }
+   ],
+   "skillDisruption": {
+    "here": 51,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI literacy",
+    "Collaboration",
+    "Agility, flexibility and resilience",
+    "Analytical and systems thinking",
+    "AI, automation and data application"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Curiosity and lifelong learning",
+    "Collaboration",
+    "Creative thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 43,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 22,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 21,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 13,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 65,
+    "global": 49
+   },
+   "page": 244
+  },
+  {
+   "kind": "region",
+   "name": "Sub-Saharan Africa",
+   "notable": "Employers headquartered in Sub-Saharan Africa expect 50% of today's core skills to change by 2032, against 40% globally. Generative and agentic AI is the most frequently cited trend expected to impact growth, at 48%, ahead of growing youth populations, at 35%, above the global average of 24%. AI and data application leads today's core skills, while financial and operations management is named by 34%, versus 20% globally. On workforce strategy, moving staff into growing roles is the top choice, selected by 53%, whereas hiring more permanent staff is cited by 36%, above the global average of 25%.",
+   "churn": {
+    "here": 25,
+    "global": 23
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 36,
+     "global": 38
+    },
+    {
+     "role": "Supply chain and logistics specialists",
+     "net": 23,
+     "global": 14
+    },
+    {
+     "role": "Agricultural workers",
+     "net": 17,
+     "global": 8
+    },
+    {
+     "role": "General and operations managers",
+     "net": 10,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": 4,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -22,
+     "global": -22
+    }
+   ],
+   "skillDisruption": {
+    "here": 50,
+    "global": 40
+   },
+   "coreSkills": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Financial and operations management",
+    "Technological literacy (excluding AI)"
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Cybersecurity and networks",
+    "Analytical and systems thinking"
+   ],
+   "training": {
+    "none": {
+     "here": 43,
+     "global": 36
+    },
+    "upskilledInRole": {
+     "here": 24,
+     "global": 31
+    },
+    "redeployed": {
+     "here": 18,
+     "global": 19
+    },
+    "unlikely": {
+     "here": 15,
+     "global": 14
+    }
+   },
+   "workforceGrowth": {
+    "here": 58,
+    "global": 49
+   },
+   "page": 246
+  }
+ ],
+ "economies": [
+  {
+   "name": "Argentina",
+   "churn": {
+    "here": 15,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 46,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Data analysts and scientists",
+     "net": 24,
+     "global": 25
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 23,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 11,
+     "global": 14
+    },
+    {
+     "role": "Product managers",
+     "net": 6,
+     "global": 11
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -9,
+     "global": -22
+    },
+    {
+     "role": "Customer service workers",
+     "net": -11,
+     "global": -16
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Creative thinking",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience"
+   ],
+   "workforceGrowth": {
+    "here": 58,
+    "global": 49
+   },
+   "page": 119
+  },
+  {
+   "name": "Australia",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 39,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 42,
+     "global": 14
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 21,
+     "global": 25
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 19,
+     "global": 38
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 3,
+     "global": 3
+    },
+    {
+     "role": "General and operations managers",
+     "net": -1,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -18,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Agility, flexibility and resilience"
+   ],
+   "workforceGrowth": {
+    "here": 54,
+    "global": 49
+   },
+   "page": 121
+  },
+  {
+   "name": "Austria",
+   "churn": {
+    "here": 24,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 37,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Energy engineers",
+     "net": 28,
+     "global": 22
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 19,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 12,
+     "global": 14
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -12,
+     "global": -22
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -12,
+     "global": -10
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -14,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "Creative thinking",
+    "AI literacy",
+    "Analytical and systems thinking",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 83,
+    "global": 49
+   },
+   "page": 123
+  },
+  {
+   "name": "Bahrain",
+   "churn": {
+    "here": 32,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 39,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Data analysts and scientists",
+     "net": 32,
+     "global": 25
+    },
+    {
+     "role": "Digital transformation specialists",
+     "net": 27,
+     "global": 25
+    },
+    {
+     "role": "Project managers",
+     "net": 24,
+     "global": 14
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 6,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -11,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -22,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Leadership and social influence"
+   ],
+   "workforceGrowth": {
+    "here": 53,
+    "global": 49
+   },
+   "page": 125
+  },
+  {
+   "name": "Belgium",
+   "churn": {
+    "here": 10,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 34,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 27,
+     "global": 38
+    },
+    {
+     "role": "Digital marketing and strategy specialists",
+     "net": 21,
+     "global": 18
+    },
+    {
+     "role": "Business services and administration managers",
+     "net": 3,
+     "global": -4
+    },
+    {
+     "role": "Paralegals and legal assistants",
+     "net": 0,
+     "global": -7
+    },
+    {
+     "role": "Human resources professionals",
+     "net": -3,
+     "global": 3
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -23,
+     "global": -21
+    }
+   ],
+   "skillsOnTheRise": [
+    "Cybersecurity and networks",
+    "AI, automation and data application",
+    "AI literacy",
+    "Technological literacy (excluding AI)",
+    "Leadership and social influence"
+   ],
+   "workforceGrowth": {
+    "here": 63,
+    "global": 49
+   },
+   "page": 127
+  },
+  {
+   "name": "Brazil",
+   "churn": {
+    "here": 22,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 48,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 32,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 26,
+     "global": 14
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 9,
+     "global": 3
+    },
+    {
+     "role": "General and operations managers",
+     "net": 2,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -27,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Cybersecurity and networks",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 55,
+    "global": 49
+   },
+   "page": 129
+  },
+  {
+   "name": "Canada",
+   "churn": {
+    "here": 18,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 35,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 32,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 29,
+     "global": 14
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 15,
+     "global": 25
+    },
+    {
+     "role": "Lawyers",
+     "net": -5,
+     "global": 1
+    },
+    {
+     "role": "General and operations managers",
+     "net": -8,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -18,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Leadership and social influence",
+    "Analytical and systems thinking"
+   ],
+   "workforceGrowth": {
+    "here": 51,
+    "global": 49
+   },
+   "page": 131
+  },
+  {
+   "name": "China",
+   "churn": {
+    "here": 24,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 41,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 36,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 24,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 9,
+     "global": 14
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": -9,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -24,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -29,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Creative thinking",
+    "Agility, flexibility and resilience",
+    "Cybersecurity and networks"
+   ],
+   "workforceGrowth": {
+    "here": 44,
+    "global": 49
+   },
+   "page": 133
+  },
+  {
+   "name": "Colombia",
+   "churn": {
+    "here": 21,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 45,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 41,
+     "global": 38
+    },
+    {
+     "role": "Lawyers",
+     "net": -4,
+     "global": 1
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -16,
+     "global": -21
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -19,
+     "global": -25
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -20,
+     "global": -22
+    },
+    {
+     "role": "Customer service workers",
+     "net": -24,
+     "global": -16
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 48,
+    "global": 49
+   },
+   "page": 135
+  },
+  {
+   "name": "Denmark",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 19,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 12,
+     "global": 14
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 12,
+     "global": 19
+    },
+    {
+     "role": "Human resources professionals",
+     "net": 7,
+     "global": 3
+    },
+    {
+     "role": "General and operations managers",
+     "net": 5,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 0,
+     "global": 3
+    }
+   ],
+   "skillsOnTheRise": [
+    "Cybersecurity and networks",
+    "AI literacy",
+    "AI, automation and data application",
+    "Creative thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 58,
+    "global": 49
+   },
+   "page": 137
+  },
+  {
+   "name": "Egypt",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 27,
+     "global": 38
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": 14,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 3,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -14,
+     "global": -10
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -23,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -26,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 61,
+    "global": 49
+   },
+   "page": 139
+  },
+  {
+   "name": "Estonia",
+   "churn": {
+    "here": 21,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 31,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 31,
+     "global": 38
+    },
+    {
+     "role": "Digital transformation specialists",
+     "net": 31,
+     "global": 25
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 9,
+     "global": 19
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 6,
+     "global": 14
+    },
+    {
+     "role": "Lawyers",
+     "net": 5,
+     "global": 1
+    },
+    {
+     "role": "Customer service workers",
+     "net": -22,
+     "global": -16
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Creative thinking",
+    "Cybersecurity and networks"
+   ],
+   "workforceGrowth": {
+    "here": 24,
+    "global": 49
+   },
+   "page": 141
+  },
+  {
+   "name": "Finland",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 22,
+     "global": 14
+    },
+    {
+     "role": "Digital transformation specialists",
+     "net": 16,
+     "global": 25
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 12,
+     "global": 38
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 4,
+     "global": 3
+    },
+    {
+     "role": "Strategic advisors",
+     "net": 0,
+     "global": 14
+    },
+    {
+     "role": "Data engineers",
+     "net": 0,
+     "global": 23
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Creative thinking",
+    "Cybersecurity and networks",
+    "Analytical and systems thinking"
+   ],
+   "workforceGrowth": {
+    "here": 45,
+    "global": 49
+   },
+   "page": 143
+  },
+  {
+   "name": "France",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 22,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 13,
+     "global": 14
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 7,
+     "global": 3
+    },
+    {
+     "role": "General and operations managers",
+     "net": 3,
+     "global": 3
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -14,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -22,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Curiosity and lifelong learning",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 59,
+    "global": 49
+   },
+   "page": 145
+  },
+  {
+   "name": "Germany",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 42,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 35,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 11,
+     "global": 14
+    },
+    {
+     "role": "General and operations managers",
+     "net": 4,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 3,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -8,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -20,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience",
+    "Curiosity and lifelong learning"
+   ],
+   "workforceGrowth": {
+    "here": 48,
+    "global": 49
+   },
+   "page": 147
+  },
+  {
+   "name": "Greece",
+   "churn": {
+    "here": 22,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 28,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Special education teachers",
+     "net": 49,
+     "global": 22
+    },
+    {
+     "role": "Credit and loans officers",
+     "net": 21,
+     "global": -2
+    },
+    {
+     "role": "University and higher education teachers",
+     "net": 10,
+     "global": 11
+    },
+    {
+     "role": "Vocational education teachers",
+     "net": 6,
+     "global": 8
+    },
+    {
+     "role": "Secondary education teachers",
+     "net": -8,
+     "global": 7
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -13,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Technological literacy (excluding AI)",
+    "Agility, flexibility and resilience",
+    "Quality and risk management",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 75,
+    "global": 49
+   },
+   "page": 149
+  },
+  {
+   "name": "Hong Kong SAR, China",
+   "churn": {
+    "here": 18,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 37,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 12,
+     "global": 14
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 1,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -19,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -22,
+     "global": -25
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -30,
+     "global": -21
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Curiosity and lifelong learning",
+    "Cybersecurity and networks"
+   ],
+   "workforceGrowth": {
+    "here": 40,
+    "global": 49
+   },
+   "page": 151
+  },
+  {
+   "name": "India",
+   "churn": {
+    "here": 28,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 39,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 60,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 15,
+     "global": 14
+    },
+    {
+     "role": "Human resources professionals",
+     "net": 8,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 1,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -25,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -35,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Agility, flexibility and resilience"
+   ],
+   "workforceGrowth": {
+    "here": 45,
+    "global": 49
+   },
+   "page": 153
+  },
+  {
+   "name": "Indonesia",
+   "churn": {
+    "here": 27,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 33,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 38,
+     "global": 38
+    },
+    {
+     "role": "Environmental protection professionals",
+     "net": 20,
+     "global": 10
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 13,
+     "global": 25
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -22,
+     "global": -25
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -23,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -33,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Cybersecurity and networks",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Autonomous systems application and design"
+   ],
+   "workforceGrowth": {
+    "here": 63,
+    "global": 49
+   },
+   "page": 155
+  },
+  {
+   "name": "Ireland",
+   "churn": {
+    "here": 21,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 42,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 44,
+     "global": 38
+    },
+    {
+     "role": "Data engineers",
+     "net": 9,
+     "global": 23
+    },
+    {
+     "role": "General and operations managers",
+     "net": 4,
+     "global": 3
+    },
+    {
+     "role": "Lawyers",
+     "net": -2,
+     "global": 1
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -10,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -23,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Mathematical and statistical thinking"
+   ],
+   "workforceGrowth": {
+    "here": 53,
+    "global": 49
+   },
+   "page": 157
+  },
+  {
+   "name": "Israel",
+   "churn": {
+    "here": 23,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 44,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 29,
+     "global": 14
+    },
+    {
+     "role": "Full stack engineers",
+     "net": 5,
+     "global": 32
+    },
+    {
+     "role": "Human resources professionals",
+     "net": 5,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": -10,
+     "global": 3
+    },
+    {
+     "role": "Software and applications developers",
+     "net": -19,
+     "global": 8
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -43,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Cybersecurity and networks",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Curiosity and lifelong learning"
+   ],
+   "workforceGrowth": {
+    "here": 44,
+    "global": 49
+   },
+   "page": 159
+  },
+  {
+   "name": "Italy",
+   "churn": {
+    "here": 23,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 26,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 16,
+     "global": 14
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 13,
+     "global": 25
+    },
+    {
+     "role": "General and operations managers",
+     "net": 6,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 5,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -30,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Creative thinking",
+    "Cybersecurity and networks"
+   ],
+   "workforceGrowth": {
+    "here": 57,
+    "global": 49
+   },
+   "page": 161
+  },
+  {
+   "name": "Japan",
+   "churn": {
+    "here": 23,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 37,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 37,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 29,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 6,
+     "global": 14
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": -1,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -28,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -30,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Agility, flexibility and resilience"
+   ],
+   "workforceGrowth": {
+    "here": 51,
+    "global": 49
+   },
+   "page": 163
+  },
+  {
+   "name": "Kazakhstan",
+   "churn": {
+    "here": 18,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 41,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 37,
+     "global": 38
+    },
+    {
+     "role": "Lawyers",
+     "net": 2,
+     "global": 1
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -2,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -13,
+     "global": -22
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -17,
+     "global": -10
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -19,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Technological literacy (excluding AI)",
+    "Cybersecurity and networks",
+    "Mentoring and teaching"
+   ],
+   "workforceGrowth": {
+    "here": 40,
+    "global": 49
+   },
+   "page": 165
+  },
+  {
+   "name": "Kenya",
+   "churn": {
+    "here": 23,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 55,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 34,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 20,
+     "global": 14
+    },
+    {
+     "role": "Lawyers",
+     "net": 19,
+     "global": 1
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 15,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": 12,
+     "global": -10
+    },
+    {
+     "role": "Financial analysts",
+     "net": 0,
+     "global": 0
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Autonomous systems application and design"
+   ],
+   "workforceGrowth": {
+    "here": 68,
+    "global": 49
+   },
+   "page": 167
+  },
+  {
+   "name": "Latvia",
+   "churn": {
+    "here": 14,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 33,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 31,
+     "global": 38
+    },
+    {
+     "role": "Lawyers",
+     "net": 4,
+     "global": 1
+    },
+    {
+     "role": "Project managers",
+     "net": 1,
+     "global": 14
+    },
+    {
+     "role": "Customer service workers",
+     "net": -19,
+     "global": -16
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -20,
+     "global": -22
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -28,
+     "global": -21
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Agility, flexibility and resilience"
+   ],
+   "workforceGrowth": {
+    "here": 29,
+    "global": 49
+   },
+   "page": 169
+  },
+  {
+   "name": "Lithuania",
+   "churn": {
+    "here": 17,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 36,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 25,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 7,
+     "global": 14
+    },
+    {
+     "role": "Human resources professionals",
+     "net": 6,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -21,
+     "global": -22
+    },
+    {
+     "role": "Customer service workers",
+     "net": -23,
+     "global": -16
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -23,
+     "global": -21
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 35,
+    "global": 49
+   },
+   "page": 171
+  },
+  {
+   "name": "Malaysia",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 35,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 49,
+     "global": 38
+    },
+    {
+     "role": "Data engineers",
+     "net": 45,
+     "global": 23
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 17,
+     "global": 25
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": 10,
+     "global": 3
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -20,
+     "global": -25
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -26,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "AI literacy",
+    "Technological literacy (excluding AI)",
+    "Analytical and systems thinking"
+   ],
+   "workforceGrowth": {
+    "here": 64,
+    "global": 49
+   },
+   "page": 173
+  },
+  {
+   "name": "Mexico",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 42,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 29,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 22,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 11,
+     "global": 14
+    },
+    {
+     "role": "General and operations managers",
+     "net": 9,
+     "global": 3
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -17,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -26,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Analytical and systems thinking",
+    "Agility, flexibility and resilience",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 44,
+    "global": 49
+   },
+   "page": 175
+  },
+  {
+   "name": "Morocco",
+   "churn": {
+    "here": 26,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 34,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "University and higher education teachers",
+     "net": 26,
+     "global": 11
+    },
+    {
+     "role": "Construction trades workers",
+     "net": 17,
+     "global": 14
+    },
+    {
+     "role": "Financial analysts",
+     "net": 10,
+     "global": 0
+    },
+    {
+     "role": "Mining, petroleum and other extraction workers",
+     "net": 7,
+     "global": 10
+    },
+    {
+     "role": "Credit and loans officers",
+     "net": 4,
+     "global": -2
+    },
+    {
+     "role": "Law enforcement workers, including police officers and immigration inspectors",
+     "net": -2,
+     "global": 3
+    }
+   ],
+   "skillsOnTheRise": [
+    "Analytical and systems thinking",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "AI, automation and data application",
+    "Autonomous systems application and design"
+   ],
+   "workforceGrowth": {
+    "here": 77,
+    "global": 49
+   },
+   "page": 177
+  },
+  {
+   "name": "Netherlands",
+   "churn": {
+    "here": 18,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 43,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 27,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 24,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 14,
+     "global": 14
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 2,
+     "global": 3
+    },
+    {
+     "role": "Financial analysts",
+     "net": -15,
+     "global": 0
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -26,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 46,
+    "global": 49
+   },
+   "page": 179
+  },
+  {
+   "name": "Niger",
+   "churn": {
+    "here": 38,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 37,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "University and higher education teachers",
+     "net": 28,
+     "global": 11
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 26,
+     "global": 38
+    },
+    {
+     "role": "Agricultural workers",
+     "net": 8,
+     "global": 8
+    },
+    {
+     "role": "Primary school and early childhood teachers",
+     "net": -5,
+     "global": 10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -21,
+     "global": -22
+    },
+    {
+     "role": "Social scientists and related workers",
+     "net": -37,
+     "global": 5
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Creative thinking",
+    "Cybersecurity and networks",
+    "Analytical and systems thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 81,
+    "global": 49
+   },
+   "page": 181
+  },
+  {
+   "name": "Nigeria",
+   "churn": {
+    "here": 38,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 37,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "University and higher education teachers",
+     "net": 28,
+     "global": 11
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 27,
+     "global": 38
+    },
+    {
+     "role": "Agricultural workers",
+     "net": 8,
+     "global": 8
+    },
+    {
+     "role": "Security guards",
+     "net": 7,
+     "global": 5
+    },
+    {
+     "role": "Primary school and early childhood teachers",
+     "net": -5,
+     "global": 10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -21,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Creative thinking",
+    "Analytical and systems thinking",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 81,
+    "global": 49
+   },
+   "page": 183
+  },
+  {
+   "name": "Norway",
+   "churn": {
+    "here": 21,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 34,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Digital transformation specialists",
+     "net": 17,
+     "global": 25
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 10,
+     "global": 38
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 8,
+     "global": 19
+    },
+    {
+     "role": "Financial analysts",
+     "net": 3,
+     "global": 0
+    },
+    {
+     "role": "Data engineers",
+     "net": 1,
+     "global": 23
+    },
+    {
+     "role": "Credit and loans officers",
+     "net": -5,
+     "global": -2
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Cybersecurity and networks",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 68,
+    "global": 49
+   },
+   "page": 185
+  },
+  {
+   "name": "Oman",
+   "churn": {
+    "here": 26,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 35,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 39,
+     "global": 38
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 25,
+     "global": 19
+    },
+    {
+     "role": "Construction trades workers",
+     "net": 17,
+     "global": 14
+    },
+    {
+     "role": "University and higher education teachers",
+     "net": 10,
+     "global": 11
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 1,
+     "global": 3
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": -15,
+     "global": 3
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Agility, flexibility and resilience",
+    "Creative thinking",
+    "Cybersecurity and networks"
+   ],
+   "workforceGrowth": {
+    "here": 59,
+    "global": 49
+   },
+   "page": 187
+  },
+  {
+   "name": "Peru",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 49,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 20,
+     "global": 38
+    },
+    {
+     "role": "Lawyers",
+     "net": 15,
+     "global": 1
+    },
+    {
+     "role": "General and operations managers",
+     "net": 12,
+     "global": 3
+    },
+    {
+     "role": "Business services and administration managers",
+     "net": -2,
+     "global": -4
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -4,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -14,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Curiosity and lifelong learning",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 59,
+    "global": 49
+   },
+   "page": 189
+  },
+  {
+   "name": "Philippines",
+   "churn": {
+    "here": 26,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 42,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 41,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 37,
+     "global": 25
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 24,
+     "global": 19
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 19,
+     "global": 14
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -14,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -26,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Cybersecurity and networks",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 57,
+    "global": 49
+   },
+   "page": 191
+  },
+  {
+   "name": "Poland",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 26,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 14,
+     "global": 14
+    },
+    {
+     "role": "Financial analysts",
+     "net": 4,
+     "global": 0
+    },
+    {
+     "role": "General and operations managers",
+     "net": 0,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -3,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -19,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Creative thinking",
+    "Agility, flexibility and resilience",
+    "Cybersecurity and networks"
+   ],
+   "workforceGrowth": {
+    "here": 41,
+    "global": 49
+   },
+   "page": 193
+  },
+  {
+   "name": "Portugal",
+   "churn": {
+    "here": 28,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 31,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Financial analysts",
+     "net": 28,
+     "global": 0
+    },
+    {
+     "role": "Construction trades workers",
+     "net": 19,
+     "global": 14
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 16,
+     "global": 38
+    },
+    {
+     "role": "Vocational education teachers",
+     "net": 15,
+     "global": 8
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 13,
+     "global": 14
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -15,
+     "global": -21
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Leadership and social influence",
+    "Technological literacy (excluding AI)",
+    "Analytical and systems thinking"
+   ],
+   "workforceGrowth": {
+    "here": 60,
+    "global": 49
+   },
+   "page": 195
+  },
+  {
+   "name": "Qatar",
+   "churn": {
+    "here": 23,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 29,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Digital marketing and strategy specialists",
+     "net": 37,
+     "global": 18
+    },
+    {
+     "role": "Construction trades workers",
+     "net": 24,
+     "global": 14
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 13,
+     "global": 3
+    },
+    {
+     "role": "Arbitrators, mediators, and conciliators",
+     "net": 6,
+     "global": 11
+    },
+    {
+     "role": "Business services and administration managers",
+     "net": 4,
+     "global": -4
+    },
+    {
+     "role": "Compliance officers",
+     "net": -16,
+     "global": 3
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Cybersecurity and networks",
+    "AI, automation and data application",
+    "Creative thinking",
+    "Sustainable resource management"
+   ],
+   "workforceGrowth": {
+    "here": 80,
+    "global": 49
+   },
+   "page": 197
+  },
+  {
+   "name": "Romania",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 27,
+     "global": 38
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 26,
+     "global": 19
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 11,
+     "global": 14
+    },
+    {
+     "role": "University and higher education teachers",
+     "net": 5,
+     "global": 11
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": -13,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -14,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "Creative thinking",
+    "Cybersecurity and networks"
+   ],
+   "workforceGrowth": {
+    "here": 53,
+    "global": 49
+   },
+   "page": 199
+  },
+  {
+   "name": "Saudi Arabia",
+   "churn": {
+    "here": 26,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 37,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 33,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 9,
+     "global": 25
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 7,
+     "global": 3
+    },
+    {
+     "role": "Business services and administration managers",
+     "net": -1,
+     "global": -4
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -4,
+     "global": -10
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -18,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Cybersecurity and networks",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 65,
+    "global": 49
+   },
+   "page": 201
+  },
+  {
+   "name": "Singapore",
+   "churn": {
+    "here": 33,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 36,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 37,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 27,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 8,
+     "global": 14
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -7,
+     "global": -10
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -29,
+     "global": -25
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -31,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Cybersecurity and networks",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 44,
+    "global": 49
+   },
+   "page": 203
+  },
+  {
+   "name": "South Africa",
+   "churn": {
+    "here": 21,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 45,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Data engineers",
+     "net": 30,
+     "global": 23
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 29,
+     "global": 38
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": 8,
+     "global": -10
+    },
+    {
+     "role": "General and operations managers",
+     "net": -3,
+     "global": 3
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -12,
+     "global": -25
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -13,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Leadership and social influence"
+   ],
+   "workforceGrowth": {
+    "here": 68,
+    "global": 49
+   },
+   "page": 205
+  },
+  {
+   "name": "South Korea",
+   "churn": {
+    "here": 18,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Assembly and factory workers",
+     "net": 50,
+     "global": 3
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 46,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 18,
+     "global": 25
+    },
+    {
+     "role": "Agricultural workers",
+     "net": 8,
+     "global": 8
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": -7,
+     "global": 14
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -14,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "Cybersecurity and networks",
+    "AI, automation and data application",
+    "Creative thinking",
+    "Customer service and service orientation"
+   ],
+   "workforceGrowth": {
+    "here": 54,
+    "global": 49
+   },
+   "page": 207
+  },
+  {
+   "name": "Spain",
+   "churn": {
+    "here": 18,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 42,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Data analysts and scientists",
+     "net": 43,
+     "global": 25
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 38,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 20,
+     "global": 14
+    },
+    {
+     "role": "General and operations managers",
+     "net": 0,
+     "global": 3
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -19,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -22,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Curiosity and lifelong learning",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience"
+   ],
+   "workforceGrowth": {
+    "here": 45,
+    "global": 49
+   },
+   "page": 209
+  },
+  {
+   "name": "Sweden",
+   "churn": {
+    "here": 19,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 14,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 13,
+     "global": 25
+    },
+    {
+     "role": "Product managers",
+     "net": 12,
+     "global": 11
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 8,
+     "global": 14
+    },
+    {
+     "role": "Human resources professionals",
+     "net": 3,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -9,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Creative thinking",
+    "Agility, flexibility and resilience"
+   ],
+   "workforceGrowth": {
+    "here": 49,
+    "global": 49
+   },
+   "page": 211
+  },
+  {
+   "name": "Switzerland",
+   "churn": {
+    "here": 16,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 39,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Digital transformation specialists",
+     "net": 32,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 20,
+     "global": 14
+    },
+    {
+     "role": "AI and machine learning specialists",
+     "net": 19,
+     "global": 38
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -15,
+     "global": -10
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -15,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -21,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Agility, flexibility and resilience",
+    "Creative thinking",
+    "Technological literacy (excluding AI)"
+   ],
+   "workforceGrowth": {
+    "here": 42,
+    "global": 49
+   },
+   "page": 213
+  },
+  {
+   "name": "Thailand",
+   "churn": {
+    "here": 27,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 37,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 23,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 13,
+     "global": 25
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 7,
+     "global": 3
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -21,
+     "global": -21
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -23,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -25,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Technological literacy (excluding AI)",
+    "Agility, flexibility and resilience"
+   ],
+   "workforceGrowth": {
+    "here": 52,
+    "global": 49
+   },
+   "page": 215
+  },
+  {
+   "name": "Türkiye",
+   "churn": {
+    "here": 17,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 42,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 91,
+     "global": 38
+    },
+    {
+     "role": "Assembly and factory workers",
+     "net": 14,
+     "global": 3
+    },
+    {
+     "role": "General and operations managers",
+     "net": 1,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -20,
+     "global": -10
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -24,
+     "global": -21
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -30,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Analytical and systems thinking",
+    "Cybersecurity and networks",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 58,
+    "global": 49
+   },
+   "page": 217
+  },
+  {
+   "name": "Ukraine",
+   "churn": {
+    "here": 11,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 44,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 30,
+     "global": 38
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 15,
+     "global": 14
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 10,
+     "global": 19
+    },
+    {
+     "role": "Supply chain and logistics specialists",
+     "net": 9,
+     "global": 14
+    },
+    {
+     "role": "Human resources professionals",
+     "net": -3,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -14,
+     "global": -10
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Leadership and social influence",
+    "Analytical and systems thinking"
+   ],
+   "workforceGrowth": {
+    "here": 35,
+    "global": 49
+   },
+   "page": 219
+  },
+  {
+   "name": "United Arab Emirates",
+   "churn": {
+    "here": 24,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 41,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 42,
+     "global": 38
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 5,
+     "global": 3
+    },
+    {
+     "role": "Business services and administration managers",
+     "net": -10,
+     "global": -4
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -15,
+     "global": -22
+    },
+    {
+     "role": "Accounting, bookkeeping and payroll clerks",
+     "net": -20,
+     "global": -21
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -26,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience"
+   ],
+   "workforceGrowth": {
+    "here": 59,
+    "global": 49
+   },
+   "page": 221
+  },
+  {
+   "name": "United Kingdom",
+   "churn": {
+    "here": 20,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 38,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 44,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 32,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 21,
+     "global": 14
+    },
+    {
+     "role": "Business intelligence analysts",
+     "net": 14,
+     "global": 19
+    },
+    {
+     "role": "Human resources professionals",
+     "net": -4,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -22,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI, automation and data application",
+    "AI literacy",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 50,
+    "global": 49
+   },
+   "page": 223
+  },
+  {
+   "name": "United States of America",
+   "churn": {
+    "here": 21,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 40,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "AI and machine learning specialists",
+     "net": 33,
+     "global": 38
+    },
+    {
+     "role": "Data analysts and scientists",
+     "net": 27,
+     "global": 25
+    },
+    {
+     "role": "Sales, account, and relationship managers",
+     "net": 17,
+     "global": 14
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 2,
+     "global": 3
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -20,
+     "global": -22
+    },
+    {
+     "role": "Data entry clerks",
+     "net": -26,
+     "global": -25
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Cybersecurity and networks",
+    "Agility, flexibility and resilience",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 47,
+    "global": 49
+   },
+   "page": 225
+  },
+  {
+   "name": "Zimbabwe",
+   "churn": {
+    "here": 21,
+    "global": 23
+   },
+   "skillDisruption": {
+    "here": 53,
+    "global": 40
+   },
+   "keyRoles": [
+    {
+     "role": "Supply chain and logistics specialists",
+     "net": 29,
+     "global": 14
+    },
+    {
+     "role": "Compliance officers",
+     "net": 18,
+     "global": 3
+    },
+    {
+     "role": "Managing directors and chief executives",
+     "net": 11,
+     "global": 3
+    },
+    {
+     "role": "Accountants and auditors",
+     "net": -1,
+     "global": -10
+    },
+    {
+     "role": "Credit and loans officers",
+     "net": -25,
+     "global": -2
+    },
+    {
+     "role": "Administrative assistants",
+     "net": -30,
+     "global": -22
+    }
+   ],
+   "skillsOnTheRise": [
+    "AI literacy",
+    "AI, automation and data application",
+    "Technological literacy (excluding AI)",
+    "Cybersecurity and networks",
+    "Creative thinking"
+   ],
+   "workforceGrowth": {
+    "here": 37,
+    "global": 49
+   },
+   "page": 227
+  }
+ ]
+}

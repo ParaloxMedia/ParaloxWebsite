@@ -49,8 +49,10 @@ const soft = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s
 const titleCase = (s) => s.replace(/(^|[\s/-])([a-z])/g, (m, a, c) => a + c.toUpperCase());
 
 /** Everything the page needs, from the guide text and the exposure data. */
-export function createGuide(md, exposure) {
+export function createGuide(md, exposure, wef = null) {
   const g = parseGuide(md);
+  /** The WEF Future of Jobs Report 2027 industry profile a field points to (its `wef:` line), or null. */
+  const industryOf = (field) => (wef && field?.wef ? wef.industries.find((i) => i.name === field.wef) || null : null);
   const jobs = new Map(exposure.jobs.map(([soc, title, ai, robots]) => [soc, { soc, title, ai, robots, share: Math.max(ai, robots) }]));
   const job = (soc) => jobs.get(soc) || null;
   const fieldOf = (soc, alias) => alias?.field || SOC_FIELD.find(([p]) => soc.startsWith(p))?.[1] || '';
@@ -145,8 +147,9 @@ export function createGuide(md, exposure) {
       range: shares.length ? [Math.min(...shares), Math.max(...shares)] : null,
       field, stage, paths, best, summary, lk: field?.lk || 'Check local demand, training costs and qualifications before you commit to a change.',
       nearby: mine ? saferNearby(mine.soc) : [],
+      industry: industryOf(field),
     };
   }
 
-  return { guide: g, job, search, lookup, lists, saferNearby, consult, fields: Object.values(g.fields), source: exposure.source };
+  return { guide: g, job, search, lookup, lists, saferNearby, consult, fields: Object.values(g.fields), source: exposure.source, wef, industryOf };
 }

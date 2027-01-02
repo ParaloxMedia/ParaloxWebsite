@@ -31,3 +31,6 @@ public/uploads/
 # Local Cloudflare dev state and secrets.
 .wrangler/
 .dev.vars
+
+# WEF Future of Jobs Report PDF: source for scripts/build-wef-2027.mjs, not republished (WEF reserves rights)
+public/WEF_*.pdf

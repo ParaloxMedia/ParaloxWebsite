@@ -1,5 +1,6 @@
 // Jobs 2027: how much of your job AI and robots already do, and where to go next. Numbers come from the
-// Anthropic Economic Index (src/data/jobExposure.json); the consultation from src/content/career-paths.md.
+// Anthropic Economic Index (src/data/jobExposure.json) and the WEF Future of Jobs Report 2027
+// (src/data/wef2027.json); the consultation from src/content/career-paths.md.
 // Everything runs in the browser: nothing a visitor types is sent anywhere.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createGuide } from '../data/careerGuide';
@@ -55,8 +56,8 @@ export default function Jobs2027() {
   const [G, setG] = useState(null);
   useEffect(() => {
     let live = true;
-    Promise.all([import('../content/career-paths.md?raw'), import('../data/jobExposure.json')])
-      .then(([md, data]) => { if (live) setG(createGuide(md.default, data.default)); });
+    Promise.all([import('../content/career-paths.md?raw'), import('../data/jobExposure.json'), import('../data/wef2027.json')])
+      .then(([md, data, wef]) => { if (live) setG(createGuide(md.default, data.default, wef.default)); });
     return () => { live = false; };
   }, []);
   const [picked, setPicked] = useState(null);
@@ -77,6 +78,7 @@ export default function Jobs2027() {
       <Hero G={G} onCheck={check} go={go} />
       {picked && G && <div ref={resultRef}><Result key={picked.soc + picked.label} j={picked} G={G} onConsult={() => { setConsultFor(picked); go('j27-consult'); }} onAgain={() => go('j27-top')} /></div>}
       {G && <Lists G={G} tab={tab} setTab={setTab} onPick={check} />}
+      {G?.wef && <Outlook wef={G.wef} />}
       {G && <Consult G={G} preset={consultFor} />}
       <Method source={G?.source} />
     </div>
@@ -115,6 +117,7 @@ function Hero({ G, onCheck, go }) {
         <button type="button" onClick={() => go('j27-lists', 'exposed')}>Most exposed jobs</button>
         <button type="button" onClick={() => go('j27-lists', 'safest')}>Safest jobs</button>
         <button type="button" onClick={() => go('j27-lists', 'where')}>Where to go in 2027</button>
+        <button type="button" onClick={() => go('j27-outlook')}>2032 outlook</button>
         <button type="button" className="on" onClick={() => go('j27-consult')}>Get my consultation</button>
       </nav>
       <div className="j27-hero-in">
@@ -140,7 +143,7 @@ function Hero({ G, onCheck, go }) {
           {POPULAR.map((p) => <button type="button" key={p} disabled={!G} onClick={() => { const j = G.lookup(p); if (j) pick(j); }}>{p}</button>)}
         </div>
       </div>
-      <p className="j27-credit">Real use of AI at work: <a href="https://www.anthropic.com/economic-index" target="_blank" rel="noreferrer">Anthropic Economic Index</a>, Dec 2026. Robots: Anthropic, “What work can robots do?”, 2026. Tasks: O*NET.</p>
+      <p className="j27-credit">Real use of AI at work: <a href="https://www.anthropic.com/economic-index" target="_blank" rel="noreferrer">Anthropic Economic Index</a>, Dec 2026. Robots: Anthropic, “What work can robots do?”, 2026. Tasks: O*NET. Outlook: <a href="https://www.weforum.org/reports/the-future-of-jobs-report-2027/" target="_blank" rel="noreferrer">WEF Future of Jobs Report 2027</a>.</p>
     </section>
   );
 }
@@ -403,6 +406,7 @@ function Report({ r, onPdf, pdf }) {
           <ol className="j27-plan">{r.stage.plan.map((p) => { const [m, ...t] = p.split(':'); const rest = t.join(':').trim(); return <li key={p}><b>{m}</b>{rest.charAt(0).toUpperCase() + rest.slice(1)}</li>; })}</ol>
         </div>
       </div>
+      {r.industry && <><h3 className="j27-report-h">What employers in your industry expect by 2032</h3><Industry p={r.industry} /></>}
       <div className="j27-lk"><b>In Sri Lanka</b><p>{r.lk}</p></div>
       <div className="j27-report-foot">
         <button type="button" className="j27-primary" onClick={onPdf} disabled={!!pdf}>{pdf || 'Download my report (PDF) ↓'}</button>
@@ -423,9 +427,178 @@ function Method({ source }) {
       <div className="j27-method-body">
         <p><b>AI:</b> Anthropic measured which tasks of each job people already use Claude for at work, across millions of conversations (Anthropic Economic Index, December 2026).</p>
         <p><b>Robots:</b> for physical tasks, the share of working time spent on tasks a robot can already do in a real workplace (Anthropic, “What work can robots do?”, 2026).</p>
+        <p><b>2032 outlook:</b> the World Economic Forum’s Future of Jobs Report 2027 (December 2026) surveyed more than 1,500 employers in 55 economies and 28 industries about the jobs and skills they expect to grow or shrink from 2027 to 2032. These are employers’ expectations, not forecasts for any one person. The report has no Sri Lanka profile, so we show Southern Asia, the nearest region, and say so.</p>
         <p><b>Your number</b> is the larger of the two. It shows work being done by machines today; it isn’t a forecast that your job will disappear. Jobs follow U.S. occupation definitions (O*NET); work in Sri Lanka can differ.</p>
-        <p className="j27-fine">{source || 'Anthropic Economic Index, CC BY 4.0.'} Nothing you type here is sent or stored.</p>
+        <p className="j27-fine">{source || 'Anthropic Economic Index, CC BY 4.0.'} World Economic Forum, Future of Jobs Report 2027, figures cited with page numbers. Nothing you type here is sent or stored.</p>
       </div>
+    </section>
+  );
+}
+
+const WEF_URL = 'https://www.weforum.org/reports/the-future-of-jobs-report-2027/';
+const cite = (page) => `WEF Future of Jobs Report 2027${page ? `, p. ${page}` : ''}`;
+
+/** A "here vs global" figure: the number, a bar for it and a tick where the global average sits. */
+function Versus({ label, v, unit = '%' }) {
+  if (!v) return null;
+  return (
+    <div className="j27-vs">
+      <b>{v.here}{unit}</b>
+      <span>{label}</span>
+      <i><em style={{ '--w': `${v.here}%` }} /><s style={{ '--at': `${v.global}%` }} title={`Global ${v.global}${unit}`} /></i>
+      <small>Global {v.global}{unit}</small>
+    </div>
+  );
+}
+
+/** Job roles with their expected net change, as bars either side of zero. */
+function NetRoles({ rows, max }) {
+  const top = max || Math.max(...rows.map((r) => Math.abs(r.net)), 1);
+  return (
+    <ul className="j27-net">
+      {rows.map((r, i) => (
+        <li key={r.role} style={{ '--i': i }}>
+          <span>{r.role}</span>
+          <i><em className={r.net < 0 ? 'down' : 'up'} style={{ '--w': `${(Math.abs(r.net) / top) * 50}%` }} /></i>
+          <b className={r.net < 0 ? 'down' : 'up'}>{r.net > 0 ? '+' : ''}{r.net}%</b>
+          {r.global !== null && r.global !== undefined && <small>global {r.global > 0 ? '+' : ''}{r.global}%</small>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What 100 workers can expect: a grid of 100 dots coloured by training outcome. */
+function Hundred({ t }) {
+  const parts = [['none', 'No training needed', t.none], ['role', 'Upskilled in their role', t.upskilledInRole], ['moved', 'Retrained for another role', t.redeployed], ['left', 'Unlikely to get training', t.unlikely]]
+    .filter((p) => p[2]).map(([k, l, v]) => [k, l, v.here, v.global]);
+  const sum = parts.reduce((a, p) => a + p[2], 0);
+  const dots = parts.flatMap(([k, , n]) => Array(n).fill(k));
+  while (dots.length < 100) dots.push(parts[parts.length - 1][0]);
+  return (
+    <div className="j27-hundred">
+      <div className="j27-dots" aria-hidden="true">{dots.slice(0, 100).map((k, i) => <i key={i} className={k} style={{ '--i': i }} />)}</div>
+      <ul>{parts.map(([k, l, n, g]) => <li key={k}><i className={k} /> <b>{n}</b> {l} {typeof g === 'number' && <small>global {g}</small>}</li>)}</ul>
+      {sum !== 100 && <p className="j27-fine">Shares are rounded in the report.</p>}
+    </div>
+  );
+}
+
+/** One WEF industry profile. */
+function Industry({ p }) {
+  return (
+    <div className="j27-industry">
+      <div className="j27-ind-top">
+        <p className="j27-eyebrow">{p.name}</p>
+        <p>{p.notable}</p>
+      </div>
+      <div className="j27-vs-row">
+        <Versus label="of jobs in this industry set to change by 2032" v={p.churn} />
+        <Versus label="of workers’ core skills expected to change" v={p.skillDisruption} />
+        <Versus label="of employers expect to hire more people" v={p.workforceGrowth} />
+      </div>
+      <div className="j27-ind-grid">
+        <div>
+          <h4>Roles employers named most</h4>
+          <NetRoles rows={p.keyRoles} />
+        </div>
+        <div>
+          <h4>Skills on the rise</h4>
+          <ol className="j27-rise">{p.skillsOnTheRise.map((s) => <li key={s}>{s}</li>)}</ol>
+        </div>
+      </div>
+      <p className="j27-fine">Net change is expected job creation minus displacement by 2032, as a share of today’s workforce in that role, from employers in this industry. Source: <a href={WEF_URL} target="_blank" rel="noreferrer">{cite(p.page)}</a>.</p>
+    </div>
+  );
+}
+
+function Outlook({ wef }) {
+  const [where, setWhere] = useState('global');
+  const region = wef.regions.find((r) => r.name === 'Southern Asia');
+  const [ind, setInd] = useState('Information and technology services');
+  const industry = wef.industries.find((i) => i.name === ind) || wef.industries[0];
+  const h = wef.headline;
+  const maxGrow = Math.max(...wef.fastestGrowing.map((r) => r.net), ...wef.fastestDeclining.map((r) => -r.net));
+  return (
+    <section className="j27-outlook" id="j27-outlook">
+      <div className="j27-head" data-reveal>
+        <p className="j27-eyebrow">What employers expect by 2032</p>
+        <h2>{h.created.value} million new jobs. {h.displaced.value} million gone.</h2>
+        <p className="j27-intro">The World Economic Forum asked more than {h.employers.toLocaleString()} employers in {h.economies} economies which jobs they will grow and cut between 2027 and 2032. AI is the biggest single reason for both.</p>
+      </div>
+      <div className="j27-seg" role="radiogroup" aria-label="Where">
+        <button type="button" role="radio" aria-checked={where === 'global'} onClick={() => setWhere('global')}>Global</button>
+        <button type="button" role="radio" aria-checked={where === 'lk'} onClick={() => setWhere('lk')}>Sri Lanka’s region</button>
+      </div>
+
+      {where === 'global' ? (
+        <div className="j27-out-body" key="g">
+          <div className="j27-stats">
+            <div className="up"><b>+{h.created.value}M</b><span>jobs created</span></div>
+            <div className="down"><b>−{h.displaced.value}M</b><span>jobs displaced</span></div>
+            <div><b>+{h.net.value}M</b><span>net, {h.net.share}% of jobs today</span></div>
+            <div><b>{h.skillsChange.value}%</b><span>of core skills change in 5 years</span></div>
+          </div>
+          <div className="j27-out-grid">
+            <div>
+              <h3>Growing fastest</h3>
+              <NetRoles rows={wef.fastestGrowing} max={maxGrow} />
+            </div>
+            <div>
+              <h3>Shrinking fastest</h3>
+              <NetRoles rows={wef.fastestDeclining} max={maxGrow} />
+              <p className="j27-note">Web developers and software testers are on the shrinking list: AI is changing tech jobs too. Only {h.aiNetJobs.value} million net jobs come from AI itself; the rest is who does which work.</p>
+            </div>
+          </div>
+          <div className="j27-out-grid">
+            <div>
+              <h3>If the world had 100 workers</h3>
+              <Hundred t={{ none: { here: 100 - h.needTraining.of100 }, upskilledInRole: { here: h.needTraining.upskilledInRole }, redeployed: { here: h.needTraining.redeployed }, unlikely: { here: h.needTraining.unlikely } }} />
+              <p className="j27-fine">{h.needTraining.of100} of 100 need training by 2032, up from {h.needTraining.previous} in the 2025 report.</p>
+            </div>
+            <div>
+              <h3>Most jobs gained, in millions</h3>
+              <ul className="j27-millions">{wef.largestGains.slice(0, 6).map((r, i) => <li key={r.role} style={{ '--i': i, '--w': `${(r.millions / wef.largestGains[0].millions) * 100}%` }}><span>{r.role}</span><i /><b>+{r.millions}M</b></li>)}</ul>
+              <p className="j27-note">The biggest gains are hands-on and care work. The biggest losses: cashiers (−11M), stock clerks and admin assistants (−5M each).</p>
+            </div>
+          </div>
+          <p className="j27-fine">Source: <a href={WEF_URL} target="_blank" rel="noreferrer">{cite()}</a>, pp. 6–8 and 22–25.</p>
+        </div>
+      ) : (
+        <div className="j27-out-body" key="lk">
+          <p className="j27-note strong">The report has no Sri Lanka profile. These are employers headquartered in Southern Asia, the nearest region it covers.</p>
+          <div className="j27-vs-row">
+            <Versus label="of jobs set to change by 2032" v={region.churn} />
+            <Versus label="of workers’ core skills expected to change" v={region.skillDisruption} />
+            <Versus label="of employers expect to hire more people" v={region.workforceGrowth} />
+          </div>
+          <div className="j27-out-grid">
+            <div>
+              <h3>Roles employers named most</h3>
+              <NetRoles rows={region.keyRoles} />
+            </div>
+            <div>
+              <h3>If the region had 100 workers</h3>
+              <Hundred t={region.training} />
+              <h3>Skills on the rise</h3>
+              <ol className="j27-rise">{region.skillsOnTheRise.map((s) => <li key={s}>{s}</li>)}</ol>
+            </div>
+          </div>
+          <p className="j27-lead">{region.notable}</p>
+          <p className="j27-fine">Source: <a href={WEF_URL} target="_blank" rel="noreferrer">{cite(region.page)}</a>–{region.page + 1}.</p>
+        </div>
+      )}
+
+      <div className="j27-head small" data-reveal>
+        <p className="j27-eyebrow">By industry</p>
+        <h3>Pick an industry</h3>
+      </div>
+      <div className="j27-field small">
+        <select value={ind} onChange={(e) => setInd(e.target.value)} aria-label="Industry">
+          {wef.industries.map((i) => <option key={i.name}>{i.name}</option>)}
+        </select>
+      </div>
+      <Industry p={industry} key={industry.name} />
     </section>
   );
 }

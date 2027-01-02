@@ -57,11 +57,21 @@ export function createCareerReport(r) {
   room(34);
   y = text('Your next 90 days', X, y + 5, { size: 13, bold: true }) + 2;
   for (const p of r.stage.plan) { room(10); y = text(`-  ${p}`, X, y, { size: 9.5 }) + 1.5; }
+  if (r.industry) {
+    const ind = r.industry, sign = (n) => `${n > 0 ? '+' : ''}${n}%`;
+    room(50);
+    y = text(`What employers in ${ind.name.toLowerCase()} expect by 2032`, X, y + 5, { size: 13, bold: true }) + 2;
+    y = text(`${ind.churn.here}% of jobs set to change (global ${ind.churn.global}%)  ·  ${ind.skillDisruption.here}% of core skills change (global ${ind.skillDisruption.global}%)`, X, y, { size: 9.5, color: PURPLE }) + 2;
+    for (const k of ind.keyRoles) { room(8); y = text(`-  ${k.role}: ${sign(k.net)}${k.global != null ? ` (global ${sign(k.global)})` : ''}`, X, y, { size: 9.5 }) + 1; }
+    room(12);
+    y = text(`Skills on the rise: ${ind.skillsOnTheRise.join(', ')}`, X, y + 1.5, { size: 9.5 }) + 1.5;
+    y = text(`Source: World Economic Forum, Future of Jobs Report 2027, p. ${ind.page}. Employer expectations, not a forecast for one person.`, X, y, { size: 7.5, color: MUTED }) + 2;
+  }
   room(30);
   y = text('In Sri Lanka', X, y + 5, { size: 13, bold: true }) + 2;
   y = text(r.lk, X, y, { size: 9.5 }) + 6;
   room(26);
-  text('How the numbers work: AI shares come from observed use of Claude at work (Anthropic Economic Index, December 2026); robot shares from Anthropic, "What work can robots do?" (2026); jobs follow O*NET. A percentage is work machines already do, not a forecast that a job will disappear. Advice is Paralox guidance, not a guarantee of work. Talk it through: paraloxmedia.com/contact', X, y, { size: 7.5, color: MUTED });
+  text('How the numbers work: AI shares come from observed use of Claude at work (Anthropic Economic Index, December 2026); robot shares from Anthropic, "What work can robots do?" (2026); jobs follow O*NET; industry outlook from the WEF Future of Jobs Report 2027 (December 2026). A percentage is work machines already do, not a forecast that a job will disappear. Advice is Paralox guidance, not a guarantee of work. Talk it through: paraloxmedia.com/contact', X, y, { size: 7.5, color: MUTED });
   foot();
   return doc;
 }

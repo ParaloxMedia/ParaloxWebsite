@@ -9,11 +9,13 @@ How a block is written:
 - `# stage: id` is advice for where the person is: year of study or years of experience.
 - `# where: code` is a job in "Where to go in 2027". `# aliases` lists job titles people type.
 - Lines are `key: value`. Lists are separated with `;`.
+- `wef` names the WEF Future of Jobs Report 2027 industry profile shown for the field (src/data/wef2027.json).
 - `best-for` says which stage a path suits: early, mid or senior. The consultation prefers paths
   with a lower share of work machines already do, then the ones that fit the person's stage.
 
 # field: graphic-design
 title: Graphic design
+wef: Media, entertainment and sport
 study: Graphic design; Visual communication; Multimedia design
 lk: Sri Lankan agencies, brands and export studios still hire designers, but low-priced social posts and resizing are the first work clients now make with AI. Designers who own the idea, the brand and Sinhala/Tamil/English copy stay in demand.
 
@@ -47,6 +49,7 @@ first-step: Build a portfolio of ten finished, printed or published pieces, each
 
 # field: computer-science
 title: Computer science and software engineering
+wef: Information and technology services
 study: Computer science; Software engineering; Information systems
 lk: Sri Lanka's IT export companies hire for delivery, not hours of typing code. Writing routine code is now the most AI-exposed part of the job, so graduates who can own requirements, testing, security and a working release get hired first.
 
@@ -80,6 +83,7 @@ first-step: Write an architecture proposal for a real project: options, costs, r
 
 # field: ai-engineering
 title: AI engineering and machine learning
+wef: Information and technology services
 study: Artificial intelligence; Machine learning; AI engineering
 lk: Sri Lankan companies and export clients want AI that works inside their real processes. A demo is easy; integrating it, measuring it and supporting it is where the jobs are.
 
@@ -113,6 +117,7 @@ first-step: Write a one-page AI proposal for a local company: the problem, the m
 
 # field: data-science
 title: Data science and statistics
+wef: Information and technology services
 study: Data science; Statistics; Mathematics; Business analytics
 lk: Banks, telcos, apparel exporters and analytics firms in Sri Lanka hire for decisions, not dashboards. Routine queries and reports are highly exposed; framing the right question and explaining the answer is not.
 
@@ -146,6 +151,7 @@ first-step: Build a pipeline that loads, cleans and tests a public dataset every
 
 # field: it-networking
 title: IT, networking and support
+wef: Telecommunications
 study: Information technology; Networking; IT support
 lk: Every Sri Lankan business now depends on its systems. First-line support is being automated fastest; networks, security and on-site infrastructure still need trusted people.
 
@@ -172,6 +178,7 @@ first-step: Write a one-year IT plan for a small company: risks, costs and prior
 
 # field: business
 title: Business and management
+wef: Professional services
 study: Business management; Human resource management; Logistics; Entrepreneurship
 lk: Sri Lankan firms need people who can run operations and teams. Admin, reporting and routine HR paperwork are highly exposed; leading people, sales and operations are not.
 
@@ -205,6 +212,7 @@ first-step: Analyse one Sri Lankan company's public report and present three rec
 
 # field: accounting
 title: Accounting and finance
+wef: Professional services
 study: Accounting; Finance; CA/CIMA/ACCA
 lk: Finance outsourcing in Sri Lanka is growing, but routine bookkeeping and reconciliations are the first tasks automated. Professionals who handle exceptions, controls, tax judgment and advice keep their value.
 
@@ -238,6 +246,7 @@ first-step: Value one company listed on the Colombo Stock Exchange and write a o
 
 # field: marketing
 title: Marketing and communication
+wef: Media, entertainment and sport
 study: Marketing; Mass communication; Public relations; Digital marketing
 lk: Sri Lankan brands and agencies are moving budgets to digital, and AI now writes much of the routine copy and reporting. Strategy, customer insight, partnerships and measuring real sales are where people stay essential.
 
@@ -271,6 +280,7 @@ first-step: Write a press release and a crisis statement for a fictional Sri Lan
 
 # field: media
 title: Media, film and photography
+wef: Media, entertainment and sport
 study: Film and television; Photography; Journalism; Media production
 lk: Sri Lankan production houses, agencies and creators need more video than ever. AI speeds up rough cuts and captions; directing, shooting on location and storytelling for a local audience still need people.
 
@@ -304,6 +314,7 @@ first-step: Report one original local story with two interviews and verified fac
 
 # field: engineering
 title: Engineering
+wef: Engineering, construction and built environment
 study: Civil engineering; Mechanical engineering; Electrical engineering; Quantity surveying
 lk: Construction, energy and manufacturing in Sri Lanka depend on engineers on site. Drafting and calculations get faster with AI tools, but sign-off, site judgment and safety stay with people.
 
@@ -337,6 +348,7 @@ first-step: Plan one project's schedule, budget and risk register.
 
 # field: health
 title: Medicine, nursing and health sciences
+wef: Healthcare
 study: Medicine; Nursing; Pharmacy; Physiotherapy; Biomedical science
 lk: Health care in Sri Lanka and abroad needs hands-on professionals. AI helps with notes and research, but care, diagnosis and accountability stay with qualified people. Check registration rules for the country you plan to work in.
 
@@ -370,6 +382,7 @@ first-step: Map one patient journey in a clinic and find where time is lost.
 
 # field: law
 title: Law
+wef: Professional services
 study: Law; LLB
 lk: Sri Lankan law firms and companies use AI for research and first drafts, which squeezes routine legal work. Advocacy, negotiation and advising clients on judgment calls remain people's work.
 
@@ -396,6 +409,7 @@ first-step: Build a research memo on one question and check every source.
 
 # field: education
 title: Education and teaching
+wef: Education, training and employment services
 study: Education; Teaching; Early childhood education
 lk: Schools and tuition in Sri Lanka are adopting AI for lesson material. Teaching a real classroom, supporting each learner and building trust with parents stay human.
 
@@ -422,6 +436,7 @@ first-step: Write a one-year improvement plan for one department.
 
 # field: hospitality
 title: Hospitality and tourism
+wef: Travel and tourism
 study: Hospitality management; Tourism; Culinary arts; Events
 lk: Tourism is one of Sri Lanka's biggest earners. Booking, replies and itineraries are increasingly automated; guest care, chefs, guides and events stay hands-on.
 
