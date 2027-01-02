@@ -43,6 +43,17 @@ export function band(share) {
   return { id: 'low', label: 'Low risk', text: 'Little of this work is done by machines today. Keep building the skills that make it so.' };
 }
 
+/**
+ * Which outfit the hero mascot wears for a job (O*NET-SOC code): a laptop for software, a cap and wheel
+ * for drivers, scrubs for health, and so on. Codes are matched by their longest listed prefix.
+ */
+const SOC_ROLE = [
+  ['27-4', 'media'], ['27-3', 'media'], ['27-', 'creative'], ['15-', 'tech'], ['17-', 'trades'], ['53-', 'driver'], ['29-', 'health'], ['31-', 'health'],
+  ['25-', 'teacher'], ['35-', 'chef'], ['47-', 'trades'], ['49-', 'trades'], ['51-', 'trades'], ['45-', 'farm'],
+  ['11-', 'office'], ['13-', 'office'], ['23-', 'office'], ['41-', 'office'], ['43-', 'office'],
+];
+export const roleOf = (soc = '') => SOC_ROLE.find(([p]) => soc.startsWith(p))?.[1] || 'default';
+
 const SOC_FIELD = [['15-2', 'data-science'], ['15-', 'computer-science'], ['27-1', 'graphic-design'], ['27-3', 'marketing'], ['27-', 'media'], ['13-2', 'accounting'], ['13-', 'business'], ['11-2', 'marketing'], ['11-', 'business'], ['43-3', 'accounting'], ['43-', 'business'], ['41-', 'marketing'], ['29-', 'health'], ['31-', 'health'], ['25-', 'education'], ['23-', 'law'], ['17-', 'engineering'], ['35-', 'hospitality']];
 /** "Graphic design" → "graphic design", but "AI engineering" and "IT" keep their capitals. */
 const soft = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);

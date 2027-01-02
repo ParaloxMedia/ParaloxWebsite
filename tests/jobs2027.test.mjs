@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createGuide, parseGuide, band } from '../src/data/careerGuide.js';
+import { createGuide, parseGuide, band, roleOf } from '../src/data/careerGuide.js';
 import { createCareerReport } from '../src/lib/careerReportPdf.js';
 
 const md = readFileSync(new URL('../src/content/career-paths.md', import.meta.url), 'utf8');
@@ -131,4 +131,19 @@ test('every study field points to a WEF industry, and the report carries it into
   assert.equal(G.consult({ who: 'student', field: 'law', level: 'early' }).industry, null, 'works without WEF data');
   const size = (x) => createCareerReport(x).output('arraybuffer').byteLength;
   assert.ok(size(r) > size({ ...r, industry: null }) + 300, 'the PDF has the industry section');
+});
+
+test('the hero mascot dresses for the job that was checked', () => {
+  const role = (q) => roleOf(G.lookup(q).soc);
+  assert.equal(role('software engineer'), 'tech');
+  assert.equal(role('tuk tuk driver'), 'driver');
+  assert.equal(role('nurse'), 'health');
+  assert.equal(role('teacher'), 'teacher');
+  assert.equal(role('graphic designer'), 'creative');
+  assert.equal(role('video editor'), 'media');
+  assert.equal(role('accountant'), 'office');
+  assert.equal(roleOf('47-2031'), 'trades');
+  assert.equal(roleOf('35-1011'), 'chef');
+  assert.equal(roleOf('45-2092'), 'farm');
+  assert.equal(roleOf('99-9999'), 'default');
 });

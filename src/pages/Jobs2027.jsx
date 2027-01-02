@@ -3,7 +3,7 @@
 // (src/data/wef2027.json); the consultation from src/content/career-paths.md.
 // Everything runs in the browser: nothing a visitor types is sent anywhere.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createGuide } from '../data/careerGuide';
+import { createGuide, roleOf } from '../data/careerGuide';
 import '../styles/jobs2027.css';
 
 const POPULAR = ['Software engineer', 'Graphic designer', 'Accountant', 'Data entry operator', 'Teacher', 'Nurse', 'Tuk tuk driver', 'Digital marketer'];
@@ -111,6 +111,7 @@ function Mascot({ job, onSee }) {
   useEffect(() => {
     if (!job) return undefined;
     const share = job.share;
+    api.current?.setRole(roleOf(job.soc));
     const total = ready && api.current ? api.current.setShare(share, tone(job)) : 0;
     if (!total) { setN(share); setState('done'); return undefined; }
     setState('busy'); setN(0);
@@ -170,7 +171,6 @@ function Hero({ G, onCheck, go, job, onSee }) {
       </nav>
       <div className="j27-hero-grid">
       <div className="j27-hero-in">
-        <p className="j27-kicker"><i /> Jobs 2027 · Sri Lanka &amp; the world</p>
         <h1><span>How much of</span> <span>your job is</span> <span><em>already</em> AI?</span></h1>
         <p className="j27-sub">Computer programmers: 75%. Taxi drivers: 82%, by robots. Find your number, then your next move.</p>
         <form className="j27-ask" onSubmit={submit} role="search">

@@ -33,8 +33,6 @@
 .j27-links button:hover{border-color:var(--lilac)}
 .j27-links button.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
 .j27-hero-in{width:min(880px,100%);text-align:center}
-.j27-kicker{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--lilac-2);margin:0 0 22px}
-.j27-kicker i{width:7px;height:7px;border-radius:50%;background:var(--violet);box-shadow:0 0 14px var(--violet);animation:j27Pulse 2s ease-in-out infinite}
 @keyframes j27Pulse{50%{opacity:.35}}
 .j27-hero h1{margin:0;font-size:clamp(2.6rem,6.6vw,5.6rem);line-height:.96;letter-spacing:-.045em;font-weight:900}
 .j27-hero h1 span{display:block;opacity:0;transform:translateY(.4em);filter:blur(10px);animation:j27Rise 1s var(--ease-expo) forwards}
@@ -324,7 +322,6 @@
 .j27-hero h1{color:var(--ink);font-size:clamp(2.6rem,5.4vw,5.2rem)}
 .j27-hero{padding-top:150px}
 .j27-hero h1 em{background:linear-gradient(100deg,#7C3AED,#A855F7 45%,#FF6A45);-webkit-background-clip:text;background-clip:text}
-.j27-kicker{color:var(--violet);padding:8px 14px;border-radius:999px;background:#fff;box-shadow:var(--lift)}
 .j27-sub{color:var(--lav);font-weight:500}
 .j27-card{position:relative;width:min(640px,100%);padding:16px 16px 18px;border-radius:26px;background:var(--violet);color:#fff;
   box-shadow:0 8px 0 #4C1D95,0 30px 60px -24px rgba(76,29,149,.55);transform:rotate(-1.6deg);transition:transform .45s var(--ease-expo),box-shadow .45s}
@@ -386,7 +383,6 @@
   .j27-card .j27-field input{text-align:left;height:52px}
   .j27-card .j27-field>button{height:52px;padding:0 18px}
   .j27-hero{padding-top:100px}
-  .j27-kicker{font-size:.66rem}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -395,7 +391,6 @@
   .j27-hero h1 span,.j27-sub,.j27-ask,.j27-popular,.j27-rows li,.j27-paths li,.j27-report{animation:none;opacity:1;transform:none;filter:none}
   .j27 [data-reveal]{opacity:1;transform:none;transition:none}
   .j27-split em,.j27-row-bar em,.j27-nearby em{animation:none;width:var(--w)}
-  .j27-kicker i{animation:none}
   .j27-you,.j27-you::before,.j27-tag{animation:none;opacity:1}
   .j27-card,.j27-card:hover,.j27-card:focus-within{transition:none;transform:none}
     .j27-out-body,.j27-industry,.j27-net li,.j27-dots i{animation:none;opacity:1;transform:none}
