@@ -45,7 +45,7 @@ export async function onRequestPost({ request, env }, deps = {}) {
 
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
   if (!allow(ip)) return none('rate_limited');
-  const { data, reason, status } = await callGemini(env, {
+  const { data, reason, status } = await callGemini({ ...env, GEMINI_API_KEY: env.JOBS_GEMINI_API_KEY }, {
     system: MATCH_PROMPT,
     prompt: buildMatchPrompt(title, exposure.jobs),
     schema: MATCH_SCHEMA,
