@@ -67,6 +67,8 @@ export default function Jobs2027() {
   const rootRef = useRef(null);
   useReveal(rootRef);
 
+  const stageRef = useRef(null);
+  const [crowd, setCrowd] = useState({ count: 0, taken: 0 });
   const check = (j) => {
     setPicked(j);
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }), 60);
@@ -75,12 +77,81 @@ export default function Jobs2027() {
 
   return (
     <div className="j27" ref={rootRef}>
-      <Hero G={G} onCheck={check} go={go} />
-      {picked && G && <div ref={resultRef}><Result key={picked.soc + picked.label} j={picked} G={G} onConsult={() => { setConsultFor(picked); go('j27-consult'); }} onAgain={() => go('j27-top')} /></div>}
+      <div className="j27-stage" ref={stageRef}>
+        <Crowd stage={stageRef} job={picked} onChange={setCrowd} fallback={<Wall G={G} />} />
+        <Hero G={G} onCheck={check} go={go} />
+        {picked && G && <div ref={resultRef} className="j27-above"><Result key={picked.soc + picked.label} j={picked} G={G} onConsult={() => { setConsultFor(picked); go('j27-consult'); }} onAgain={() => go('j27-top')} /></div>}
+        {crowd.count > 0 && picked && (
+          <div className="j27-hud" aria-hidden="true">
+            <i className={picked ? tone(picked) : ''} />
+            {picked && crowd.taken > 0
+              ? <span>Each figure is a slice of the work. <b>{crowd.taken} of {crowd.count}</b> are already done by {picked.robots > picked.ai ? 'robots' : 'AI'}.</span>
+              : <span><b>{crowd.count}</b> workers on the board. Check a job to see how many AI replaces.</span>}
+          </div>
+        )}
+      </div>
       {G && <Lists G={G} tab={tab} setTab={setTab} onPick={check} />}
       {G?.wef && <Outlook wef={G.wef} />}
       {G && <Consult G={G} preset={consultFor} />}
       <Method source={G?.source} />
+    </div>
+  );
+}
+
+/** The moving wall of job chips: shown only where the 3D crowd can't run. */
+function Wall({ G }) {
+  const wall = useMemo(() => {
+    if (!G) return [];
+    const pool = [...G.lists.exposed.slice(0, 18), ...G.lists.safest.slice(0, 18), ...G.lists.where];
+    return Array.from({ length: 6 }, (_, c) => pool.filter((_, i) => i % 6 === c));
+  }, [G]);
+  return (
+    <div className="j27-wall" aria-hidden="true">
+      {wall.map((col, c) => (
+        <div className={`j27-col${c % 2 ? ' up' : ''}`} key={c} style={{ '--d': `${46 + c * 7}s` }}>
+          {[...col, ...col].map((j, i) => <span className={`j27-chip ${tone(j)}`} key={i}><b>{j.share}%</b>{j.title}</span>)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The 3D crowd behind the hero and the result (three.js, loaded only here). When a job is checked, the
+ * share of its work machines already do leaves the board, starting as the result's number begins to count.
+ */
+function Crowd({ stage, job, onChange, fallback }) {
+  const canvasRef = useRef(null);
+  const api = useRef(null);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true, io;
+    import('../three/crowd.js').then(({ mountCrowd, supportsWebGL }) => {
+      if (!live || !canvasRef.current) return;
+      if (!supportsWebGL()) { setFailed(true); return; }
+      try {
+        api.current = mountCrowd(canvasRef.current, { mobile: window.matchMedia('(max-width: 700px)').matches, still: reduced() });
+      } catch { setFailed(true); return; }
+      onChange({ count: api.current.count, taken: 0 });
+      setReady(true);
+      io = new IntersectionObserver(([e]) => api.current?.setVisible(e.isIntersecting));
+      if (stage.current) io.observe(stage.current);
+    }).catch(() => live && setFailed(true));
+    return () => { live = false; io?.disconnect(); api.current?.dispose(); api.current = null; };
+  }, [stage, onChange]);
+  useEffect(() => {
+    if (!ready || !api.current) return undefined;
+    if (!job) { api.current.setShare(0); onChange((c) => ({ ...c, taken: 0 })); return undefined; }
+    const timer = setTimeout(() => {
+      const taken = api.current?.setShare(job.share, tone(job)) ?? 0;
+      onChange((c) => ({ ...c, taken }));
+    }, reduced() ? 0 : 1100);
+    return () => clearTimeout(timer);
+  }, [job, ready, onChange]);
+  return (
+    <div className={`j27-scene${ready ? ' on' : ''}`} aria-hidden="true">
+      {failed ? fallback : <canvas ref={canvasRef} />}
     </div>
   );
 }
@@ -91,11 +162,6 @@ function Hero({ G, onCheck, go }) {
   const [msg, setMsg] = useState('');
   const typed = useTyped(!q);
   const hits = useMemo(() => (G && q.trim() ? G.search(q, 6) : []), [G, q]);
-  const wall = useMemo(() => {
-    if (!G) return [];
-    const pool = [...G.lists.exposed.slice(0, 18), ...G.lists.safest.slice(0, 18), ...G.lists.where];
-    return Array.from({ length: 6 }, (_, c) => pool.filter((_, i) => i % 6 === c));
-  }, [G]);
   const submit = (e) => {
     e.preventDefault();
     if (!G) return;
@@ -106,13 +172,6 @@ function Hero({ G, onCheck, go }) {
   const pick = (j) => { setQ(j.label); setOpen(false); setMsg(''); onCheck(j); };
   return (
     <section className="j27-hero" id="j27-top">
-      <div className="j27-wall" aria-hidden="true">
-        {wall.map((col, c) => (
-          <div className={`j27-col${c % 2 ? ' up' : ''}`} key={c} style={{ '--d': `${46 + c * 7}s` }}>
-            {[...col, ...col].map((j, i) => <span className={`j27-chip ${tone(j)}`} key={i}><b>{j.share}%</b>{j.title}</span>)}
-          </div>
-        ))}
-      </div>
       <nav className="j27-links" aria-label="Jobs 2027">
         <button type="button" onClick={() => go('j27-lists', 'exposed')}>Most exposed jobs</button>
         <button type="button" onClick={() => go('j27-lists', 'safest')}>Safest jobs</button>
@@ -125,7 +184,8 @@ function Hero({ G, onCheck, go }) {
         <h1><span>How much of</span> <span>your job is</span> <span><em>already</em> AI?</span></h1>
         <p className="j27-sub">Computer programmers: 75%. Taxi drivers: 82%, by robots. Find your number, then your next move.</p>
         <form className="j27-ask" onSubmit={submit} role="search">
-          <label htmlFor="j27-job">I work as a</label>
+          <div className="j27-card">
+          <label htmlFor="j27-job"><span>Check yours</span>I work as a…</label>
           <div className="j27-field">
             <input id="j27-job" value={q} autoComplete="off" placeholder={typed} aria-autocomplete="list" aria-controls="j27-hits" aria-expanded={open && hits.length > 0}
               onChange={(e) => { setQ(e.target.value); setOpen(true); setMsg(''); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} />
@@ -135,6 +195,7 @@ function Hero({ G, onCheck, go }) {
                 {hits.map((j) => <li key={j.label}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(j)}><span>{j.label}</span><b className={tone(j)}>{j.share}%</b></button></li>)}
               </ul>
             )}
+          </div>
           </div>
         </form>
         <p className="j27-msg" role="status">{msg}</p>
@@ -149,7 +210,7 @@ function Hero({ G, onCheck, go }) {
 }
 
 const SCAN = ['Finding the tasks in this job', 'Checking how people use AI for them', 'Checking what robots can do', 'Working out your number'];
-const STOPS = [[0, [61, 220, 151]], [30, [155, 107, 255]], [60, [255, 107, 107]], [100, [255, 59, 92]]];
+const STOPS = [[0, [18, 166, 111]], [30, [124, 58, 237]], [60, [240, 72, 72]], [100, [225, 29, 72]]];
 /** The dial colour moves from green (safe) through violet to coral (exposed) as the number climbs. */
 const dialColour = (n) => {
   const i = Math.max(1, STOPS.findIndex(([at]) => at >= n));

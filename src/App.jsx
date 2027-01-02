@@ -275,7 +275,7 @@ export default function App() {
       <GlassDefs />
       <Loader />
       <CookieConsent />
-      <Nav active={r.nav} lightTop={r.view === 'pulse' || r.view === 'pay'} tick={tick} />
+      <Nav active={r.nav} lightTop={r.view === 'pulse' || r.view === 'pay' || r.view === 'jobs-2027'} tick={tick} />
       <main id="main" key={r.view === 'article' || r.view === 'project' || r.view === 'ratecard' || r.view === 'pay' || r.view === 'works' || r.view === 'job' ? hash : r.view}>
         {page}
         {r.view !== 'pay' && <VoiceAgent />}
