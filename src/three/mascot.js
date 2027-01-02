@@ -811,7 +811,7 @@ export function mountMascot(canvas, { mobile = false, still = false } = {}) {
   const FRAME = {
     stand: { x: 0.17, y: 0.92, cy: 1.12, d: 4.95 },
     side: { x: -0.28, y: 0.95, cy: 1.15, d: 5.6 },
-    desk: { x: -0.1, y: 0.86, cy: 1.55, d: 4.7 },
+    desk: { x: -0.02, y: 0.8, cy: 1.55, d: 5.3 },
     car: { x: 0, y: 0.92, cy: 2.0, d: 5.5 },
     kitchen: { x: 0.05, y: 1.0, cy: 1.75, d: 5.2 },
   };

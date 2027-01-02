@@ -303,7 +303,9 @@
 .j27-hero-grid .j27-popular{justify-content:flex-start}
 .j27-hero-grid .j27-sub{margin-left:0;margin-right:0}
 .j27-you{position:relative;height:min(76svh,680px);min-height:460px;opacity:0;animation:j27Rise 1.1s var(--ease-expo) .3s forwards}
-.j27-you canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.j27-you canvas{position:absolute;inset:0;width:100%;height:100%;display:block;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,#000 86%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,#000 86%,transparent);mask-composite:intersect}
 .j27-you::before{content:"";position:absolute;left:50%;top:48%;width:78%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;
   background:conic-gradient(from 0deg,rgba(124,58,237,.18),rgba(255,106,69,.14),rgba(34,197,139,.12),rgba(124,58,237,.18));filter:blur(40px);animation:j27Spin 18s linear infinite}
 .j27-you[data-state="busy"]::before{animation-duration:3s}
@@ -365,18 +367,27 @@
 .j27-net i::after{background:rgba(43,35,64,.18)}
 .j27-field.small{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,var(--lilac),var(--violet),#FF7A59) border-box}
 .j27-chip{background:#fff;color:var(--lav);border-color:var(--edge)}
+@media (min-width:901px) and (max-width:1180px){
+  .j27-tag{min-width:0;max-width:188px;padding:11px 13px 13px;top:3%}
+  .j27-tag-n{font-size:2.5rem!important}
+  .j27-tag-pill{font-size:.72rem}
+}
 @media (max-width:900px){
-  .j27-hero-grid{grid-template-columns:1fr;gap:6px}
+  .j27-hero-grid{grid-template-columns:minmax(0,1fr);gap:6px}
   .j27-hero-grid .j27-hero-in{text-align:center}
   .j27-hero-grid .j27-ask{align-items:center}
   .j27-hero-grid .j27-popular{justify-content:center}
   .j27-hero-grid .j27-sub{margin-left:auto;margin-right:auto}
-  .j27-you{order:-1;height:min(42svh,380px);min-height:300px;scroll-margin-top:84px}
-  .j27-tag{right:0;top:auto;bottom:0;min-width:150px;max-width:176px;padding:10px 12px 12px;gap:4px}
-  .j27-tag b{font-size:1.6rem}
-  .j27-tag-n{font-size:2.4rem!important}
-  .j27-tag-pill{font-size:.7rem}
-  .j27-tag button{height:34px;font-size:.8rem}
+  /* The scene on top, the result card as a bar right under it, so it never covers the person */
+  .j27-you{order:-1;height:auto;min-height:0;padding-top:min(44svh,400px);scroll-margin-top:84px}
+  .j27-you canvas{height:min(44svh,400px);bottom:auto}
+  .j27-tag{position:relative;right:auto;top:auto;width:min(520px,100%);min-width:0;max-width:none;margin:-6px auto 22px;padding:12px 14px;transform:none;animation:none;
+    grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:6px;align-items:center}
+  .j27-tag small{grid-column:1/-1}
+  .j27-tag b{font-size:1.9rem;grid-row:span 2}
+  .j27-tag-n{font-size:2.5rem!important}
+  .j27-tag-pill{font-size:.74rem}
+  .j27-tag button{grid-column:1/-1;height:38px;font-size:.86rem}
 }
 @media (max-width:560px){
   .j27-card{transform:none;padding:14px 12px 14px}
