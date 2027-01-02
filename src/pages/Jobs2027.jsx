@@ -67,29 +67,17 @@ export default function Jobs2027() {
   const rootRef = useRef(null);
   useReveal(rootRef);
 
-  const stageRef = useRef(null);
-  const [crowd, setCrowd] = useState({ count: 0, taken: 0 });
+  // The mascot shows the answer first, so the page stays on the hero; on phones it scrolls up to the mascot.
   const check = (j) => {
     setPicked(j);
-    setTimeout(() => resultRef.current?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }), 60);
+    if (window.matchMedia('(max-width: 900px)').matches) setTimeout(() => document.getElementById('j27-you')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }), 60);
   };
   const go = (id, t) => { if (t) setTab(t); document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); };
 
   return (
     <div className="j27" ref={rootRef}>
-      <div className="j27-stage" ref={stageRef}>
-        <Crowd stage={stageRef} job={picked} onChange={setCrowd} fallback={<Wall G={G} />} />
-        <Hero G={G} onCheck={check} go={go} />
-        {picked && G && <div ref={resultRef} className="j27-above"><Result key={picked.soc + picked.label} j={picked} G={G} onConsult={() => { setConsultFor(picked); go('j27-consult'); }} onAgain={() => go('j27-top')} /></div>}
-        {crowd.count > 0 && picked && (
-          <div className="j27-hud" aria-hidden="true">
-            <i className={picked ? tone(picked) : ''} />
-            {picked && crowd.taken > 0
-              ? <span>Each figure is a slice of the work. <b>{crowd.taken} of {crowd.count}</b> are already done by {picked.robots > picked.ai ? 'robots' : 'AI'}.</span>
-              : <span><b>{crowd.count}</b> workers on the board. Check a job to see how many AI replaces.</span>}
-          </div>
-        )}
-      </div>
+      <Hero G={G} onCheck={check} go={go} job={picked} onSee={() => resultRef.current?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' })} />
+      {picked && G && <div ref={resultRef}><Result key={picked.soc + picked.label} j={picked} G={G} onConsult={() => { setConsultFor(picked); go('j27-consult'); }} onAgain={() => go('j27-top')} /></div>}
       {G && <Lists G={G} tab={tab} setTab={setTab} onPick={check} />}
       {G?.wef && <Outlook wef={G.wef} />}
       {G && <Consult G={G} preset={consultFor} />}
@@ -98,65 +86,66 @@ export default function Jobs2027() {
   );
 }
 
-/** The moving wall of job chips: shown only where the 3D crowd can't run. */
-function Wall({ G }) {
-  const wall = useMemo(() => {
-    if (!G) return [];
-    const pool = [...G.lists.exposed.slice(0, 18), ...G.lists.safest.slice(0, 18), ...G.lists.where];
-    return Array.from({ length: 6 }, (_, c) => pool.filter((_, i) => i % 6 === c));
-  }, [G]);
-  return (
-    <div className="j27-wall" aria-hidden="true">
-      {wall.map((col, c) => (
-        <div className={`j27-col${c % 2 ? ' up' : ''}`} key={c} style={{ '--d': `${46 + c * 7}s` }}>
-          {[...col, ...col].map((j, i) => <span className={`j27-chip ${tone(j)}`} key={i}><b>{j.share}%</b>{j.title}</span>)}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
- * The 3D crowd behind the hero and the result (three.js, loaded only here). When a job is checked, the
- * share of its work machines already do leaves the board, starting as the result's number begins to count.
+ * "You": the 3D mascot in the hero (three.js, loaded only here). Checking a job scans them, then turns
+ * the share of the job machines already do into robot, with a badge that counts up alongside.
  */
-function Crowd({ stage, job, onChange, fallback }) {
+function Mascot({ job, onSee }) {
   const canvasRef = useRef(null);
   const api = useRef(null);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState('idle'); // idle | busy | done | flat
+  const [n, setN] = useState(0);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let live = true, io;
-    import('../three/crowd.js').then(({ mountCrowd, supportsWebGL }) => {
+    import('../three/mascot.js').then(({ mountMascot, supportsWebGL }) => {
       if (!live || !canvasRef.current) return;
-      if (!supportsWebGL()) { setFailed(true); return; }
-      try {
-        api.current = mountCrowd(canvasRef.current, { mobile: window.matchMedia('(max-width: 700px)').matches, still: reduced() });
-      } catch { setFailed(true); return; }
-      onChange({ count: api.current.count, taken: 0 });
+      if (!supportsWebGL()) { setState('flat'); return; }
+      try { api.current = mountMascot(canvasRef.current, { mobile: window.matchMedia('(max-width: 700px)').matches, still: reduced() }); } catch { setState('flat'); return; }
       setReady(true);
       io = new IntersectionObserver(([e]) => api.current?.setVisible(e.isIntersecting));
-      if (stage.current) io.observe(stage.current);
-    }).catch(() => live && setFailed(true));
+      io.observe(canvasRef.current);
+    }).catch(() => live && setState('flat'));
     return () => { live = false; io?.disconnect(); api.current?.dispose(); api.current = null; };
-  }, [stage, onChange]);
+  }, []);
   useEffect(() => {
-    if (!ready || !api.current) return undefined;
-    if (!job) { api.current.setShare(0); onChange((c) => ({ ...c, taken: 0 })); return undefined; }
-    const timer = setTimeout(() => {
-      const taken = api.current?.setShare(job.share, tone(job)) ?? 0;
-      onChange((c) => ({ ...c, taken }));
-    }, reduced() ? 0 : 1100);
-    return () => clearTimeout(timer);
-  }, [job, ready, onChange]);
+    if (!job) return undefined;
+    const share = job.share;
+    const total = ready && api.current ? api.current.setShare(share, tone(job)) : 0;
+    if (!total) { setN(share); setState('done'); return undefined; }
+    setState('busy'); setN(0);
+    const seam = 900 + share * 13, t0 = performance.now() + Math.max(0, total - seam);
+    let raf;
+    const tick = (now) => {
+      const p = Math.min(1, Math.max(0, (now - t0) / seam));
+      setN(Math.round(share * (1 - (1 - p) ** 3)));
+      if (p < 1) raf = requestAnimationFrame(tick); else setState('done');
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [job, ready]);
+  const machine = job && job.robots > job.ai ? 'robot' : 'AI';
   return (
-    <div className={`j27-scene${ready ? ' on' : ''}`} aria-hidden="true">
-      {failed ? fallback : <canvas ref={canvasRef} />}
+    <div className="j27-you" id="j27-you" data-state={state}>
+      <canvas ref={canvasRef} aria-hidden="true" />
+      <div className="j27-tag" aria-live="polite">
+        {!job ? (
+          <><small>Hello, this is</small><b>You</b><span className="j27-tag-pill low">100% human, for now</span></>
+        ) : (
+          <>
+            <small>{job.label}</small>
+            <b className="j27-tag-n">{n}<i>%</i></b>
+            <span className={`j27-tag-pill ${tone(job)}`}>{state === 'busy' ? 'Scanning your work…' : `done by ${machine} · ${100 - job.share}% still you`}</span>
+            <span className="j27-tag-bar"><em className={tone(job)} style={{ width: `${n}%` }} /></span>
+            {state === 'done' && <button type="button" onClick={onSee}>See what it means ↓</button>}
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
-function Hero({ G, onCheck, go }) {
+function Hero({ G, onCheck, go, job, onSee }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState('');
@@ -179,6 +168,7 @@ function Hero({ G, onCheck, go }) {
         <button type="button" onClick={() => go('j27-outlook')}>2032 outlook</button>
         <button type="button" className="on" onClick={() => go('j27-consult')}>Get my consultation</button>
       </nav>
+      <div className="j27-hero-grid">
       <div className="j27-hero-in">
         <p className="j27-kicker"><i /> Jobs 2027 · Sri Lanka &amp; the world</p>
         <h1><span>How much of</span> <span>your job is</span> <span><em>already</em> AI?</span></h1>
@@ -203,6 +193,8 @@ function Hero({ G, onCheck, go }) {
           <span>Most checked</span>
           {POPULAR.map((p) => <button type="button" key={p} disabled={!G} onClick={() => { const j = G.lookup(p); if (j) pick(j); }}>{p}</button>)}
         </div>
+      </div>
+      <Mascot job={job} onSee={onSee} />
       </div>
       <p className="j27-credit">Real use of AI at work: <a href="https://www.anthropic.com/economic-index" target="_blank" rel="noreferrer">Anthropic Economic Index</a>, Dec 2026. Robots: Anthropic, “What work can robots do?”, 2026. Tasks: O*NET. Outlook: <a href="https://www.weforum.org/reports/the-future-of-jobs-report-2027/" target="_blank" rel="noreferrer">WEF Future of Jobs Report 2027</a>.</p>
     </section>
