@@ -17,20 +17,6 @@ const PRO_LEVELS = [['0-2', 'Under 2 years'], ['2-5', '2–5 years'], ['5-10', '
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const tone = (j) => (j.share < 30 ? 'low' : j.robots > j.ai ? 'robot' : 'ai');
 
-/** Counts up to n once shown (instantly with reduced motion). */
-function useCount(n, run) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (!run) return undefined;
-    if (reduced()) { setV(n); return undefined; }
-    let raf, t0;
-    const step = (t) => { t0 ??= t; const p = Math.min(1, (t - t0) / 1300); setV(Math.round(n * (1 - (1 - p) ** 3))); if (p < 1) raf = requestAnimationFrame(step); };
-    setV(0); raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [n, run]);
-  return v;
-}
-
 /** Adds .in to elements with data-reveal as they scroll into view, including ones added later. */
 function useReveal(root) {
   useEffect(() => {
@@ -159,16 +145,76 @@ function Hero({ G, onCheck, go }) {
   );
 }
 
-function Ring({ value, run, cls }) {
-  const n = useCount(value, run);
-  const r = 86, c = 2 * Math.PI * r;
+const SCAN = ['Finding the tasks in this job', 'Checking how people use AI for them', 'Checking what robots can do', 'Working out your number'];
+const STOPS = [[0, [61, 220, 151]], [30, [155, 107, 255]], [60, [255, 107, 107]], [100, [255, 59, 92]]];
+/** The dial colour moves from green (safe) through violet to coral (exposed) as the number climbs. */
+const dialColour = (n) => {
+  const i = Math.max(1, STOPS.findIndex(([at]) => at >= n));
+  const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i];
+  const t = b === a ? 0 : (n - a) / (b - a);
+  return `rgb(${ca.map((v, k) => Math.round(v + (cb[k] - v) * t)).join(',')})`;
+};
+const TICKS = 60;
+
+/**
+ * The big number. With `scan`, it first "reads" the job for a moment (the number flickers, the dial sweeps),
+ * then counts up with a small overshoot, lights the ticks and lands with a pulse. Calls onLanded once done.
+ */
+function Ring({ value, cls, scan = false, onLanded }) {
+  const [phase, setPhase] = useState(() => (reduced() ? 'done' : scan ? 'scan' : 'count'));
+  const [n, setN] = useState(() => (reduced() ? value : 0));
+  const [step, setStep] = useState(0);
+  const landed = useRef(onLanded);
+  landed.current = onLanded;
+
+  useEffect(() => {
+    let raf, t0, last = 0;
+    if (phase === 'scan') {
+      const tick = (t) => {
+        t0 ??= t;
+        const e = t - t0;
+        if (t - last > 70) { last = t; setN(Math.floor(Math.random() * 100)); }
+        setStep(Math.min(SCAN.length - 1, Math.floor(e / 420)));
+        if (e < 1700) raf = requestAnimationFrame(tick); else { setN(0); setPhase('count'); }
+      };
+      raf = requestAnimationFrame(tick);
+    } else if (phase === 'count') {
+      const dur = 1500 + value * 6;
+      const back = (p) => 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2; // ease-out with a little overshoot
+      const tick = (t) => {
+        t0 ??= t;
+        const p = Math.min(1, (t - t0) / dur);
+        setN(Math.min(100, Math.max(0, Math.round(value * back(p)))));
+        if (p < 1) raf = requestAnimationFrame(tick); else { setN(value); setPhase('done'); }
+      };
+      raf = requestAnimationFrame(tick);
+    } else landed.current?.();
+    return () => cancelAnimationFrame(raf);
+  }, [phase, value]);
+
+  const r = 78, c = 2 * Math.PI * r;
+  const shown = phase === 'scan' ? 0 : n;
+  const col = dialColour(shown);
   return (
-    <div className={`j27-ring ${cls}`}>
+    <div className={`j27-ring ${cls} is-${phase}`} style={{ '--dial': col }}>
       <svg viewBox="0 0 200 200" aria-hidden="true">
+        <g className="ticks">
+          {Array.from({ length: TICKS }, (_, i) => {
+            const a = (i / TICKS) * 2 * Math.PI;
+            const on = phase !== 'scan' && (i + 0.5) / TICKS <= shown / 100;
+            return <line key={i} className={on ? 'on' : ''} x1={100 + 91 * Math.cos(a)} y1={100 + 91 * Math.sin(a)} x2={100 + (i % 5 ? 96 : 99) * Math.cos(a)} y2={100 + (i % 5 ? 96 : 99) * Math.sin(a)} />;
+          })}
+        </g>
         <circle cx="100" cy="100" r={r} className="track" />
-        <circle cx="100" cy="100" r={r} className="bar" style={{ strokeDasharray: c, strokeDashoffset: c * (1 - n / 100) }} />
+        {phase === 'scan' && <circle cx="100" cy="100" r={r} className="sweep" style={{ strokeDasharray: `${c * 0.18} ${c}` }} />}
+        <circle cx="100" cy="100" r={r} className="bar" style={{ strokeDasharray: c, strokeDashoffset: c * (1 - shown / 100) }} />
       </svg>
-      <div><b>{n}<small>%</small></b><span>already done by machines</span></div>
+      <span className="pulse" aria-hidden="true" />
+      <div aria-hidden="true">
+        <b>{n}<small>%</small></b>
+        <span key={phase === 'scan' ? step : 'done'}>{phase === 'scan' ? SCAN[step] : 'already done by machines'}</span>
+      </div>
+      <p className="j27-sr">{phase === 'done' ? `${value}% already done by machines` : 'Working out your number'}</p>
     </div>
   );
 }
@@ -176,14 +222,15 @@ function Ring({ value, run, cls }) {
 function Result({ j, G, onConsult, onAgain }) {
   const b = G.consult({ who: 'pro', job: j, level: '2-5' });
   const [copied, setCopied] = useState('');
+  const [landed, setLanded] = useState(false);
   const copy = async () => {
     const text = `${j.label}: ${j.share}% of the work is already done by machines (AI ${j.ai}%, robots ${j.robots}%). ${b.band.label}. Check yours: https://paraloxmedia.com/jobs-2027`;
     try { await navigator.clipboard.writeText(text); setCopied('Copied. Paste it anywhere.'); } catch { setCopied('Copy isn’t available in this browser.'); }
   };
   return (
     <section className="j27-result" aria-live="polite">
-      <div className="j27-result-card" data-reveal>
-        <Ring value={j.share} run cls={b.band.id} />
+      <div className="j27-result-card" data-landed={landed || undefined} data-reveal>
+        <Ring value={j.share} cls={b.band.id} scan onLanded={() => setLanded(true)} />
         <div className="j27-result-body">
           <p className="j27-eyebrow">{j.label}{!j.title.toLowerCase().startsWith(j.label.toLowerCase()) ? ` · ${j.title}` : ''}</p>
           <h2>{b.summary.split('.')[0]}.</h2>
@@ -202,7 +249,7 @@ function Result({ j, G, onConsult, onAgain }) {
           {copied && <p className="j27-msg" role="status">{copied}</p>}
         </div>
       </div>
-      {b.nearby.length > 0 && (
+      {landed && b.nearby.length > 0 && (
         <div className="j27-nearby" data-reveal>
           <h3>Safer jobs close to yours</h3>
           <ul>{b.nearby.map((n, i) => <li key={n.soc} style={{ '--i': i }}><span>{n.title}</span><i><em className={tone(n)} style={{ '--w': `${Math.max(n.share, 1)}%` }} /></i><b>{n.share}%</b></li>)}</ul>
@@ -321,7 +368,7 @@ function Report({ r, onPdf, pdf }) {
   return (
     <article className="j27-report" key={r.subject + r.stage.id}>
       <header className="j27-report-top">
-        <Ring value={r.share} run cls={r.band.id} />
+        <Ring value={r.share} cls={r.band.id} />
         <div>
           <p className="j27-eyebrow">{r.subject} · {r.stage.title}</p>
           <h2>{r.summary}</h2>
