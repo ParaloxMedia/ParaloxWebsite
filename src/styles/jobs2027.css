@@ -55,7 +55,6 @@
 @keyframes j27Drop{from{opacity:0;transform:translateY(-6px)}}
 .j27-hits button{width:100%;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 12px;border:0;border-radius:10px;background:none;text-align:left}
 .j27-hits button:hover{background:rgba(124,58,237,.18)}
-.j27-hits b{color:var(--c);font-weight:900}
 .j27-popular{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px;opacity:0;animation:j27Rise .9s var(--ease-expo) .7s forwards}
 .j27-popular span{width:100%;font-size:.84rem;color:var(--silver);margin-bottom:4px}
 .j27-popular button{height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--line-2);background:rgba(124,58,237,.14);font-weight:700;font-size:.92rem;transition:transform .2s var(--ease),background .2s,border-color .2s}
@@ -141,6 +140,8 @@
 .j27-row-t{font-weight:700;font-size:1.02rem}
 .j27-row-t small{display:block;font-weight:400;font-size:.86rem;color:var(--soft);margin-top:3px}
 .j27-rows em{animation-delay:calc(.2s + var(--i) * 45ms)}
+.j27-more{display:block;margin:18px auto 0;height:46px;padding:0 22px;border-radius:14px;border:1px solid var(--edge);background:#fff;color:var(--ink);font-weight:700;box-shadow:var(--lift);transition:border-color .2s,transform .2s}
+.j27-more:hover{border-color:var(--lilac);transform:translateY(-2px)}
 
 /* Consultation */
 .j27-steps{display:grid;gap:16px;justify-items:start}
@@ -343,7 +344,7 @@
 .j27-popular button:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 7px 0 #4C1D95;background:#8B4DFF}
 .j27-popular button:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #4C1D95}
 .j27-links button{background:rgba(255,255,255,.85);border-color:var(--edge);color:var(--ink);box-shadow:var(--lift)}
-.j27-result{padding-top:60px;max-width:1040px}
+.j27-result{padding-top:60px}
 .j27-result-card{background:rgba(255,255,255,.8);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.9);
   box-shadow:0 2px 0 rgba(43,35,64,.04),0 40px 80px -40px rgba(76,48,160,.45)}
 .j27-ring{border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.94) 0 62%,rgba(255,255,255,0) 71%)}
@@ -408,4 +409,14 @@
     .j27-out-body,.j27-industry,.j27-net li,.j27-dots i{animation:none;opacity:1;transform:none}
   .j27-net em,.j27-vs em,.j27-millions i::after{animation:none;width:var(--w)}
   .j27-ring b,.j27-ring .pulse,.j27-ring::before,.j27-ring div span,.j27-result-card[data-landed] .j27-result-body>*{animation:none;opacity:1;transform:none}
+}
+
+/* Phones: rows with a label, a bar and a number put the label on its own line, so it is never squeezed */
+@media (max-width:600px){
+  .j27-net li{grid-template-columns:minmax(0,1fr) 64px;grid-template-areas:"t t" "b n" "b g";row-gap:4px}
+  .j27-net span{margin-bottom:2px}
+  .j27-nearby li{grid-template-columns:minmax(0,1fr) 44px;row-gap:6px}
+  .j27-nearby li span{grid-column:1/-1}
+  .j27-result-body{width:100%}
+  .j27-actions button{flex:1 1 auto;justify-content:center}
 }

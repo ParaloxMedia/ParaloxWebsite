@@ -182,7 +182,7 @@ function Hero({ G, onCheck, go, job, onSee }) {
             <button type="submit" disabled={!G}>{G ? 'Check' : '…'}</button>
             {open && hits.length > 0 && (
               <ul id="j27-hits" className="j27-hits" role="listbox">
-                {hits.map((j) => <li key={j.label}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(j)}><span>{j.label}</span><b className={tone(j)}>{j.share}%</b></button></li>)}
+                {hits.map((j) => <li key={j.label}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(j)}><span>{j.label}</span></button></li>)}
               </ul>
             )}
           </div>
@@ -317,6 +317,8 @@ function Result({ j, G, onConsult, onAgain }) {
 
 function Lists({ G, tab, setTab, onPick }) {
   const [degree, setDegree] = useState(false);
+  const [all, setAll] = useState(false);
+  useEffect(() => setAll(false), [tab, degree]);
   const rows = tab === 'where' ? G.lists.where.filter((w) => w.degree === degree) : G.lists[tab];
   const TABS = [['exposed', 'Most exposed jobs'], ['safest', 'Safest jobs'], ['where', 'Where to go in 2027']];
   const intro = {
@@ -341,7 +343,7 @@ function Lists({ G, tab, setTab, onPick }) {
         </div>
       )}
       <ol className="j27-rows" key={tab + degree}>
-        {rows.map((j, i) => (
+        {(all ? rows : rows.slice(0, 10)).map((j, i) => (
           <li key={j.soc} style={{ '--i': Math.min(i, 14) }}>
             <button type="button" onClick={() => onPick({ ...j, label: j.title, field: '' })}>
               <b className={`j27-pct ${tone(j)}`}>{j.share}%</b>
@@ -351,6 +353,11 @@ function Lists({ G, tab, setTab, onPick }) {
           </li>
         ))}
       </ol>
+      {rows.length > 10 && (
+        <button type="button" className="j27-more" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Show the top 10' : `Show all ${rows.length} jobs`}
+        </button>
+      )}
     </section>
   );
 }
@@ -402,7 +409,7 @@ function Consult({ G, preset }) {
             <span className="j27-n">2</span><h3>{who === 'pro' ? 'What do you do now?' : 'What do you do now, before the change?'}</h3>
             <div className="j27-field small">
               <input value={q} placeholder="e.g. accountant, video editor, nurse" aria-label="Your job" onChange={(e) => { setQ(e.target.value); setJob(null); setReport(null); }} />
-              {hits.length > 0 && <ul className="j27-hits">{hits.map((j) => <li key={j.label}><button type="button" onClick={() => { setJob(j); setQ(j.label); }}><span>{j.label}</span><b className={tone(j)}>{j.share}%</b></button></li>)}</ul>}
+              {hits.length > 0 && <ul className="j27-hits">{hits.map((j) => <li key={j.label}><button type="button" onClick={() => { setJob(j); setQ(j.label); }}><span>{j.label}</span></button></li>)}</ul>}
             </div>
             {job && <p className="j27-chosen">✓ {job.label} · {job.share}% already done by machines</p>}
           </div>
