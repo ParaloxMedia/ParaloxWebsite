@@ -1,5 +1,5 @@
 // Jobs 2027: the numbers and the consultation. Reads src/content/career-paths.md (the paths and advice,
-// edited in plain words) and src/data/jobExposure.json (how much of each job AI and robots already do,
+// edited in plain words) and src/data/jobExposure.json (how much of each job AI already does,
 // from the Anthropic Economic Index). No network, no AI call: everything runs on the visitor's device.
 
 /** The markdown guide as data: fields with their paths, stages, "where to go" jobs and job-title aliases. */
@@ -40,11 +40,13 @@ export function parseGuide(md) {
   return guide;
 }
 
-export const shareOf = (j) => Math.max(j.ai, j.robots);
+// AI only: the data also has a robot share, but robots are not yet doing this work in Sri Lanka, so the
+// page shows AI and the human part alone.
+export const shareOf = (j) => j.ai;
 export function band(share) {
-  if (share >= 60) return { id: 'high', label: 'High risk', text: 'Most of this work is already being done by machines somewhere. Move toward the parts that need you.' };
-  if (share >= 30) return { id: 'medium', label: 'Medium risk', text: 'A real part of this work is already being done by machines. The job is changing, not disappearing.' };
-  return { id: 'low', label: 'Low risk', text: 'Little of this work is done by machines today. Keep building the skills that make it so.' };
+  if (share >= 60) return { id: 'high', label: 'High risk', text: 'Most of this work is already being done with AI somewhere. Move toward the parts that need you.' };
+  if (share >= 30) return { id: 'medium', label: 'Medium risk', text: 'A real part of this work is already being done with AI. The job is changing, not disappearing.' };
+  return { id: 'low', label: 'Low risk', text: 'Little of this work is done with AI today. Keep building the skills that make it so.' };
 }
 
 /**
@@ -71,14 +73,14 @@ export function createGuide(md, exposure, wef = null) {
   const g = parseGuide(md);
   /** The WEF Future of Jobs Report 2027 industry profile a field points to (its `wef:` line), or null. */
   const industryOf = (field) => (wef && field?.wef ? wef.industries.find((i) => i.name === field.wef) || null : null);
-  const jobs = new Map(exposure.jobs.map(([soc, title, ai, robots]) => [soc, { soc, title, ai, robots, share: Math.max(ai, robots) }]));
+  const jobs = new Map(exposure.jobs.map(([soc, title, ai]) => [soc, { soc, title, ai, share: ai }]));
   const job = (soc) => jobs.get(soc) || null;
   const fieldOf = (soc, alias) => alias?.field || SOC_FIELD.find(([p]) => soc.startsWith(p))?.[1] || '';
   const avg = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
 
   /**
    * A searchable result for one job, or for a role that spans two (an AI consultant is part management
-   * analyst, part AI research scientist): the AI and robot shares are the average of the jobs, and
+   * analyst, part AI research scientist): the AI share is the average of the jobs, and
    * `blend` names them so the page can say where the number comes from.
    */
   function blend(socs, label, field = '', via = '') {
@@ -86,8 +88,8 @@ export function createGuide(md, exposure, wef = null) {
     if (!list.length) return null;
     const f = field || fieldOf(list[0].soc);
     if (list.length === 1) return { ...list[0], label, field: f, ...(via && { via }) };
-    const ai = avg(list.map((j) => j.ai)), robots = avg(list.map((j) => j.robots));
-    return { soc: list[0].soc, socs: list.map((j) => j.soc), title: list.map((j) => j.title).join(' + '), ai, robots, share: Math.max(ai, robots), label, field: f, blend: list.map((j) => j.title), ...(via && { via }) };
+    const ai = avg(list.map((j) => j.ai));
+    return { soc: list[0].soc, socs: list.map((j) => j.soc), title: list.map((j) => j.title).join(' + '), ai, share: ai, label, field: f, blend: list.map((j) => j.title), ...(via && { via }) };
   }
 
   // Word matching, for titles typed in a different order or with extra words ("senior data analyst",
@@ -194,10 +196,10 @@ export function createGuide(md, exposure, wef = null) {
     const share = mine ? mine.share : avg(shares);
     const subject = who === 'student' ? (field ? `${field.title} student` : 'Student') : picked?.label || mine?.title || 'Your job';
     const summary = mine
-      ? `${mine.robots > mine.ai ? 'Robots can already do' : 'AI already does'} ${mine.share ? `${mine.share}%` : 'almost none'} of the work of ${inSentence(mine.blend ? picked.label : mine.title)}.${mine.share < 20 ? ' Your work has a strong human core: grow within it.' : best ? ` Best next move for you: ${best.title} (${best.share}%).` : ''}`
-      : `For ${field ? soft(field.title) : 'your'} students, machines already do ${Math.min(...shares)}% to ${Math.max(...shares)}% of the work in the jobs ahead.${best ? ` Best fit for where you are now: ${best.title} (${best.share}%).` : ''}`;
+      ? `AI already does ${mine.share ? `${mine.share}%` : 'almost none'} of the work of ${inSentence(mine.blend ? picked.label : mine.title)}.${mine.share < 20 ? ' Your work has a strong human core: grow within it.' : best ? ` Best next move for you: ${best.title} (${best.share}%).` : ''}`
+      : `For ${field ? soft(field.title) : 'your'} students, AI already does ${Math.min(...shares)}% to ${Math.max(...shares)}% of the work in the jobs ahead.${best ? ` Best fit for where you are now: ${best.title} (${best.share}%).` : ''}`;
     return {
-      who, subject, share, band: band(share), ai: mine?.ai ?? null, robots: mine?.robots ?? null, job: mine,
+      who, subject, share, band: band(share), ai: mine?.ai ?? null, job: mine,
       range: shares.length ? [Math.min(...shares), Math.max(...shares)] : null,
       field, stage, paths, best, summary, lk: field?.lk || 'Check local demand, training costs and qualifications before you commit to a change.',
       nearby: mine ? saferNearby(mine.soc) : [],

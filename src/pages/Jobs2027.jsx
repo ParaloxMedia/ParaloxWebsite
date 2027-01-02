@@ -1,4 +1,4 @@
-// Jobs 2027: how much of your job AI and robots already do, and where to go next. Numbers come from the
+// Jobs 2027: how much of your job AI already does, and where to go next. Numbers come from the
 // Anthropic Economic Index (src/data/jobExposure.json) and the WEF Future of Jobs Report 2027
 // (src/data/wef2027.json); the consultation from src/content/career-paths.md.
 // Everything runs in the browser: nothing a visitor types is sent anywhere.
@@ -26,7 +26,7 @@ async function matchByAi(G, title) {
   } catch { return null; }
 }
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const tone = (j) => (j.share < 30 ? 'low' : j.robots > j.ai ? 'robot' : 'ai');
+const tone = (j) => (j.share < 30 ? 'low' : 'ai');
 
 /** Adds .in to elements with data-reveal as they scroll into view, including ones added later. */
 function useReveal(root) {
@@ -98,7 +98,7 @@ export default function Jobs2027() {
 
 /**
  * "You": the 3D mascot in the hero (three.js, loaded only here). Checking a job scans them, then turns
- * the share of the job machines already do into robot, with a badge that counts up alongside.
+ * the share of the job AI already does into machine, with a badge that counts up alongside.
  */
 function Mascot({ job, onSee }) {
   const canvasRef = useRef(null);
@@ -135,7 +135,6 @@ function Mascot({ job, onSee }) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [job, ready]);
-  const machine = job && job.robots > job.ai ? 'robot' : 'AI';
   return (
     <div className="j27-you" id="j27-you" data-state={state}>
       <canvas ref={canvasRef} aria-hidden="true" />
@@ -146,7 +145,7 @@ function Mascot({ job, onSee }) {
           <>
             <small>{job.label}</small>
             <b className="j27-tag-n">{n}<i>%</i></b>
-            <span className={`j27-tag-pill ${tone(job)}`}>{state === 'busy' ? 'Scanning your work…' : `${machine === 'robot' ? 'robots could do it' : 'done by AI'} · ${100 - job.share}% still you`}</span>
+            <span className={`j27-tag-pill ${tone(job)}`}>{state === 'busy' ? 'Scanning your work…' : `done by AI · ${100 - job.share}% still you`}</span>
             <span className="j27-tag-bar"><em className={tone(job)} style={{ width: `${n}%` }} /></span>
             {state === 'done' && <button type="button" onClick={onSee}>See what it means ↓</button>}
           </>
@@ -191,7 +190,7 @@ function Hero({ G, onCheck, go, job, onSee }) {
       <div className="j27-hero-grid">
       <div className="j27-hero-in">
         <h1><span>How much of</span> <span>your job is</span> <span><em>already</em> AI?</span></h1>
-        <p className="j27-sub">Computer programmers: 75% already done with AI. Taxi drivers: robots could do 82%. Find your number, then your next move.</p>
+        <p className="j27-sub">Computer programmers: 75% already done with AI. Customer service: 70%. Find your number, then your next move.</p>
         <form className="j27-ask" onSubmit={submit} role="search">
           <div className="j27-card">
           <label htmlFor="j27-job"><span>Check yours</span>I work as a…</label>
@@ -215,12 +214,12 @@ function Hero({ G, onCheck, go, job, onSee }) {
       </div>
       <Mascot job={job} onSee={onSee} />
       </div>
-      <p className="j27-credit">Real use of AI at work: <a href="https://www.anthropic.com/economic-index" target="_blank" rel="noreferrer">Anthropic Economic Index</a>, Dec 2026. Robots: Anthropic, “What work can robots do?”, 2026. Tasks: O*NET. Outlook: <a href="https://www.weforum.org/reports/the-future-of-jobs-report-2027/" target="_blank" rel="noreferrer">WEF Future of Jobs Report 2027</a>.</p>
+      <p className="j27-credit">Real use of AI at work: <a href="https://www.anthropic.com/economic-index" target="_blank" rel="noreferrer">Anthropic Economic Index</a>, Dec 2026. Tasks: O*NET. Outlook: <a href="https://www.weforum.org/reports/the-future-of-jobs-report-2027/" target="_blank" rel="noreferrer">WEF Future of Jobs Report 2027</a>.</p>
     </section>
   );
 }
 
-const SCAN = ['Finding the tasks in this job', 'Checking how people use AI for them', 'Checking what robots can do', 'Working out your number'];
+const SCAN = ['Finding the tasks in this job', 'Checking how people use AI for them', 'Working out your number'];
 const STOPS = [[0, [18, 166, 111]], [30, [124, 58, 237]], [60, [240, 72, 72]], [100, [225, 29, 72]]];
 /** The dial colour moves from green (safe) through violet to coral (exposed) as the number climbs. */
 const dialColour = (n) => {
@@ -287,9 +286,9 @@ function Ring({ value, cls, scan = false, onLanded }) {
       <span className="pulse" aria-hidden="true" />
       <div aria-hidden="true">
         <b>{n}<small>%</small></b>
-        <span key={phase === 'scan' ? step : 'done'}>{phase === 'scan' ? SCAN[step] : 'already done by machines'}</span>
+        <span key={phase === 'scan' ? step : 'done'}>{phase === 'scan' ? SCAN[step] : 'already done with AI'}</span>
       </div>
-      <p className="j27-sr">{phase === 'done' ? `${value}% already done by machines` : 'Working out your number'}</p>
+      <p className="j27-sr">{phase === 'done' ? `${value}% already done with AI` : 'Working out your number'}</p>
     </div>
   );
 }
@@ -299,7 +298,7 @@ function Result({ j, G, onConsult, onAgain }) {
   const [copied, setCopied] = useState('');
   const [landed, setLanded] = useState(false);
   const copy = async () => {
-    const text = `${j.label}: AI already does ${j.ai}% of the work and robots could do ${j.robots}%. ${b.band.label}. Check yours: https://paraloxmedia.com/jobs-2027`;
+    const text = `${j.label}: AI already does ${j.ai}% of the work. ${b.band.label}. Check yours: https://paraloxmedia.com/jobs-2027`;
     try { await navigator.clipboard.writeText(text); setCopied('Copied. Paste it anywhere.'); } catch { setCopied('Copy isn’t available in this browser.'); }
   };
   return (
@@ -316,12 +315,8 @@ function Result({ j, G, onConsult, onAgain }) {
           <p className="j27-lead">{b.band.text}</p>
           <div className="j27-split">
             <div><span>AI</span><i><em className="ai" style={{ '--w': `${j.ai}%` }} /></i><b>{j.ai}%</b></div>
-            <div><span>Robots</span><i><em className="robot" style={{ '--w': `${j.robots}%` }} /></i><b>{j.robots}%</b></div>
             <div><span>Still yours</span><i><em className="low" style={{ '--w': `${100 - j.share}%` }} /></i><b>{100 - j.share}%</b></div>
           </div>
-          {j.robots > j.ai && j.robots >= 20 && (
-            <p className="j27-why"><b>So why are there still {j.label.toLowerCase().replace(/ \(closest.*$/, '')}s around?</b> The robot number is what robots <em>can</em> already do in a real workplace somewhere, such as self-driving taxis in a few cities or harvesting machines on big farms. Spreading that everywhere is slow: the machines are expensive, they need mapped roads or fields, new laws and insurance, and people have to trust them. In Sri Lanka that will take longer. The AI number is different: it is work people already use AI for today.</p>
-          )}
           <div className="j27-actions">
             <button type="button" className="j27-primary" onClick={onConsult}>Get my full consultation →</button>
             <button type="button" onClick={copy}>Copy my result</button>
@@ -347,15 +342,15 @@ function Lists({ G, tab, setTab, onPick }) {
   const rows = tab === 'where' ? G.lists.where.filter((w) => w.degree === degree) : G.lists[tab];
   const TABS = [['exposed', 'Most exposed jobs'], ['safest', 'Safest jobs'], ['where', 'Where to go in 2027']];
   const intro = {
-    exposed: 'Jobs where AI or robots already do the most of the work. Purple is AI, coral is robots.',
-    safest: 'Common jobs where machines do the least today: hands-on work, care and responsibility.',
-    where: 'Little of this work is done by machines, and Sri Lanka and employers abroad need more of it.',
+    exposed: 'Jobs where AI already does the most of the work.',
+    safest: 'Common jobs where AI does the least today: hands-on work, care and responsibility.',
+    where: 'Little of this work is done with AI, and Sri Lanka and employers abroad need more of it.',
   }[tab];
   return (
     <section className="j27-lists" id="j27-lists">
       <div className="j27-head" data-reveal>
         <p className="j27-eyebrow">The big picture</p>
-        <h2>Which jobs are machines taking first?</h2>
+        <h2>Which jobs is AI taking first?</h2>
       </div>
       <div className="j27-tabs" role="tablist">
         {TABS.map(([k, l]) => <button type="button" role="tab" aria-selected={tab === k} key={k} onClick={() => setTab(k)}>{l}</button>)}
@@ -414,7 +409,7 @@ function Consult({ G, preset }) {
       <div className="j27-head" data-reveal>
         <p className="j27-eyebrow">Your consultation</p>
         <h2>Which path should you choose?</h2>
-        <p className="j27-intro">Tell us where you are. We rank the paths open to you by how much of the work machines already do, and by what fits your stage.</p>
+        <p className="j27-intro">Tell us where you are. We rank the paths open to you by how much of the work AI already does, and by what fits your stage.</p>
       </div>
       <div className="j27-steps">
         <div className="j27-step" data-reveal>
@@ -436,7 +431,7 @@ function Consult({ G, preset }) {
               <input value={q} placeholder="e.g. accountant, video editor, nurse" aria-label="Your job" onChange={(e) => { setQ(e.target.value); setJob(null); setReport(null); }} />
               {hits.length > 0 && <ul className="j27-hits">{hits.map((j) => <li key={j.label}><button type="button" onClick={() => { setJob(j); setQ(j.label); }}><span>{j.label}</span></button></li>)}</ul>}
             </div>
-            {job && <p className="j27-chosen">✓ {job.label} · {job.share}% already done by machines</p>}
+            {job && <p className="j27-chosen">✓ {job.label} · {job.share}% already done with AI</p>}
           </div>
         )}
         {who && (
@@ -497,7 +492,7 @@ function Report({ r, onPdf, pdf }) {
         <button type="button" className="j27-primary" onClick={onPdf} disabled={!!pdf}>{pdf || 'Download my report (PDF) ↓'}</button>
         <a href="/contact">Talk it through with Paralox →</a>
       </div>
-      <p className="j27-fine">The AI share is work people already do with AI today; the robot share is work robots can already do in a real workplace, which spreads more slowly. Neither is a prediction that the job will disappear. Advice is Paralox’s guidance, not a guarantee of work.</p>
+      <p className="j27-fine">The percentage is work people already do with AI today, from observed use. It is not a prediction that the job will disappear. Advice is Paralox’s guidance, not a guarantee of work.</p>
     </article>
   );
 }
@@ -511,10 +506,9 @@ function Method({ source }) {
       </div>
       <div className="j27-method-body">
         <p><b>AI:</b> Anthropic measured which tasks of each job people already use Claude for at work, across millions of conversations (Anthropic Economic Index, December 2026).</p>
-        <p><b>Robots:</b> for physical tasks, the share of working time spent on tasks a robot can already do in a real workplace (Anthropic, “What work can robots do?”, 2026). That is what robots are able to do somewhere, not what they do everywhere: cost, roads, laws and trust decide how fast it spreads, which is why there are still plenty of taxi drivers and farm workers.</p>
-        <p><b>Jobs not in the list</b> (newer titles such as AI consultant): some are set to the closest one or two occupations, and when two fit, their numbers are averaged; the result says which. A title we still can’t find is sent to Google Gemini, which only picks the closest occupations from the same list. The numbers always come from the data, never from the AI.</p>
+                <p><b>Jobs not in the list</b> (newer titles such as AI consultant): some are set to the closest one or two occupations, and when two fit, their numbers are averaged; the result says which. A title we still can’t find is sent to Google Gemini, which only picks the closest occupations from the same list. The numbers always come from the data, never from the AI.</p>
         <p><b>2032 outlook:</b> the World Economic Forum’s Future of Jobs Report 2027 (December 2026) surveyed more than 1,500 employers in 55 economies and 28 industries about the jobs and skills they expect to grow or shrink from 2027 to 2032. These are employers’ expectations, not forecasts for any one person. The report has no Sri Lanka profile, so we show Southern Asia, the nearest region, and say so.</p>
-        <p><b>Your number</b> is the larger of the two. It shows work being done by machines today; it isn’t a forecast that your job will disappear. Jobs follow U.S. occupation definitions (O*NET); work in Sri Lanka can differ.</p>
+        <p><b>Your number</b> is the AI share; the rest of the job is yours. It shows work being done with AI today; it isn’t a forecast that your job will disappear. Jobs follow U.S. occupation definitions (O*NET); work in Sri Lanka can differ.</p>
         <p className="j27-fine">{source || 'Anthropic Economic Index, CC BY 4.0.'} World Economic Forum, Future of Jobs Report 2027, figures cited with page numbers. Job titles are matched on your device; only a title that isn’t in our list is sent, on its own, to Google Gemini to find the closest jobs. Nothing about you is sent or stored.</p>
       </div>
     </section>

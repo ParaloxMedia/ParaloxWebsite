@@ -11,10 +11,11 @@ const G = createGuide(md, data);
 
 test('the exposure data matches the Anthropic Economic Index figures', () => {
   assert.ok(data.jobs.length > 700);
-  assert.deepEqual(G.job('15-1251'), { soc: '15-1251', title: 'Computer Programmers', ai: 75, robots: 0, share: 75 });
-  assert.equal(G.job('53-3054').robots, 82); // taxi drivers: robots
-  assert.equal(G.job('43-5021').share, 64); // couriers: the larger share, not the sum
-  assert.equal(G.lists.exposed[0].title, 'Industrial Truck and Tractor Operators');
+  assert.deepEqual(G.job('15-1251'), { soc: '15-1251', title: 'Computer Programmers', ai: 75, share: 75 });
+  assert.equal(G.job('53-3054').share, 0); // taxi drivers: AI only, robots are left out
+  assert.ok(!('robots' in G.job('53-3054')));
+  assert.equal(G.job('43-5021').share, 4); // couriers: their AI share, not the robot one
+  assert.equal(G.lists.exposed[0].title, 'Computer Programmers');
   assert.ok(G.lists.exposed.every((j, i, a) => i === 0 || a[i - 1].share >= j.share));
 });
 
@@ -48,7 +49,7 @@ test('newer titles: two-job roles average both, and unknown titles find the clos
   assert.equal(ai.label, 'AI Consultant');
   assert.deepEqual(ai.socs, ['13-1111', '15-1221']);
   assert.equal(ai.ai, Math.round((G.job('13-1111').ai + G.job('15-1221').ai) / 2));
-  assert.equal(ai.share, Math.max(ai.ai, ai.robots));
+  assert.equal(ai.share, ai.ai);
   assert.match(G.consult({ who: 'pro', job: ai, level: '2-5' }).summary, /of the work of AI consultant/);
   assert.equal(G.lookup('pickme driver').soc, '53-3054');
   const near = G.lookup('senior data analyst');
@@ -71,7 +72,7 @@ test('a first-year graphic design student gets paths ranked by risk and fit', ()
   assert.equal(r.paths.length, 4);
   assert.equal(r.best.title, 'UI and product design'); // low share and fits an early stage
   assert.deepEqual(r.range, [Math.min(...r.paths.map((p) => p.share)), Math.max(...r.paths.map((p) => p.share))]);
-  assert.match(r.summary, /^For graphic design students, machines already do \d+% to \d+% of the work in the jobs ahead\./);
+  assert.match(r.summary, /^For graphic design students, AI already does \d+% to \d+% of the work in the jobs ahead\./);
   assert.equal(r.ai, null);
 });
 
@@ -88,7 +89,7 @@ test('a senior software engineer is pointed toward leading, with their own numbe
 test('a job with no study field gets safer nearby jobs and growing trades', () => {
   const r = G.consult({ who: 'switch', job: G.lookup('tuk tuk driver'), level: '2-5' });
   assert.equal(r.stage.id, 'switching');
-  assert.match(r.summary, /^Robots can already do 82%/);
+  assert.match(r.summary, /^AI already does almost none of the work of taxi drivers\./);
   assert.ok(r.paths.length >= 3);
   assert.ok(r.paths.every((p) => p.share < 82));
   assert.ok(r.best.share <= 10);

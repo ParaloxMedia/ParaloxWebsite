@@ -30,12 +30,12 @@ export function createCareerReport(r) {
   y = text(`${r.subject} · ${r.stage.title}`.toUpperCase(), X, y, { size: 8, color: PURPLE, bold: true }) + 4;
   doc.setFillColor('#15121D'); doc.roundedRect(X, y, W, 52, 4, 4, 'F');
   text(`${r.share}%`, X + 10, y + 26, { w: 60, size: 40, color: '#FFFFFF', bold: true });
-  text('of the work is already done by machines', X + 10, y + 35, { w: 56, size: 8.5, color: '#C9C2DA' });
+  text('of the work is already done with AI', X + 10, y + 35, { w: 56, size: 8.5, color: '#C9C2DA' });
   doc.setFillColor(BAND[r.band.id]); doc.roundedRect(X + 10, y + 41, 26, 6, 3, 3, 'F');
   text(r.band.label.toUpperCase(), X + 12.5, y + 45.2, { w: 24, size: 6.5, color: '#FFFFFF', bold: true });
   text(r.summary, X + 74, y + 13, { w: 92, size: 11.5, color: '#FFFFFF', bold: true });
   y += 62;
-  if (r.ai != null) { y = text(`AI ${r.ai}%  ·  Robots ${r.robots}%  ·  Still yours ${100 - r.share}%`, X, y, { size: 9, color: MUTED }) + 4; }
+  if (r.ai != null) { y = text(`AI ${r.ai}%  ·  Still yours ${100 - r.share}%`, X, y, { size: 9, color: MUTED }) + 4; }
   y = text(r.stage.headline, X, y, { size: 12, color: PURPLE }) + 6;
 
   y = text('Your paths, ranked', X, y, { size: 15, bold: true }) + 3;
@@ -71,7 +71,7 @@ export function createCareerReport(r) {
   y = text('In Sri Lanka', X, y + 5, { size: 13, bold: true }) + 2;
   y = text(r.lk, X, y, { size: 9.5 }) + 6;
   room(26);
-  text('How the numbers work: AI shares come from observed use of Claude at work (Anthropic Economic Index, December 2026); robot shares from Anthropic, "What work can robots do?" (2026); jobs follow O*NET; industry outlook from the WEF Future of Jobs Report 2027 (December 2026). A percentage is work machines already do, not a forecast that a job will disappear. Advice is Paralox guidance, not a guarantee of work. Talk it through: paraloxmedia.com/contact', X, y, { size: 7.5, color: MUTED });
+  text('How the numbers work: AI shares come from observed use of Claude at work (Anthropic Economic Index, December 2026); jobs follow O*NET; industry outlook from the WEF Future of Jobs Report 2027 (December 2026). A percentage is work AI already does, not a forecast that a job will disappear. Advice is Paralox guidance, not a guarantee of work. Talk it through: paraloxmedia.com/contact', X, y, { size: 7.5, color: MUTED });
   foot();
   return doc;
 }
